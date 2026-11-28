@@ -6,6 +6,8 @@ import { prepareDiffs } from './prepare-diffs.js';
 
 const markdownModuleId = 'virtual:starlight-diff/markdown-content';
 const diffsModuleId = 'virtual:starlight-diff/diffs';
+const filesModuleId = 'virtual:starlight-diff/file-changes';
+const moduleIds = new Set([markdownModuleId, diffsModuleId, filesModuleId]);
 
 export interface StarlightDiffConfig {
 	baseBranch?: string;
@@ -15,12 +17,23 @@ export default function starlightDiff({ baseBranch }: StarlightDiffConfig): Star
 	return {
 		name: 'starlight-diff',
 		hooks: {
-			'config:setup'({ config, updateConfig, addIntegration, astroConfig, logger }) {
+			'config:setup'({
+				config,
+				updateConfig,
+				addIntegration,
+				addRouteMiddleware,
+				astroConfig,
+				logger,
+			}) {
 				logger.info('Plugin loaded.');
 				if (baseBranch === undefined) return;
 				let finalConfig: AstroConfig;
-				let sourceDiffs: Awaited<ReturnType<typeof prepareDiffs>> = {};
+				let result: Awaited<ReturnType<typeof prepareDiffs>> = {
+					diffs: {},
+					files: { added: [], deleted: [] },
+				};
 				let isDev = false;
+				const locales = Object.keys(config.locales ?? {}).filter((locale) => locale !== 'root');
 				const wrapper =
 					config.components?.MarkdownContent ??
 					'@astrojs/starlight/components/MarkdownContent.astro';
@@ -28,31 +41,59 @@ export default function starlightDiff({ baseBranch }: StarlightDiffConfig): Star
 					? resolve(fileURLToPath(astroConfig.root), wrapper)
 					: wrapper;
 
+				function loadModule(id: string) {
+					if (id === `\0${markdownModuleId}`)
+						return `export { default } from ${JSON.stringify(wrapperImport)};`;
+					const files = id === `\0${filesModuleId}`;
+					if (!files && id !== `\0${diffsModuleId}`) return;
+					let header = '';
+					if (files) {
+						const urlSuffix =
+							finalConfig.build.format === 'file'
+								? '.html'
+								: finalConfig.trailingSlash === 'never'
+									? ''
+									: '/';
+						header = `export const urlSuffix = ${JSON.stringify(urlSuffix)};\n`;
+					}
+					if (!isDev) {
+						if (!files) return `export default ${JSON.stringify(result.diffs)};`;
+						return `${header}const files = ${JSON.stringify(result.files)};\nexport default async () => files;`;
+					}
+					const modulePath = fileURLToPath(new URL('./prepare-diffs.ts', import.meta.url));
+					const branch = JSON.stringify(baseBranch);
+					const getter = files
+						? `async () => (await prepareDiffs(project, ${branch}, { filesOnly: true, locales: ${JSON.stringify(locales)} })).files`
+						: `async sourcePath => (await prepareDiffs(project, ${branch}, { sourcePath })).diffs[sourcePath]`;
+					return `${header}import { prepareDiffs } from ${JSON.stringify(modulePath)};
+const project = { root: new URL(${JSON.stringify(finalConfig.root.href)}), srcDir: new URL(${JSON.stringify(finalConfig.srcDir.href)}) };
+export default ${getter};`;
+				}
+
+				addRouteMiddleware?.({
+					entrypoint: fileURLToPath(new URL('./sidebar.ts', import.meta.url)),
+				});
+
 				addIntegration({
 					name: 'starlight-diff-config',
 					hooks: {
-						'astro:config:setup'({ command, updateConfig: updateAstroConfig }) {
+						'astro:config:setup'({ command, injectRoute, updateConfig: updateAstroConfig }) {
 							isDev = command === 'dev';
+							if (addRouteMiddleware)
+								injectRoute({
+									pattern: '/[...locale]/diff/deleted/[id]',
+									entrypoint: new URL('./components/DeletedPage.astro', import.meta.url),
+									prerender: !isDev,
+								});
 							updateAstroConfig({
 								vite: {
 									plugins: [
 										{
 											name: 'starlight-diff-config',
 											resolveId(id) {
-												if (id === diffsModuleId || id === markdownModuleId) return `\0${id}`;
+												if (moduleIds.has(id)) return `\0${id}`;
 											},
-											load(id) {
-												if (id === `\0${markdownModuleId}`)
-													return `export { default } from ${JSON.stringify(wrapperImport)};`;
-												if (id !== `\0${diffsModuleId}`) return;
-												if (!isDev) return `export default ${JSON.stringify(sourceDiffs)};`;
-												const modulePath = fileURLToPath(
-													new URL('./prepare-diffs.ts', import.meta.url),
-												);
-												return `import { prepareDiffs } from ${JSON.stringify(modulePath)};
-const project = { root: new URL(${JSON.stringify(finalConfig.root.href)}), srcDir: new URL(${JSON.stringify(finalConfig.srcDir.href)}) };
-export default async sourcePath => (await prepareDiffs(project, ${JSON.stringify(baseBranch)}, sourcePath))[sourcePath];`;
-											},
+											load: loadModule,
 										},
 									],
 								},
@@ -62,12 +103,16 @@ export default async sourcePath => (await prepareDiffs(project, ${JSON.stringify
 							finalConfig = config;
 						},
 						async 'astro:build:start'() {
-							sourceDiffs = await prepareDiffs(finalConfig, baseBranch);
+							result = await prepareDiffs(finalConfig, baseBranch, { locales });
 						},
 					},
 				});
 
 				updateConfig({
+					customCss: [
+						...(config.customCss ?? []),
+						fileURLToPath(new URL('./components/sidebar-diff.css', import.meta.url)),
+					],
 					components: {
 						...config.components,
 						MarkdownContent: fileURLToPath(

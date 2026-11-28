@@ -56,11 +56,17 @@ export async function openComparison(root: URL, baseBranch: string) {
 	});
 }
 
-interface SourceChange {
+interface SourceLocation {
 	repoPath: string;
 	sourcePath: string;
-	before: string | undefined;
-	after: string;
+}
+
+type SourceChange = SourceLocation &
+	({ before: string | undefined; after: string } | { before: string; after: undefined });
+
+export interface SourceOptions {
+	sourcePath?: string;
+	filesOnly?: boolean;
 }
 
 function isInside(dir: string, path: string) {
@@ -86,23 +92,25 @@ function isBinary(source: Buffer) {
 	return source.subarray(0, 8_000).includes(0);
 }
 
+function isMarkdown(path: string) {
+	const extension = extname(path).toLowerCase();
+	return extension === '.md' || extension === '.mdx';
+}
+
 export async function collectChangedSources(
 	config: Pick<AstroConfig, 'root' | 'srcDir'>,
 	baseBranch: string,
-	requestedSource?: string,
+	{ sourcePath: requestedSource, filesOnly }: SourceOptions = {},
 ): Promise<SourceChange[]> {
 	const { repoRoot, git, base } = await openComparison(config.root, baseBranch);
 	const docsPath = join(fileURLToPath(config.srcDir), 'content', 'docs');
 	const docsRoot = await runOperation(
 		base.name,
 		'locate docs sources',
-		async () => {
-			const path = await existingPath(docsPath);
-			if (path && isInside(repoRoot, path) && (await stat(path)).isDirectory()) return path;
-		},
+		async () => (await existingPath(docsPath)) ?? docsPath,
 		docsPath,
 	);
-	if (!docsRoot) return [];
+	if (!isInside(repoRoot, docsRoot)) return [];
 	const projectRoot = fileURLToPath(config.root);
 	let target = docsRoot;
 	if (requestedSource !== undefined) {
@@ -123,24 +131,21 @@ export async function collectChangedSources(
 			pathspec,
 		]),
 	);
-	const sources = new Set(
-		listed.split('\0').filter((path) => ['.md', '.mdx'].includes(extname(path).toLowerCase())),
-	);
-	if (sources.size === 0) return [];
-
+	const sources = new Set(listed.split('\0').filter(isMarkdown));
 	const tree = await runOperation(base.name, 'list baseline blobs', () =>
 		git.raw(['--literal-pathspecs', 'ls-tree', '-r', '-z', base.commitId, '--', pathspec]),
 	);
 	const baselineBlobs = new Map<string, string>();
 	for (const entry of tree.split('\0')) {
 		const blob = entry.match(/^100[0-7]{3} blob ([a-f0-9]+)\t([\s\S]*)$/);
-		if (blob) baselineBlobs.set(blob[2], blob[1]);
+		if (blob && isMarkdown(blob[2])) baselineBlobs.set(blob[2], blob[1]);
 	}
 
 	const changes: SourceChange[] = [];
-	for (const repoPath of sources) {
+	for (const repoPath of new Set([...sources, ...baselineBlobs.keys()])) {
 		const worktreePath = join(repoRoot, repoPath);
 		if (requestedSource !== undefined && worktreePath !== target) continue;
+		const blobId = baselineBlobs.get(repoPath);
 		const current = await runOperation(
 			base.name,
 			'read worktree source',
@@ -151,13 +156,13 @@ export async function collectChangedSources(
 					isInside(repoRoot, physicalPath) &&
 					(await stat(physicalPath)).isFile()
 				) {
+					if (!sources.has(repoPath) || (filesOnly && blobId)) return 'skip';
 					return readFile(physicalPath);
 				}
 			},
 			repoPath,
 		);
-		if (!current) continue;
-		const blobId = baselineBlobs.get(repoPath);
+		if (current === 'skip' || (!current && (!blobId || requestedSource !== undefined))) continue;
 		const baseline = blobId
 			? await runOperation<Buffer>(
 					base.name,
@@ -166,15 +171,19 @@ export async function collectChangedSources(
 					repoPath,
 				)
 			: undefined;
-		if (baseline ? current.equals(baseline) : current.length === 0) continue;
-		if (isBinary(current) || (baseline && isBinary(baseline))) continue;
+		if ((current && isBinary(current)) || (baseline && isBinary(baseline))) continue;
 		const sourcePath = posixRelative(projectRoot, join(docsPath, relative(docsRoot, worktreePath)));
-		changes.push({
-			repoPath,
-			sourcePath,
-			before: baseline?.toString('utf8'),
-			after: current.toString('utf8'),
-		});
+		if (!current) {
+			if (baseline)
+				changes.push({ repoPath, sourcePath, before: baseline.toString('utf8'), after: undefined });
+		} else if (baseline ? !current.equals(baseline) : current.length > 0) {
+			changes.push({
+				repoPath,
+				sourcePath,
+				before: baseline?.toString('utf8'),
+				after: current.toString('utf8'),
+			});
+		}
 	}
 	return changes;
 }

@@ -136,7 +136,11 @@ describe('tracked Markdown diffs', () => {
 
 		const index = git('ls-files', '--stage');
 		const changes = await collectChangedSources(siteConfig(), 'baseline');
-		expect(changes).toHaveLength(3);
+		expect(changes).toHaveLength(4);
+		expect(changes.find((change) => change.repoPath === `${docs}removed.md`)).toMatchObject({
+			before: 'removed\n',
+			after: undefined,
+		});
 		for (const [repoPath, previous, current] of sources.slice(0, 3)) {
 			expect(changes.find((change) => change.repoPath === repoPath)).toMatchObject({
 				sourcePath: repoPath.slice('site/'.length),
@@ -180,6 +184,8 @@ describe('working tree sources', () => {
 			before: undefined,
 			after: 'untracked original\n\n',
 		});
+		const fileChanges = await collectChangedSources(siteConfig(), 'baseline', { filesOnly: true });
+		expect(fileChanges.map((change) => change.repoPath)).toEqual([`${docs}/new.md`]);
 	});
 
 	it('compares a staged deletion recreated at the same path once, and uses empty input for new paths', async () => {
@@ -200,6 +206,7 @@ describe('working tree sources', () => {
 
 		const changes = await collectChangedSources(siteConfig(), 'baseline');
 		expect(changes.map((change) => change.repoPath).sort()).toEqual([
+			beforeRename,
 			recreated,
 			renamed,
 			newTracked,
@@ -216,6 +223,19 @@ describe('working tree sources', () => {
 			before: undefined,
 			after: 'new tracked text\n',
 		});
+	});
+
+	it('finds baseline files after the entire docs directory was removed', async () => {
+		const docs = 'site/src/content/docs';
+		await rm(join(repoRoot, docs), { recursive: true });
+		expect(await collectChangedSources(siteConfig(), 'baseline', { filesOnly: true })).toEqual([
+			{
+				repoPath: `${docs}/document.md`,
+				sourcePath: 'src/content/docs/document.md',
+				before: 'baseline\n',
+				after: undefined,
+			},
+		]);
 	});
 });
 

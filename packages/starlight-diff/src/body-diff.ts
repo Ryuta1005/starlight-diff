@@ -2,11 +2,8 @@ import { diffArrays, diffWordsWithSpace } from 'diff';
 import type { Element, ElementContent, RootContent } from 'hast';
 import { fromHtml } from 'hast-util-from-html';
 import { toHtml } from 'hast-util-to-html';
-import { fromMarkdown } from 'mdast-util-from-markdown';
-import { gfmFromMarkdown } from 'mdast-util-gfm';
-import { toHast } from 'mdast-util-to-hast';
-import { gfm } from 'micromark-extension-gfm';
 import { collectLineChanges } from './line-diff.js';
+import { markdownBody, removedContent, text } from './markdown.js';
 
 interface SourceBlock {
 	start: number;
@@ -29,29 +26,13 @@ interface BlockDiff {
 export type BodyDiff = 'new-page' | BlockDiff;
 
 function sourceBlocks(source: string): SourceBlock[] {
-	// Keep body line numbers aligned with the patch while excluding YAML metadata.
-	const body = source.replace(
-		/^\uFEFF?---[\t ]*\r?\n[\s\S]*?^---[\t ]*(?=\r?$)/m,
-		(match, offset) => (offset === 0 ? match.replace(/[^\r\n]/g, ' ') : match),
-	);
-	const markdown = fromMarkdown(body, {
-		extensions: [gfm()],
-		mdastExtensions: [gfmFromMarkdown()],
-	});
-	const html = toHast(markdown);
+	const html = markdownBody(source);
 	if (html.type !== 'root') return [];
 	return html.children.flatMap((node) =>
 		node.type === 'element' && node.position
 			? [{ node, start: node.position.start.line, end: node.position.end.line }]
 			: [],
 	);
-}
-
-function text(node: RootContent): string {
-	if (node.type === 'text') return node.value;
-	if (node.type !== 'element') return '';
-	if (node.tagName === 'img') return String(node.properties.alt ?? '');
-	return node.children.map(text).join('');
 }
 
 function classes(node: Element): string[] {
@@ -190,15 +171,6 @@ export function planBodyDiff(before: string | undefined, after: string): BodyDif
 
 function element(tagName: string, className: string, children: ElementContent[]): Element {
 	return { type: 'element', tagName, properties: { className: [className] }, children };
-}
-
-// Historical markup is inert. Keep formatting, and replace links and images with their readable content.
-function removedContent(node: ElementContent): ElementContent[] {
-	if (node.type !== 'element') return node.type === 'text' ? [node] : [];
-	if (node.tagName === 'img') return [{ type: 'text', value: text(node) }];
-	const children = node.children.flatMap(removedContent);
-	if (node.tagName === 'a' || node.tagName === 'input') return children;
-	return [{ ...node, properties: {}, children }];
 }
 
 function inlineDiff(current: Element, previous: Element) {

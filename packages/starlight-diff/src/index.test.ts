@@ -20,17 +20,20 @@ const finalConfig = {
 function makeContext(components: Record<string, string> = {}, options: StarlightDiffConfig = {}) {
 	const updateConfig = vi.fn();
 	const addIntegration = vi.fn();
+	const addRouteMiddleware = vi.fn();
 	const logger = { info: vi.fn() };
 	starlightDiff(options).hooks['config:setup']?.({
 		config: { components },
 		updateConfig,
 		addIntegration,
+		addRouteMiddleware,
 		logger,
 	} as never);
 	return {
 		updateConfig,
 		logger,
 		addIntegration,
+		addRouteMiddleware,
 		integration: addIntegration.mock.calls[0]?.[0] as AstroIntegration,
 	};
 }
@@ -40,7 +43,7 @@ function setupAstro(options: StarlightDiffConfig) {
 		integration: { hooks },
 	} = makeContext({}, options);
 	const updateConfig = vi.fn();
-	hooks['astro:config:setup']?.({ updateConfig } as never);
+	hooks['astro:config:setup']?.({ updateConfig, injectRoute: vi.fn() } as never);
 	const plugins = updateConfig.mock.calls[0][0].vite.plugins as Array<{
 		resolveId(id: string): string | undefined;
 		load(id: string): string | undefined;
@@ -70,7 +73,7 @@ beforeEach(() => {
 
 describe('starlightDiff', () => {
 	it('adds MarkdownContent and preserves other component overrides', () => {
-		const { updateConfig } = makeContext(
+		const { updateConfig, addRouteMiddleware } = makeContext(
 			{ Footer: '/site/Footer.astro', PageTitle: '/site/PageTitle.astro' },
 			{ baseBranch: 'baseline' },
 		);
@@ -80,12 +83,14 @@ describe('starlightDiff', () => {
 		expect(update.components.MarkdownContent).toMatch(
 			/packages\/starlight-diff\/src\/components\/MarkdownContent\.astro$/,
 		);
+		expect(addRouteMiddleware).toHaveBeenCalledOnce();
 	});
 
 	it('keeps the default components and never calls Git without a base branch', () => {
-		const { addIntegration, updateConfig } = makeContext();
+		const { addIntegration, addRouteMiddleware, updateConfig } = makeContext();
 		expect(addIntegration).not.toHaveBeenCalled();
 		expect(updateConfig).not.toHaveBeenCalled();
+		expect(addRouteMiddleware).not.toHaveBeenCalled();
 		expect(collect).not.toHaveBeenCalled();
 	});
 
@@ -108,7 +113,7 @@ describe('starlightDiff', () => {
 		const otherSite = setupAstro({ baseBranch: 'other' });
 		expect(collect).not.toHaveBeenCalled();
 		await astro.build();
-		expect(collect).toHaveBeenCalledExactlyOnceWith(finalConfig, 'baseline', undefined);
+		expect(collect).toHaveBeenCalledExactlyOnceWith(finalConfig, 'baseline', { locales: [] });
 		const moduleSource = astro.moduleSource(diffsId);
 		assert.isDefined(moduleSource);
 		const diffs = JSON.parse(moduleSource.slice('export default '.length, -1));

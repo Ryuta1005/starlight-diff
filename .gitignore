@@ -24,4 +24,7 @@ test-results/
 # Vercel output
 .vercel
 
+# astro-d2 generated diagrams
+/docs/public/d2/
+
 .idea

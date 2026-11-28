@@ -9,3 +9,9 @@ declare module 'virtual:starlight-diff/diffs' {
 declare module 'virtual:starlight-diff/markdown-content' {
 	export { default } from '@astrojs/starlight/components/MarkdownContent.astro';
 }
+
+declare module 'virtual:starlight-diff/file-changes' {
+	type FileChanges = import('./prepare-diffs.js').FileChanges;
+	export const urlSuffix: string;
+	export default function getFileChanges(): Promise<FileChanges>;
+}

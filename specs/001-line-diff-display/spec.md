@@ -2,6 +2,8 @@
 
 ## 変更履歴
 
+- 2026-11-29 [機能要件 FR-008](../../docs/src/content/docs/ja/specs/line-diff-display.md#機能要件)を追加。既存のサイドメニューで追加ページを緑色の `+`、削除ページを赤色の `−` で示し、削除前の本文・目次を開ける。
+
 - 2026-11-29 [機能要件と受け入れ条件](../../docs/src/content/docs/ja/specs/line-diff-display.md#機能要件)を更新。開発サーバーで編集後に再読み込みして本文内差分を確認できる。
 
 - 2026-11-29 [表示要件と受け入れ条件](../../docs/src/content/docs/ja/specs/line-diff-display.md#機能要件)を更新。追加節・削除節・段落内の置き換えを通常の本文に組み込み、該当箇所を一度ずつ表示する。

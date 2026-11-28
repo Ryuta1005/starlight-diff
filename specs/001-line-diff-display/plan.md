@@ -2,6 +2,8 @@
 
 ## 変更履歴
 
+- 2026-11-29 [追加・削除ファイルのサイドメニュー](../../docs/src/content/docs/ja/design/line-diff-display.md#追加削除ファイルのサイドメニュー)を追加。既存の比較結果と Markdown パーサーをサイドメニューと削除ページに使う。
+
 - 2026-11-29 [技術構成](../../docs/src/content/docs/ja/design/line-diff-display.md#技術構成)を更新。パッチ解析と段落内の置き換えを jsdiff にまとめる。
 
 - 2026-11-29 [Astro と Starlight への組み込み](../../docs/src/content/docs/ja/design/line-diff-display.md#astro-と-starlight-への組み込み)を更新。開発サーバーではページの原本だけを描画時に比較する。

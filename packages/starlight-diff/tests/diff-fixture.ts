@@ -54,7 +54,7 @@ async function createDiffFixture(prepare?: Prepare) {
 					"defineConfig({\n\tcacheDir: './.astro/cache',\n\tvite: { cacheDir: './.astro/vite' },",
 				)
 				.replace(
-					"baseBranch: 'main'",
+					/baseBranch:\s*(['"])main\1/,
 					`baseBranch: process.env.STARLIGHT_DIFF_TEST_BRANCH ?? '${defaultBase}'`,
 				),
 		);

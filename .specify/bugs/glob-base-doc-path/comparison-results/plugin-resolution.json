@@ -1,0 +1,19 @@
+{
+  "checked": "2026-11-29",
+  "method": "createRequire(snapshot + '/docs/astro.config.mjs').resolve('starlight-diff'), then realpathSync",
+  "pathBase": "workspace root; paths are normalized to workspace-relative form for publication",
+  "base": {
+    "resolved": ".specify/bugs/glob-base-doc-path/comparison-snapshots/base/packages/starlight-diff/src/index.ts",
+    "realpath": ".specify/bugs/glob-base-doc-path/comparison-snapshots/base/packages/starlight-diff/src/index.ts",
+    "insideSnapshot": true,
+    "sha256": "77060def5934d7bbcc8ac3cb2daa987be5beac10bede2f05626dc9fedc1fb2c9",
+    "hasDocsPattern": false
+  },
+  "fixed": {
+    "resolved": ".specify/bugs/glob-base-doc-path/comparison-snapshots/fixed/packages/starlight-diff/src/index.ts",
+    "realpath": ".specify/bugs/glob-base-doc-path/comparison-snapshots/fixed/packages/starlight-diff/src/index.ts",
+    "insideSnapshot": true,
+    "sha256": "da386ff56ee4979ec3cc9323b09de03df0b25bccfcf06f1ce05edf0cd30ddd4b",
+    "hasDocsPattern": true
+  }
+}

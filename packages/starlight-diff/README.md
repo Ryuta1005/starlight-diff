@@ -44,6 +44,63 @@ git switch -c main origin/main
 
 The plugin compares the current branch or working tree with the commit currently referenced by the specified branch. The comparison is resolved when the site is built.
 
+## Custom documentation directory
+
+If the docs collection loads Markdown or MDX files from outside the default `<srcDir>/content/docs` directory, set `docsDir` to the collection's source directory. Relative paths are resolved from the Astro project root; absolute paths are also accepted. For example, when the Astro project is `docs/viewer/` and `glob({ base: '..' })` loads files from `docs/`, set `docsDir: ".."`:
+
+```js
+plugins: [starlightDiff({ baseBranch: "main", docsDir: ".." })],
+```
+
+When `docsDir` is omitted, the existing `<srcDir>/content/docs` behavior is preserved.
+
+### Share the collection's source patterns
+
+`docsDir` alone includes all Git-visible Markdown / MDX files in that directory, including deleted files. The plugin does **not** automatically read the loader's exclusions. If the collection excludes files, also specify `docsPattern` so excluded sources are not published as deleted-page archives.
+
+`docsPattern` accepts a string or array of glob patterns relative to `docsDir`, including `!` exclusions. It applies to worktree and baseline paths even when the files no longer exist. Omitting it preserves the all-Markdown/MDX behavior. Explicit patterns are case-sensitive and do not implicitly match dotfiles; negative patterns override positive matches regardless of array order.
+
+For an Astro project in `docs/viewer/`, share one definition between the loader and plugin:
+
+```js
+// docs/viewer/docs-pattern.mjs
+export const docsPattern = ["**/*.md", "!viewer/**/*.md"];
+```
+
+```ts
+// docs/viewer/src/content.config.ts
+import { defineCollection } from "astro:content";
+import { glob } from "astro/loaders";
+import { docsSchema } from "@astrojs/starlight/schema";
+import { docsPattern } from "../docs-pattern.mjs";
+
+export const collections = {
+  docs: defineCollection({
+    loader: glob({ base: "..", pattern: docsPattern }),
+    schema: docsSchema(),
+  }),
+};
+```
+
+```js
+// docs/viewer/astro.config.mjs
+import starlight from "@astrojs/starlight";
+import { defineConfig } from "astro/config";
+import starlightDiff from "starlight-diff";
+import { docsPattern } from "./docs-pattern.mjs";
+
+export default defineConfig({
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [starlightDiff({ baseBranch: "main", docsDir: "..", docsPattern })],
+    }),
+  ],
+});
+```
+
+With these shared conditions, a deleted `docs/viewer/README.md` is excluded from both sidebar links and archives, while a deleted `docs/retired.md` remains available. Custom loader predicates are not inferred. When deploying, replace old build output so previously generated archives are not retained.
+
 ## CI and build prerequisites
 
 - Run the Astro build inside a Git repository.

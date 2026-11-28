@@ -19,8 +19,12 @@ __coverage__/
 
 # Playwright
 test-results/
+.starlight-diff-tests/
 
 # Vercel output
 .vercel
+
+# astro-d2 generated diagrams
+/docs/public/d2/
 
 .idea

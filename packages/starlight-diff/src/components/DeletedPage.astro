@@ -1,0 +1,40 @@
+---
+import getFileChanges from 'virtual:starlight-diff/file-changes';
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { renderDeletedMarkdown } from '../markdown.js';
+import type { DeletedDocument } from '../prepare-diffs.js';
+
+interface Props {
+	document?: DeletedDocument;
+}
+
+export async function getStaticPaths() {
+	const { deleted } = await getFileChanges();
+	return deleted.map((document) => ({
+		params: { id: document.id, locale: document.locale },
+		props: { document },
+	}));
+}
+
+const document =
+	Astro.props.document ??
+	(await getFileChanges()).deleted.find(
+		({ id, locale }) => id === Astro.params.id && locale === Astro.params.locale,
+	);
+if (!document) return new Response(null, { status: 404 });
+const { html, headings } = renderDeletedMarkdown(document.markdown);
+---
+
+<StarlightPage
+	frontmatter={{ title: document.title ?? document.path, pagefind: false }}
+	headings={headings}
+>
+	<div class="deleted-page"><Fragment set:html={html} /></div>
+</StarlightPage>
+
+<style>
+.deleted-page {
+	border-inline-start: 2px solid var(--sl-color-red);
+	padding-inline-start: 0.875rem;
+}
+</style>

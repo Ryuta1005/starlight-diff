@@ -1,50 +1,78 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report
+- Version change: 未制定 → 1.1.0
+- Modified principles: なし
+- Added principles: マスタ仕様書・マスタ設計書の正本と直接編集、変更履歴と未決事項の記録
+- Added sections: 仕様・設計成果物、開発・レビュー手順、Governance
+- Removed sections: なし
+- Follow-up TODOs: なし
+-->
+
+# starlight-diff Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. マスタ仕様書を正本とする
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+`docs/src/content/docs/ja/specs/` 配下を、確定した製品の仕様の唯一の正本とする。
+要件、利用者から見える振る舞い、受け入れ条件は、該当するマスタ仕様書に記載する。
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### II. specify で正本を直接編集する
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+Spec Kit の `speckit-specify` で仕様を策定するときは、確定した内容をマスタ仕様書に直接反映する。
+既存の該当ページを更新し、該当ページがない場合は同じディレクトリ配下に作成する。
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### III. マスタ設計書を正本とする
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+`docs/src/content/docs/ja/design/` 配下を、確定した設計の唯一の正本とする。
+設計方針、技術選定、アーキテクチャ、データモデル、インターフェースの設計は、該当するマスタ設計書に記載する。
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### IV. plan でマスタ設計書を直接編集する
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+Spec Kit の `speckit-plan` で設計するときは、確定した内容をマスタ設計書に直接反映する。
+既存の該当ページを更新し、該当ページがない場合は同じディレクトリ配下に作成する。
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### V. 仕様・設計の変更履歴と未決事項を簡潔に記録する
+
+`spec.md` は仕様の、`plan.md` は設計の変更履歴と未決事項の短い箇条書きに限る。
+変更履歴の各項目には、変更先のマスタ文書へのリンクと変更の要旨を記載する。
+未決事項の各項目には、判断が必要な点を記載する。
+判断が確定したら、該当するマスタ文書に反映し、未決事項から外して変更履歴を更新する。
+
+## 仕様・設計成果物
+
+マスタ仕様書が日本語版のみの間は、マスタ仕様書、マスタ設計書、`spec.md`、`plan.md`、
+`tasks.md` および関連する Spec Kit 成果物を日本語で記述する。
+
+Spec Kit のテンプレートに仕様や設計の本文欄がある場合も、成果物の記載範囲は本憲章に従う。
+調査で確定した設計判断、データモデル、インターフェースの設計もマスタ設計書に記載し、その変更を `plan.md` に記録する。
+計画の補助文書にもマスタ文書の本文を再掲せず、必要な箇所へリンクする。空欄の案内文は省く。
+`tasks.md` には実行に必要な作業と進捗を記録し、仕様や設計の詳細は該当するマスタ文書を参照する。
+
+## 開発・レビュー手順
+
+仕様策定、設計、タスク作成、実装、レビューに着手する前に、
+[`docs/src/content/docs/ja/rules/`](../../docs/src/content/docs/ja/rules/index.md) の開発ルールを読み、
+作業に該当するルールに従う。
+
+計画では、`spec.md` の変更履歴から該当するマスタ仕様書を参照する。
+タスク作成と実装では、`spec.md` と `plan.md` の変更履歴から該当するマスタ文書を参照する。
+
+変更履歴のリンクは、可能な限り対象の節を指定する。
+今回の実装対象は、変更履歴で示した変更範囲と、それに対応する受け入れ条件から判断する。
+変更範囲外の既存仕様は、変更の整合性と回帰確認のために参照する。
+
+`speckit-clarify` で判断が確定した場合も、対応するマスタ文書と `spec.md` または `plan.md` の変更履歴を更新する。
+`speckit-analyze` と `speckit-converge` では、`spec.md` と `plan.md` に加え、リンク先のマスタ文書を読む。
+今回の変更範囲について、`speckit-analyze` では成果物間の整合性を、`speckit-converge` では実装状況を確認する。
+
+レビューでは、確定した内容をマスタ文書の差分で確認し、判断が必要な点を `spec.md` と `plan.md` で確認する。
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- 仕様・設計成果物の作成とレビューには、本憲章を Spec Kit の既定手順およびテンプレートに優先して適用する。
+- 憲章の改定は、変更内容と理由を記録し、レビューを経て承認する。
+- 原則の廃止や互換性を損なう再定義は MAJOR、原則の追加や規定の実質的な拡張は MINOR、文言の明確化や誤記の修正は PATCH とする。
+- レビューでは、確定した仕様・設計が対応するマスタ文書に反映され、`spec.md` と `plan.md` が変更履歴と未決事項の箇条書きに限られていることを確認する。
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.1.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-28

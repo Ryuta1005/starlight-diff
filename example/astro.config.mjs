@@ -1,6 +1,7 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+
 import starlight from '@astrojs/starlight';
+import { defineConfig } from 'astro/config';
 import starlightDiff from 'starlight-diff';
 
 // https://astro.build/config
@@ -8,7 +9,7 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: 'My Docs',
-			plugins: [starlightDiff({ message: 'プラグインから表示しています' })],
+			plugins: [starlightDiff({})],
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/withastro/starlight' }],
 			sidebar: [
 				{

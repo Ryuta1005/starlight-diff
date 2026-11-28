@@ -1,0 +1,49 @@
+---
+import Content from 'virtual:starlight-diff/markdown-content';
+import { renderBodyDiff } from '../body-diff.js';
+import './body-diff.css';
+import { getEntry } from 'astro:content';
+import { posix, sep } from 'node:path';
+import sourceDiffs from 'virtual:starlight-diff/diffs';
+
+type Entry = { collection?: string; id?: string; filePath?: string };
+type Route = { entry?: Entry; Content?: unknown };
+interface Props {
+	entry?: Entry;
+}
+
+function getCurrentRoute(): Route | undefined {
+	try {
+		return (Astro.locals as { starlightRoute?: Route }).starlightRoute;
+	} catch {
+		// Starlight defines a throwing getter on pages without route data.
+	}
+}
+
+function normalizePath(path: string) {
+	return posix.normalize(path.split(sep).join('/'));
+}
+
+async function findSourceDiff() {
+	const route = getCurrentRoute();
+	if (route?.entry && !route.Content) return;
+	const entry = route?.entry ?? Astro.props.entry;
+	if (entry?.collection !== 'docs' || typeof entry.id !== 'string' || !entry.filePath) return;
+
+	const sourcePath = normalizePath(entry.filePath);
+	const diff = typeof sourceDiffs === 'function' ? sourceDiffs : sourceDiffs[sourcePath];
+	if (diff === undefined) return;
+
+	// Starlight normalizes the collection's root index ID to an empty slug.
+	const original = await getEntry('docs', entry.id || 'index');
+	if (original?.filePath && normalizePath(original.filePath) === sourcePath)
+		return typeof diff === 'function' ? diff(sourcePath) : diff;
+}
+
+const diff = await findSourceDiff();
+const html = diff && renderBodyDiff((await Astro.slots.render('default')) ?? '', diff);
+---
+
+<Content {...Astro.props}>
+	{html === undefined ? <slot /> : <Fragment set:html={html} />}
+</Content>

@@ -1,0 +1,17 @@
+# 行単位の差分表示の実装計画
+
+## 変更履歴
+
+- 2026-11-29 [追加・削除ファイルのサイドメニュー](../../docs/src/content/docs/ja/design/line-diff-display.md#追加削除ファイルのサイドメニュー)を追加。既存の比較結果と Markdown パーサーをサイドメニューと削除ページに使う。
+
+- 2026-11-29 [技術構成](../../docs/src/content/docs/ja/design/line-diff-display.md#技術構成)を更新。パッチ解析と段落内の置き換えを jsdiff にまとめる。
+
+- 2026-11-29 [Astro と Starlight への組み込み](../../docs/src/content/docs/ja/design/line-diff-display.md#astro-と-starlight-への組み込み)を更新。開発サーバーではページの原本だけを描画時に比較する。
+
+- 2026-11-29 [本文への組み込みと表示](../../docs/src/content/docs/ja/design/line-diff-display.md#astro-と-starlight-への組み込み)を更新。Git の変更行範囲と原本ブロックを既存のレンダリング済み本文に対応づける方式に変更。
+
+- 2026-11-28 [技術構成](../../docs/src/content/docs/ja/design/line-diff-display.md#技術構成)と[プラグイン設定](../../docs/src/content/docs/ja/design/line-diff-display.md#プラグイン設定)を追加。比較基準を指定する `baseBranch` とエラーの伝播を定義。
+- 2026-11-28 [比較基準の確定と作業ツリーの取得](../../docs/src/content/docs/ja/design/line-diff-display.md#比較基準の確定と作業ツリーの取得)を追加。基準ブランチのコミットを固定し、Git が除外しない現行の原本をディスクから読み取って比較する方式を選定。
+- 2026-11-28 [Astro と Starlight への組み込み](../../docs/src/content/docs/ja/design/line-diff-display.md#astro-と-starlight-への組み込み)、[行データと表示](../../docs/src/content/docs/ja/design/line-diff-display.md#行データと表示)、[検証設計](../../docs/src/content/docs/ja/design/line-diff-display.md#検証設計)を追加。原本のパスによる対応付け、行の種類と順序を保つレンダリング、Vitest と Playwright の検証範囲を確定。
+- 2026-11-28 [技術構成](../../docs/src/content/docs/ja/design/line-diff-display.md#技術構成)に解析・描画方式の採用理由を追記し、[検証設計](../../docs/src/content/docs/ja/design/line-diff-display.md#検証設計)に自動テストでの継続検証を明記。
+- 2026-11-28 [技術構成](../../docs/src/content/docs/ja/design/line-diff-display.md#技術構成)と[行データと表示](../../docs/src/content/docs/ja/design/line-diff-display.md#行データと表示)を更新。diff2html を採用し、CR の保護と復元、1列と左右比較で共通化する範囲を記録。

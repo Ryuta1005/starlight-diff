@@ -5,6 +5,8 @@ const previewPort = 43210;
 export default defineConfig({
 	testDir: './tests',
 	fullyParallel: true,
+	// Diff tests build a separate Astro site before opening it in the browser.
+	timeout: 60_000,
 	use: {
 		baseURL: `http://127.0.0.1:${previewPort}`,
 	},

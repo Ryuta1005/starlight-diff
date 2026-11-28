@@ -8,11 +8,16 @@
   ],
   "scripts": {
     "doc": "npm run dev --workspace docs --",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "lint": "biome lint --error-on-warnings .",
+    "check": "biome check --error-on-warnings .",
     "test": "vitest run --config packages/starlight-diff/vitest.config.ts",
     "test:e2e": "npm run build:example && playwright test -c packages/starlight-diff/playwright.config.ts",
     "build:example": "npm run build --workspace example"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
     "@playwright/test": "^1.65.1",
     "vitest": "^5.1.2"
   }

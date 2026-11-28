@@ -1,5 +1,5 @@
-import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { defineConfig } from 'astro/config';
 import starlightDiff from 'starlight-diff';
 
 export default defineConfig({
@@ -9,7 +9,7 @@ export default defineConfig({
 			title: 'Starlight Diff',
 			defaultLocale: 'ja',
 			locales: { ja: { label: '日本語', lang: 'ja' } },
-			plugins: [starlightDiff({ message: 'プラグインから表示しています' })],
+			plugins: [starlightDiff({ baseBranch: 'main' })],
 		}),
 	],
 });

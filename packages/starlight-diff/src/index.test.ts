@@ -1,48 +1,169 @@
-import { describe, expect, it, vi } from 'vitest';
-import starlightDiff from './index.js';
+import type { AstroConfig, AstroIntegration } from 'astro';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
+import { planBodyDiff } from './body-diff.js';
+import { collectChangedSources } from './git.js';
+import starlightDiff, { type StarlightDiffConfig } from './index.js';
 
-const makeContext = (components: Record<string, string> = {}) => {
-	const plugins: unknown[] = [];
+vi.mock('./git.js', () => ({ collectChangedSources: vi.fn() }));
+vi.mock('./body-diff.js', async (importOriginal) => {
+	const bodyDiff = await importOriginal<typeof import('./body-diff.js')>();
+	return { ...bodyDiff, planBodyDiff: vi.fn(bodyDiff.planBodyDiff) };
+});
+
+const diffsId = 'virtual:starlight-diff/diffs';
+const collect = vi.mocked(collectChangedSources);
+const finalConfig = {
+	root: new URL('file:///final/'),
+	srcDir: new URL('file:///final/custom/'),
+} as AstroConfig;
+
+function makeContext(components: Record<string, string> = {}, options: StarlightDiffConfig = {}) {
 	const updateConfig = vi.fn();
 	const addIntegration = vi.fn();
 	const logger = { info: vi.fn() };
-	const plugin = starlightDiff({ message: '差分メッセージ' });
-	plugin.hooks['config:setup']?.({
+	starlightDiff(options).hooks['config:setup']?.({
 		config: { components },
 		updateConfig,
 		addIntegration,
-		astroConfig: { vite: { plugins } },
 		logger,
 	} as never);
-	return { plugins, updateConfig, logger, addIntegration };
-};
+	return {
+		updateConfig,
+		logger,
+		addIntegration,
+		integration: addIntegration.mock.calls[0]?.[0] as AstroIntegration,
+	};
+}
+
+function setupAstro(options: StarlightDiffConfig) {
+	const {
+		integration: { hooks },
+	} = makeContext({}, options);
+	const updateConfig = vi.fn();
+	hooks['astro:config:setup']?.({ updateConfig } as never);
+	const plugins = updateConfig.mock.calls[0][0].vite.plugins as Array<{
+		resolveId(id: string): string | undefined;
+		load(id: string): string | undefined;
+	}>;
+
+	return {
+		async build() {
+			await hooks['astro:config:done']?.({ config: finalConfig } as never);
+			await hooks['astro:build:start']?.({} as never);
+		},
+		moduleSource(id: string) {
+			for (const plugin of plugins) {
+				const resolved = plugin.resolveId(id);
+				if (resolved) {
+					expect(resolved).toBe(`\0${id}`);
+					return plugin.load(resolved);
+				}
+			}
+		},
+	};
+}
+
+beforeEach(() => {
+	collect.mockReset();
+	vi.mocked(planBodyDiff).mockReset();
+});
 
 describe('starlightDiff', () => {
-	it('adds PageTitle and preserves existing component overrides', () => {
-		const { updateConfig } = makeContext({ Footer: '/site/Footer.astro', PageTitle: '/site/PageTitle.astro' });
+	it('adds MarkdownContent and preserves other component overrides', () => {
+		const { updateConfig } = makeContext(
+			{ Footer: '/site/Footer.astro', PageTitle: '/site/PageTitle.astro' },
+			{ baseBranch: 'baseline' },
+		);
 		const update = updateConfig.mock.calls[0][0];
 		expect(update.components.Footer).toBe('/site/Footer.astro');
-		expect(update.components.PageTitle).toMatch(/packages\/starlight-diff\/src\/components\/PageTitle\.astro$/);
+		expect(update.components.PageTitle).toBe('/site/PageTitle.astro');
+		expect(update.components.MarkdownContent).toMatch(
+			/packages\/starlight-diff\/src\/components\/MarkdownContent\.astro$/,
+		);
 	});
 
-	it('registers a Vite virtual module containing the configured message', () => {
-		const { addIntegration } = makeContext();
-		const integration = addIntegration.mock.calls[0][0] as {
-			hooks: { 'astro:config:setup': (context: { updateConfig: (config: unknown) => void }) => void };
-		};
-		const astroPlugins: Array<{
-			resolveId(id: string): string | undefined;
-			load(id: string): string | undefined;
-		}> = [];
-		integration.hooks['astro:config:setup']({ updateConfig: (config) => astroPlugins.push(...(config as { vite: { plugins: typeof astroPlugins } }).vite.plugins) });
-		const plugin = astroPlugins[0];
-		const resolved = plugin.resolveId('virtual:starlight-diff/config');
-		expect(resolved).toBe('\0virtual:starlight-diff/config');
-		expect(plugin.load(resolved!)).toBe('export default "差分メッセージ";');
+	it('keeps the default components and never calls Git without a base branch', () => {
+		const { addIntegration, updateConfig } = makeContext();
+		expect(addIntegration).not.toHaveBeenCalled();
+		expect(updateConfig).not.toHaveBeenCalled();
+		expect(collect).not.toHaveBeenCalled();
+	});
+
+	it('publishes source-specific body changes at build time', async () => {
+		collect.mockResolvedValueOnce([
+			{
+				repoPath: 'site/custom/content/docs/a.md',
+				sourcePath: 'custom/content/docs/a.md',
+				before: '',
+				after: 'first file\n',
+			},
+			{
+				repoPath: 'site/custom/content/docs/b.md',
+				sourcePath: 'custom/content/docs/b.md',
+				before: '',
+				after: 'second file\n',
+			},
+		]);
+		const astro = setupAstro({ baseBranch: 'baseline' });
+		const otherSite = setupAstro({ baseBranch: 'other' });
+		expect(collect).not.toHaveBeenCalled();
+		await astro.build();
+		expect(collect).toHaveBeenCalledExactlyOnceWith(finalConfig, 'baseline', undefined);
+		const moduleSource = astro.moduleSource(diffsId);
+		assert.isDefined(moduleSource);
+		const diffs = JSON.parse(moduleSource.slice('export default '.length, -1));
+		expect(Object.keys(diffs)).toEqual(['custom/content/docs/a.md', 'custom/content/docs/b.md']);
+		expect(diffs['custom/content/docs/a.md'].blocks.join(' ')).toContain('first file');
+		expect(diffs['custom/content/docs/a.md'].blocks.join(' ')).not.toContain('second file');
+		expect(diffs['custom/content/docs/b.md'].blocks.join(' ')).toContain('second file');
+		expect(otherSite.moduleSource(diffsId)).toBe('export default {};');
 	});
 
 	it('logs when initialized by Starlight', () => {
 		const { logger } = makeContext();
 		expect(logger.info).toHaveBeenCalledWith('Plugin loaded.');
+	});
+});
+
+describe('diff build outcomes', () => {
+	it.each(['', '  '])(
+		'rejects the blank base branch %j before invoking Git',
+		async (baseBranch) => {
+			await expect(setupAstro({ baseBranch }).build()).rejects.toThrow(
+				/baseBranch.*non-empty local branch name/,
+			);
+			expect(collect).not.toHaveBeenCalled();
+		},
+	);
+
+	it('propagates comparison failures', async () => {
+		const failure = new Error('comparison failed');
+		collect.mockRejectedValueOnce(failure);
+		await expect(setupAstro({ baseBranch: 'baseline' }).build()).rejects.toBe(failure);
+	});
+
+	it('identifies the branch and original source when rendering fails', async () => {
+		const failure = new Error('body diff failed');
+		collect.mockResolvedValueOnce([
+			{
+				repoPath: 'nested/src/content/docs/item.md',
+				sourcePath: 'src/content/docs/item.md',
+				before: '',
+				after: '',
+			},
+		]);
+		vi.mocked(planBodyDiff).mockImplementationOnce(() => {
+			throw failure;
+		});
+		await expect(setupAstro({ baseBranch: 'baseline' }).build()).rejects.toThrow(
+			/baseline.*prepare body diff.*nested\/src\/content\/docs\/item\.md.*body diff failed/,
+		);
+	});
+
+	it('publishes an empty mapping after a successful empty comparison', async () => {
+		collect.mockResolvedValueOnce([]);
+		const astro = setupAstro({ baseBranch: 'baseline' });
+		await astro.build();
+		expect(astro.moduleSource(diffsId)).toBe('export default {};');
 	});
 });

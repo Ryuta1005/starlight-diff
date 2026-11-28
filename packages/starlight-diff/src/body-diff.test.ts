@@ -1,0 +1,78 @@
+import { assert, describe, expect, it } from 'vitest';
+import { planBodyDiff, renderBodyDiff } from './body-diff.js';
+
+describe('body differences', () => {
+	it('keeps smart punctuation and inline formatting through a word replacement', () => {
+		const before = 'Use **Node.js 22** for "local" preview.\n';
+		const after = 'Use **Node.js 24** for "local" preview.\n';
+		const html = '<p>Use <strong>Node.js 24</strong> for “local” preview.</p>';
+		const diff = planBodyDiff(before, after);
+		assert.isDefined(diff);
+		expect(renderBodyDiff(html, diff)).toBe(
+			'<p>Use <strong>Node.js <del class="starlight-diff-inline-removed">22</del><ins class="starlight-diff-inline-added">24</ins></strong> for “local” preview.</p>',
+		);
+	});
+
+	it('keeps deleted markup inert and ignores frontmatter-only changes', () => {
+		const after = '---\ntitle: New\n---\n\n## Keep this\n';
+		expect(planBodyDiff(after.replace('New', 'Old'), after)).toBeUndefined();
+		const before = `${after}\n[Old link](https://example.invalid) and ![an old image](image.png).\n`;
+		const diff = planBodyDiff(before, after);
+		assert.isDefined(diff);
+		const html = renderBodyDiff('<h2>Keep this</h2>', diff);
+		expect(html).toContain('Old link and an old image.');
+		expect(html).not.toContain('href=');
+		expect(html).not.toContain('<img');
+	});
+
+	it('keeps a paragraph replacement inline next to an added section', () => {
+		const before = 'Use Node.js 22 for local preview.\n';
+		const after = 'Use Node.js 24 for local preview.\n\n## Added\n\nInstall dependencies.\n';
+		const diff = planBodyDiff(before, after);
+		assert.isDefined(diff);
+		const html = renderBodyDiff(
+			'<p>Use Node.js 24 for local preview.</p><h2>Added</h2><p>Install dependencies.</p>',
+			diff,
+		);
+		expect(html).toContain(
+			'<del class="starlight-diff-inline-removed">22</del><ins class="starlight-diff-inline-added">24</ins>',
+		);
+		expect(html).toContain(
+			'<div class="starlight-diff-added"><h2>Added</h2><p>Install dependencies.</p></div>',
+		);
+		expect(html.match(/Use Node\.js/g)).toHaveLength(1);
+	});
+
+	it('shows a paragraph diff when only its link target changes', () => {
+		const diff = planBodyDiff('[Guide](/old)\n', '[Guide](/new)\n');
+		assert.isDefined(diff);
+		expect(renderBodyDiff('<p><a href="/new">Guide</a></p>', diff)).toBe(
+			'<div class="starlight-diff-removed" data-pagefind-ignore><p>Guide</p></div>' +
+				'<div class="starlight-diff-added"><p><a href="/new">Guide</a></p></div>',
+		);
+	});
+
+	it('keeps the current item numbers after showing a deletion in an ordered list', () => {
+		const before = '4. Remove this\n5. Keep this\n6. Keep this too\n';
+		const after = '4. Keep this\n5. Keep this too\n';
+		const html = '<ol start="4">\n<li>Keep this</li>\n<li>Keep this too</li>\n</ol>';
+		const diff = planBodyDiff(before, after);
+		assert.isDefined(diff);
+		expect(renderBodyDiff(html, diff)).toBe(
+			'<ol start="4"><li class="starlight-diff-removed">Remove this</li>' +
+				'<li value="4">Keep this</li><li value="5">Keep this too</li></ol>',
+		);
+	});
+
+	it('shows an inserted paragraph when its text also occurs in other blocks', () => {
+		const before = '## Section\n\nRepeat.\nLine two.\n\nRepeat.';
+		const after = '## Section\n\nRepeat.\n\nRepeat.\nLine two.\n\nRepeat.\n';
+		const html = '<h2>Section</h2><p>Repeat.</p><p>Repeat.\nLine two.</p><p>Repeat.</p>';
+		const diff = planBodyDiff(before, after);
+		assert.isDefined(diff);
+		expect(renderBodyDiff(html, diff)).toBe(
+			'<h2>Section</h2><div class="starlight-diff-added"><p>Repeat.</p></div>' +
+				'<p>Repeat.\nLine two.</p><p>Repeat.</p>',
+		);
+	});
+});

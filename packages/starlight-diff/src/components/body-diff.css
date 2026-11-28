@@ -1,0 +1,25 @@
+.sl-markdown-content .starlight-diff-added {
+	border-inline-start: 2px solid var(--sl-color-green);
+	padding-inline-start: 0.875rem;
+}
+
+.sl-markdown-content .starlight-diff-removed {
+	border-inline-start: 2px solid var(--sl-color-red);
+	background: var(--sl-color-red-low);
+	padding: 0.5rem 0.875rem;
+	text-decoration: line-through;
+}
+
+.sl-markdown-content .starlight-diff-inline-removed {
+	color: var(--sl-color-red-high);
+	text-decoration: line-through;
+}
+
+.sl-markdown-content .starlight-diff-inline-added {
+	margin: 0;
+	padding-inline: 0.125em;
+	border-radius: 0.15em;
+	background: var(--sl-color-green-low);
+	color: var(--sl-color-green-high);
+	text-decoration: none;
+}

@@ -1,153 +1,23 @@
-# 行単位の差分表示の検証手順
+# 本文内の差分表示の検証手順
 
-機能の実装後に今回の変更を手動で再現する手順。Bash と `rsync` を使う。依存関係のインストール、自動テスト、プレビューの共通手順は[開発ガイド](../../docs/src/content/docs/ja/rules/index.md#開発ガイド)を参照する。
+## 現在のドキュメントを開く
 
-期待する振る舞いは[仕様の受け入れ条件](../../docs/src/content/docs/ja/specs/line-diff-display.md#受け入れ条件)を参照する。
+[開発ガイド](../../docs/src/content/docs/ja/rules/index.md#開発ガイド)に従い、リポジトリのルートで実行する。`docs/astro.config.mjs` の比較基準に指定したローカルブランチを用意する。
 
-## 検証用サイトの準備
-
-検証には現行の作業内容をコピーした一時リポジトリを使う。次のブロックはリポジトリルートから Bash で実行する。
-
-```bash
-diff_check_dir=$(mktemp -d)
-rsync -a --exclude=.git --exclude=node_modules --exclude=dist --exclude=.astro \
-  ./ "$diff_check_dir/"
-cd "$diff_check_dir"
+```sh
+npm run doc
 ```
 
-コピー先で[依存関係をインストール](../../docs/src/content/docs/ja/rules/index.md#依存関係のインストール)し、同じ Bash セッションで続けて実行する。
+起動したサイトで `/ja/rules/` を開く。追加された本文には左に緑線が出る。原本を編集してページを再読み込みすると、その時点の差分を確認できる。
 
-```bash
-git init -b diff-base
-git config user.name "Diff Verification"
-git config user.email "diff-verification@example.invalid"
+ビルド結果を確認する場合は、開発ガイドのビルドとプレビューの手順を使う。
 
-node --input-type=module <<'JS'
-import { readFileSync, writeFileSync } from 'node:fs';
+## 追加・削除・置き換えを再現する
 
-const path = 'docs/astro.config.mjs';
-const source = readFileSync(path, 'utf8');
-writeFileSync(
-  path,
-  source.replace(
-    'starlightDiff({',
-    "starlightDiff({ baseBranch: process.env.STARLIGHT_DIFF_CHECK_BRANCH ?? 'diff-base',",
-  ),
-);
-JS
+Playwright の検証は `docs/` を一時リポジトリにコピーし、開発ルール相当のページを基準版と変更版で用意する。実行後に一時リポジトリを削除する。
 
-diff_docs=docs/src/content/docs/ja
-cat > "$diff_docs/diff-check.md" <<'MD'
----
-title: 差分確認
----
-前方の文
-
-削除する段落
-
-置換前の段落
-
-後方の文
-MD
-cat > "$diff_docs/diff-check-blank.md" <<'MD'
----
-title: 空行の確認
----
-空行の直前
-空行の直後
-MD
-{
-  printf '%s\n' '---' 'title: 作業ツリー確認' '---' 'コミット前の文'
-  printf '\n%s\n\n%s\n\n%s\n\n%s\n' \
-    '固定の文1' 'ステージ前の文' '固定の文2' '未ステージ変更前の文'
-} > "$diff_docs/diff-check-worktree.md"
-git add -f docs/astro.config.mjs "$diff_docs/diff-check.md" \
-  "$diff_docs/diff-check-blank.md" "$diff_docs/diff-check-worktree.md"
-git commit -qm 'Add verification baseline'
-git switch -qc diff-work
+```sh
+ASTRO_PREVIEW_BACKGROUND=0 npm run test:e2e -- --grep 'shows all three kinds of change'
 ```
 
-## 差分があるときのビルド
-
-同じ Bash セッションで続けて実行する。
-
-```bash
-node --input-type=module <<'JS'
-import { readFileSync, writeFileSync } from 'node:fs';
-
-const path = 'docs/src/content/docs/ja/diff-check-worktree.md';
-writeFileSync(path, readFileSync(path, 'utf8').replace('コミット前', 'コミット済み'));
-JS
-git add "$diff_docs/diff-check-worktree.md"
-git commit -qm 'Commit one source change'
-
-node --input-type=module <<'JS'
-import { readFileSync, writeFileSync } from 'node:fs';
-
-const path = 'docs/src/content/docs/ja/diff-check-worktree.md';
-writeFileSync(path, readFileSync(path, 'utf8').replace('ステージ前', 'ステージ済み'));
-JS
-git add "$diff_docs/diff-check-worktree.md"
-
-node --input-type=module <<'JS'
-import { readFileSync, writeFileSync } from 'node:fs';
-
-const path = 'docs/src/content/docs/ja/diff-check-worktree.md';
-writeFileSync(path, readFileSync(path, 'utf8').replace('未ステージ変更前', '未ステージ変更後'));
-JS
-
-cat > "$diff_docs/diff-check.md" <<'MD'
----
-title: 差分確認
----
-前方の文
-
-置換後の段落
-
-後方の文
-
-追加した段落
-MD
-cat > "$diff_docs/diff-check-blank.md" <<'MD'
----
-title: 空行の確認
----
-空行の直前
-
-空行の直後
-MD
-printf '%s\n' '---' 'title: 未追跡の原本' '---' '' '新規の本文' > "$diff_docs/diff-check-new.md"
-printf '%s\n' '---' 'title: 無視される原本' '---' '' '無視される本文' > "$diff_docs/diff-check-ignored.md"
-printf '\n%s\n' '/docs/src/content/docs/ja/diff-check-ignored.md' >> .gitignore
-git status --short -- "$diff_docs"
-git check-ignore "$diff_docs/diff-check-ignored.md"
-```
-
-[ドキュメントをビルドしてプレビュー](../../docs/src/content/docs/ja/rules/index.md#ドキュメントのビルドとプレビュー)し、次のページを確認する。
-
-| ページ | 期待する結果 |
-| --- | --- |
-| `/ja/diff-check/` | 追加と削除、置換前後の全文が Git の順序で1列に並ぶ。 |
-| `/ja/diff-check-blank/` | 追加された空行が1行あり、その直前と直後は変更なしと分かる。 |
-| `/ja/diff-check-worktree/` | コミット済み、ステージ済み、未ステージの三つの変更が表示される。 |
-| `/ja/diff-check-new/` | frontmatter と空行を含む原本全体が追加として表示される。 |
-| `/ja/diff-check-ignored/` | 本文が表示され、差分欄がない。 |
-
-明暗テーマを切り替え、各差分行の種類を記号でも区別できることを確認する。いずれのページにも他の原本の差分が混ざらない。
-
-## 変更なしと欠落ブランチの確認
-
-プレビューを停止し、同じ一時リポジトリで実行する。
-
-```bash
-git restore --source=diff-base --staged --worktree -- \
-  "$diff_docs/diff-check.md" "$diff_docs/diff-check-blank.md" "$diff_docs/diff-check-worktree.md"
-```
-
-[再ビルドしてプレビュー](../../docs/src/content/docs/ja/rules/index.md#ドキュメントのビルドとプレビュー)し、`/ja/diff-check/`、`/ja/diff-check-blank/`、`/ja/diff-check-worktree/` が差分欄なしで開けることを確認する。プレビューを停止し、存在しないブランチを指定する。
-
-```bash
-STARLIGHT_DIFF_CHECK_BRANCH=missing-diff-base npm run build --workspace docs
-```
-
-ビルドが非ゼロで終了し、エラーに `missing-diff-base` が含まれる。検証が終わったら元のリポジトリへ戻る。
+検証では、新しい節が左の連続した緑線とともに一度だけ表示されること、削除した節が前後の本文の間に赤線・背景・取り消し線付きで表示されること、`Node.js 22` から `Node.js 24` への変更では共通の文言が一度だけ表示されることを確認する。変更のないページでは通常の本文を確認する。全 E2E テストでは、Git の除外と欠落ブランチの診断も確認する。

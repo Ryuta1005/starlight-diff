@@ -2,6 +2,12 @@
 
 ## 変更履歴
 
+- 2026-11-29 [機能要件と受け入れ条件](../../docs/src/content/docs/ja/specs/line-diff-display.md#機能要件)を更新。開発サーバーで編集後に再読み込みして本文内差分を確認できる。
+
+- 2026-11-29 [表示要件と受け入れ条件](../../docs/src/content/docs/ja/specs/line-diff-display.md#機能要件)を更新。追加節・削除節・段落内の置き換えを通常の本文に組み込み、該当箇所を一度ずつ表示する。
+
+- 2026-11-28 [機能要件 FR-006](../../docs/src/content/docs/ja/specs/line-diff-display.md#機能要件)で Git の除外設定による差分の除外対象を明確化し、後から `.gitignore` のパターンに一致した追跡済み原本の編集が表示されることを[受け入れ条件](../../docs/src/content/docs/ja/specs/line-diff-display.md#受け入れ条件)に追加。
+
 - 2026-11-28 [対象範囲](../../docs/src/content/docs/ja/specs/line-diff-display.md#対象範囲)を明確化。行内強調は初回の必須機能に含めず、削除行・追加行の全文が読める表示では許容する。
 
 - 2026-11-28 [行単位の差分表示のマスタ仕様](../../docs/src/content/docs/ja/specs/line-diff-display.md#機能要件)に、追加行・削除行・前後の変更なしの行を読み分けるための表示要件と受け入れ条件を追加。

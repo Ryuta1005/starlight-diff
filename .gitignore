@@ -19,6 +19,7 @@ __coverage__/
 
 # Playwright
 test-results/
+.starlight-diff-tests/
 
 # Vercel output
 .vercel

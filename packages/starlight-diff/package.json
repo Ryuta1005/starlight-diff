@@ -1,12 +1,33 @@
 {
   "name": "starlight-diff",
   "version": "0.0.1",
+  "description": "Display Git branch differences in Starlight documentation",
+  "keywords": [
+    "astro",
+    "starlight",
+    "git",
+    "diff",
+    "documentation"
+  ],
+  "homepage": "https://github.com/Ryuta1005/starlight-diff#readme",
+  "bugs": {
+    "url": "https://github.com/Ryuta1005/starlight-diff/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ryuta1005/starlight-diff.git"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
   },
   "files": [
-    "src"
+    "src",
+    "README.md",
+    "README.ja.md",
+    "!src/**/*.test.ts",
+    "!src/**/*.spec.ts",
+    "!tests"
   ],
   "peerDependencies": {
     "@astrojs/starlight": ">=0.30.0",
@@ -21,5 +42,9 @@
     "mdast-util-to-hast": "^13.2.2",
     "micromark-extension-gfm": "^3.0.0",
     "simple-git": "^4.1.0"
-  }
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "license": "MIT"
 }

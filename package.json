@@ -1,0 +1,19 @@
+{
+  "name": "starlight-diff",
+  "private": true,
+  "workspaces": [
+    "packages/starlight-diff",
+    "example",
+    "docs"
+  ],
+  "scripts": {
+    "doc": "npm run dev --workspace docs --",
+    "test": "vitest run --config packages/starlight-diff/vitest.config.ts",
+    "test:e2e": "npm run build:example && playwright test -c packages/starlight-diff/playwright.config.ts",
+    "build:example": "npm run build --workspace example"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "vitest": "^5.1.2"
+  }
+}

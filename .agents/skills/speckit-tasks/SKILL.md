@@ -107,6 +107,11 @@ You **MUST** consider the user input before proceeding (if not empty).
    - Parallel execution examples per story
    - Implementation strategy section (MVP first, incremental delivery)
 
+**Artifact volume**: Follow the "成果物の量" section of
+`docs/src/content/docs/ja/rules/development.md`. For small features, minimize the
+number of tasks, checklist items, and quickstart steps, grouping similar checks.
+This never removes review gates.
+
 ## Project Workflow: Mandatory Quality Reviews
 
 When the independent review gate applies, generating tasks also generates a separate

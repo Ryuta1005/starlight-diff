@@ -119,6 +119,9 @@ By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run
      - **partial** — the original symptom is gone but unrelated regressions appeared, or some checks are inconclusive.
      - **failed** — the symptom still reproduces or the regression suite is broken by the fix.
    - Do not over-claim. If reproduction was not actually performed (e.g., the bug required a production environment), say so explicitly.
+   - Confirm applicability under the [review scope](../../../docs/src/content/docs/ja/rules/review.md#目的と適用範囲)
+     from the actual fix diff. For a documentation-only fix with no applicable design review,
+     report the quality gate as not applicable and skip both lane checks below.
    - Read `BUG_DIR/reviews/quality.md` and report the quality gate separately from
      symptom verification. A missing/stale review, stopped loop, unresolved P0/P1,
      or P2 awaiting human judgment prevents recommending final completion/closure,

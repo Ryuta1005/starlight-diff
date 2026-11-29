@@ -72,7 +72,11 @@ You **MUST** consider the user input before proceeding (if not empty).
    constitution's review requirements. Apply the project workflow below in addition to
    the generic task rules. Do not copy rule text into feature specifications.
 
-   Read [the common review entry](../speckit-review/SKILL.md), the common coding/review
+   Check the [review scope](../../../docs/src/content/docs/ja/rules/review.md#目的と適用範囲)
+   against the planned work. For document-only work with no applicable design review,
+   generate document validation tasks instead of independent review tasks or a review
+   checklist; preserve existing review artifacts. When review applies, read
+   [the common review entry](../speckit-review/SKILL.md), the common coding/review
    rules and the applicable implementation-coding/implementation-review or
    test-coding/test-review pages under the same rules directory. Design uses the
    implementation architecture criteria. Generate separate lane tasks; do not execute
@@ -105,9 +109,10 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Project Workflow: Mandatory Quality Reviews
 
-For this repository, generating tasks also generates a separate implementation-quality
-checklist at `FEATURE_DIR/reviews/quality.md`. This is NOT a requirements-quality
-checklist and MUST NOT be placed under `checklists/`.
+When the independent review gate applies, generating tasks also generates a separate
+implementation-quality checklist at `FEATURE_DIR/reviews/quality.md`. This is NOT a
+requirements-quality checklist and MUST NOT be placed under `checklists/`. Skip this
+workflow when independent review does not apply.
 
 1. Load [the review template](assets/quality-review-template.md). Replace its feature
    name and `{{CODING_RULES}}` with a resolving relative link from the generated file to
@@ -126,29 +131,45 @@ checklist and MUST NOT be placed under `checklists/`.
    If a criterion changed materially, record the new criterion and require re-review;
    an old marker does not approve a new criterion. Do not treat old approval as evidence
    for new changes; include re-review of changed scope in the task dependencies.
+   For new checklists, keep REV001–REV016 unchanged. Use the template's confirmation
+   records for lane evidence and overall-gate decisions; do not generate extra REV IDs
+   for that evidence.
 3. Include these tasks regardless of whether the feature explicitly requests reviews:
    - Establish the review scope and checklist before implementation.
    - Review the master design against the architecture criteria and resolve/review
      findings BEFORE source, test, or fixture implementation tasks may begin. Cite the
      design documents and `reviews/quality.md`; do not mark the review complete now.
-   - After implementation and relevant validation, review coding-rule compliance,
-     including file responsibilities, naming/design, domain type ownership, test inputs
-     and outputs, `describe` structure, test branches/helpers, and the assertion that
-     observes each added/changed test's promised behavior.
-   - Measure coverage for changed implementation, record scope and results, and resolve
-     uncovered paths or document justified exclusions and alternative verification.
-     Include measurement setup if needed; do not invent a coverage threshold or result.
-   - Review implemented architecture against the master design, including dependency
-     direction, public boundaries, data flow, state ownership, and unnecessary abstraction.
-   - Resolve findings, add concrete remediation tasks when findings become known, and
-     re-review the affected scope. Review tasks MUST stay incomplete while findings or
-     exceptions await resolution/approval.
-   - Finally, validate every review marker AND its evidence, findings, exception decisions,
-     and debt tracking before reporting implementation complete.
+   - After initial implementation, test creation, and relevant validation, classify
+     files as implementation, test, or shared. For each lane, record the allowed and
+     frozen paths and hashes, comparison baseline, and verification environment and
+     results. If a change affects both lanes, stop for a human scope decision.
+   - **Implementation lane first**: Review product code and runtime configuration for
+     coding-rule compliance and architecture against the master design; record those
+     outcomes separately. Review and remediate only implementation-owned files. Freeze
+     tests, helpers, fixtures, snapshots, and test configuration. Use those unchanged
+     tests for unit/E2E regression before passing the lane gate; do not review test quality.
+   - **Test lane after the implementation gate**: Freeze product code and runtime
+     configuration. Review and remediate only test-owned files, including case inputs
+     and outputs, `describe` structure, branches/helpers, and each changed test's
+     name-to-observing-assertion correspondence. Measure coverage of changed paths,
+     recording scope, results, and uncovered paths or justified exclusions with
+     alternative verification. Include measurement setup if needed; do not invent a
+     threshold or result. Compare pre/post unit/E2E and confirm the frozen version.
+   - **Within each lane**: Add concrete remediation tasks when findings are known and
+     require independent re-review on the resulting version. Require P0/P1 resolution
+     and human disposition of P2 and exceptions; keep affected tasks incomplete while
+     those decisions are pending. A post-test-change failure blocks the lane: require
+     a failure report with evidence, candidate causes, and a recommendation, then wait
+     for a human decision before changing either side. An approved implementation fix
+     is a separate linked implementation-lane task, not part of test remediation.
+   - **Overall gate**: Require both applicable lane gates, unit/E2E success on the
+     current implementation/test pair, and every review marker's current evidence,
+     finding disposition, exception decision, and debt tracking before completion.
 4. Use the regular task format, actual sequential task IDs, exact target/evidence paths,
-   and explicit dependencies. Design review blocks all implementation; post-implementation
-   review depends on its target work and validation; the final gate depends on all reviews
-   and remediation. Do not label mutually dependent tasks `[P]`.
+   and explicit dependencies: design gate → initial implementation and validation →
+   implementation review/remediation and gate → test review/remediation and gate →
+   current-pair regression and overall gate. Each lane gate depends on its re-review,
+   verification, and human decisions where required. Do not label dependent tasks `[P]`.
 5. If a story is offered as an independently complete MVP, apply the post-implementation
    reviews to that scope before delivery as well as to the final integrated change.
    Identify the MVP's existing `[US#]` labels and exact task IDs in the dependency

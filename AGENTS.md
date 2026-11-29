@@ -5,8 +5,8 @@
 共通基準と運用に加え、指定ラインの文書を必ず読む。実装は [実装規約](docs/src/content/docs/ja/rules/implementation-coding.md) と [実装レビュー手順](docs/src/content/docs/ja/rules/implementation-review.md)、テストは [テスト規約](docs/src/content/docs/ja/rules/test-coding.md) と [テストレビュー手順](docs/src/content/docs/ja/rules/test-review.md) を使う。設計は実装規約のアーキテクチャ基準を使う。
 `speckit-review` は一つの親進行入口を維持し、指定ラインに対応する reference を必ず一つ読む。reference は別skill・別カウンター・再帰入口にしない。
 
-- 実装・不具合修正・独立した MVP の提供・最終完了では [speckit-review](.agents/skills/speckit-review/SKILL.md) を読み、実行する。親の自己レビューで代替しない。
-- `speckit-tasks`／`speckit-implement`／`speckit-bug-fix` の入口だけでなく、通常のコード修正にも同じ完了ゲートを適用する。
+- 起動前に [適用範囲](docs/src/content/docs/ja/rules/review.md#目的と適用範囲) を確認する。今回の作業が文書・記録だけなら `speckit-review` を起動せず、変更に応じた文書検証だけ行う。作業ツリーにある無関係なコード差分は起動理由にしない。
+- 対象の実装・テストコード（関連する設定などを含む）を変更する作業では、通常のコード修正、不具合修正、MVP、最終統合でも [speckit-review](.agents/skills/speckit-review/SKILL.md) を読み、該当する段階・ラインで実行する。実装前の設計ゲートも維持し、親の自己レビューで代替しない。
 - レビュー・修正用サブエージェントはそれぞれの専用指示に従い、レビュー skill を再帰実行しない。記録・進捗・判断の調整は親が行う。
 - 実装とテストは別ラインでレビュー・修正する。実装ラインはテスト品質をレビューせずテストを固定してユニット／E2Eを回帰実行する。テストラインは実装を固定する。
 - テスト修正後の失敗は原因候補・根拠・推奨をレポートにまとめて人間へ質問する。判断前に実装やテストを勝手に変更して通さない。

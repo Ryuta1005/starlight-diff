@@ -101,10 +101,15 @@ By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run
    - If you discover the assessment was wrong (the proposed fix does not work, the root cause is elsewhere), STOP modifying code, document the new finding in the fix report under **Deviations from Assessment**, and recommend re-running `$speckit-bug-assess`.
 
 3. **Run local checks**
+   - Classify the actual in-scope diff under the [review scope](../../../docs/src/content/docs/ja/rules/review.md#目的と適用範囲).
+     For a documentation-only fix with no applicable design review, run document validation
+     instead of code regression checks.
    - If the project has obvious test commands (e.g., `pytest`, `npm test`, `cargo test`), run the tests that exercise the changed paths. Capture pass/fail and key output.
    - Do not run destructive or network-dependent suites without the user's consent.
 
 4. **Mandatory independent quality review**
+   - If step 3 confirmed independent review is not applicable, proceed to the fix report
+     without running this step or updating review records.
    - Read the common coding/review rules and the applicable implementation-coding/
      implementation-review or test-coding/test-review owner pages under
      `docs/src/content/docs/ja/rules/`. The single parent entry below must read the
@@ -141,7 +146,9 @@ By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run
 
 5. **Write the fix report**
 
-   Write to `BUG_DIR/fix.md` using this structure:
+   Write to `BUG_DIR/fix.md` using this structure. If independent review does not apply,
+   give the scope reason under **Independent Quality Review** instead of listing lane gates
+   or linking to review evidence.
 
    ```markdown
    # Bug Fix: <short title>
@@ -207,38 +214,38 @@ Check if `.specify/extensions.yml` exists in the project root.
 - If the YAML cannot be parsed or is invalid, do not skip silently: tell the user that `.specify/extensions.yml` could not be read (include the parser error) and that no hooks were checked, including any mandatory (`optional: false`) hooks registered there, then continue to the Completion Report.
 - Filter out hooks where `enabled` is explicitly `false`. Treat hooks without an `enabled` field as enabled by default.
 - For each remaining hook, do **not** attempt to interpret or evaluate hook `condition` expressions:
-- If the hook has no `condition` field, or it is null/empty, treat the hook as executable
-- If the hook defines a non-empty `condition`, skip the hook and leave condition evaluation to the HookExecutor implementation
+  - If the hook has no `condition` field, or it is null/empty, treat the hook as executable
+  - If the hook defines a non-empty `condition`, skip the hook and leave condition evaluation to the HookExecutor implementation
 - When constructing command invocations from hook command names, replace dots (`.`) with hyphens (`-`). For example, `speckit.git.commit` → `$speckit-git-commit`.
 - For each executable hook, output the following based on its `optional` flag:
-- **Mandatory hook** (`optional: false`) — **You MUST emit `EXECUTE_COMMAND:` for each mandatory hook**:
+  - **Mandatory hook** (`optional: false`) — **You MUST emit `EXECUTE_COMMAND:` for each mandatory hook**:
 
-```
+    ```
 
-## Extension Hooks
+    ## Extension Hooks
 
-**Automatic Hook**: {extension}
-Executing: `/{command}`
-EXECUTE_COMMAND: {command}
+    **Automatic Hook**: {extension}
+    Executing: `/{command}`
+    EXECUTE_COMMAND: {command}
 
-```
+    ```
 
-After emitting the block above you MUST actually invoke the hook and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
+    After emitting the block above you MUST actually invoke the hook and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
 
-- **Optional hook** (`optional: true`):
+  - **Optional hook** (`optional: true`):
 
-```
+    ```
 
-## Extension Hooks
+    ## Extension Hooks
 
-**Optional Hook**: {extension}
-Command: `/{command}`
-Description: {description}
+    **Optional Hook**: {extension}
+    Command: `/{command}`
+    Description: {description}
 
-Prompt: {prompt}
-To execute: `/{command}`
+    Prompt: {prompt}
+    To execute: `/{command}`
 
-```
+    ```
 
 ## Completion Report
 

@@ -1,164 +1,113 @@
 # 実装タスク：ヘッダーでの差分表示切り替え
 
-**入力**: [仕様変更履歴](spec.md)、[設計変更履歴](plan.md)、[調査](research.md)、[データモデル参照](data-model.md)、[契約参照](contracts/toggle-display.md)、[検証ガイド](quickstart.md)。
-**正本**: [機能仕様](../../docs/src/content/docs/ja/specs/line-diff-display.md#差分表示の切り替え)、[設定仕様](../../docs/src/content/docs/ja/specs/plugin-configuration.md)、[マスタ設計](../../docs/src/content/docs/ja/design/line-diff-display.md#本文内差分の切り替え)。要件・制約は複製せず、各タスクは正本の節名で参照する。
-**テスト**: 受け入れ条件・検証ガイド・設計のVitest／Playwright方針に従い、テストを先に追加して失敗を確認してから実装する。
-**表記**: `T###` は実行順のID、`[P]` は別ファイルで並行できるタスク、`[US#]` はユーザーストーリー。パスはリポジトリルート相対で、未存在は作成予定。
-
-## 対象範囲とユーザーストーリー
-
-- **US1（P1・MVP）必要なときだけ差分を確認する**: ヘッダーで本文を切り替え、選択を保持する。FR-009〜FR-011・FR-013・FR-014に対応する。
-- **US2（P2）サイトに合った初期状態を指定する**: `defaultVisible` を指定し、保存済み選択がなければ設定値から開始する。FR-012と関連するFR-013・FR-014に対応する。
-- P1・P2はこの計画の順序で、マスタ仕様の優先度ではない。`baseBranch`・`docsDir`・`docsPattern` は既存の公開契約として維持し、未定義の入力条件を新仕様にしない。
+**正本**：[機能仕様](../../docs/src/content/docs/ja/specs/line-diff-display.md#差分表示の切り替え)、[設定仕様](../../docs/src/content/docs/ja/specs/plugin-configuration.md)、[設計](../../docs/src/content/docs/ja/design/line-diff-display.md#本文内差分の切り替え)。
+**検証**：Vitest／Playwrightと[開発ルール](../../docs/src/content/docs/ja/rules/development.md)。補助ガイドは[quickstart.md](quickstart.md)。
+**作業ルール**：テストと実装は所有を分け、仕様・設計本文はタスクへ複製しない。テストは対応する実装より先に追加・実行し、失敗を確認してから実装する。既存のIDと完了状態を維持する。
 
 ## 第1段階：準備
 
-- [ ] T001 [package.json](../../package.json)と[開発ルール](../../docs/src/content/docs/ja/rules/development.md)に従い、Node.js 24・依存関係・Chromiumと既存検査コマンドを確認し、自分の変更と既存の作業ツリー・起動済みサーバーを識別する。
-- [ ] T002 [spec.md](spec.md)・[plan.md](plan.md)・[検証ガイド](quickstart.md)の参照先を照合し、実装を妨げる相違があれば正本で判断を得る。
+- [ ] T001 Node.js 24・依存関係・Chromium・既存作業ツリーとサーバーを確認する。
+- [ ] T002 正本とこの計画の参照を照合し、実装を妨げる矛盾だけを解決する。
 
 ## 第2段階：共通基盤
 
-この段階の完了までストーリーの実装を開始しない。
+- [ ] T003 `packages/starlight-diff/src/index.test.ts` に仮想設定とHeader保持、比較無効時の非登録を検証するテストを追加する。
+- [ ] T004 [P] `packages/starlight-diff/tests/diff-fixture.ts` に初期値・比較無効・言語・base・上書き・ClientRouterの検証設定を追加する。
+- [ ] T005 `packages/starlight-diff/src/index.ts` に内部設定と元Header／ThemeSelectの受け渡しを追加する。
+- [ ] T006 `packages/starlight-diff/src/virtual.d.ts` に必要な仮想モジュール型を定義する。
 
-- [ ] T003 packages/starlight-diff/src/index.test.ts に、内部設定の仮想モジュール・元Header／ThemeSelectの保持・比較基準未設定時に自動UI／比較integration／切り替えスクリプトを登録しないことの契約テストを追加する（[契約参照](contracts/toggle-display.md)、設計「ヘッダーへの組み込み」）。
-- [ ] T004 [P] packages/starlight-diff/tests/diff-fixture.ts を拡張し、検証コピーだけで初期設定・比較無効・Astro base・言語・コンポーネント上書き・ClientRouterを指定できるようにする。配置の補助条件用に、拡張ポイントを使うヘッダー、独自テーマ操作と手動組み込みのヘッダー、テーマ操作の周辺にUIを足す検証用プラグインを用意し、補助1件には差分プラグインの先行登録と後続登録の両構成を用意する。通常本文の照合用に、同じ現行原本から比較無効コピーと差分コピーを作る。
-- [ ] T005 packages/starlight-diff/src/index.ts に、比較有効時の元Header／ThemeSelect再エクスポートと、比較処理から独立した `virtual:starlight-diff/config` を追加する（設計「プラグイン設定」）。無効時は判別値のみ、有効時は初期値と正規化したbaseも供給し、この段階では初期ONを維持する。公開 `defaultVisible` はT026で追加する。
-- [ ] T006 packages/starlight-diff/src/virtual.d.ts に設定・Header・ThemeSelectの仮想モジュール型を追加し、T003と型検査で共通基盤を確認する。
-
-**チェックポイント**: 元コンポーネントと既存の比較経路を保ったまま、内部の初期値とbaseを受け渡せる。
-
-## 第3段階：US1 必要なときだけ差分を確認する（P1・MVP）
-
-**目標**: 初期ONから切り替え・保持・復元でき、既存のサイドメニューと削除ページを維持する。
-**独立検証**: 有効な比較基準と初期ONの隔離サイトで、本文の3往復、差分なし／追加／削除ページ、広い画面・320px相当、キーボード、ページ移動・再読み込み・別タブ・次回閲覧・保存削除・保存不可を確認する。T009〜T011で比較無効時の手動import、実bfcache復帰、ClientRouterの交換も確認する。初期falseはUS2で補完する。
+## 第3段階：US1 必要なときだけ差分を確認する（MVP）
 
 ### テスト
 
-- [ ] T007 [P] [US1] packages/starlight-diff/src/toggle-state.test.ts を作成し、設計「表示状態のモデルと保存」に対して、保存値の優先・欠損・不正値・アクセス／読み出し／書き込み例外・baseの分離・初期化時に保存しないことを検証する（[モデル参照](data-model.md)）。
-- [ ] T008 [P] [US1] packages/starlight-diff/src/body-diff.test.ts に、可逆制御用メタデータと元属性（追加節／ページ、削除ブロック／項目、置き換え、入れ子リスト、`start`・`reversed`・`value`、通常の `ins`／`del` との識別）のテストを追加する。
-- [ ] T009 [P] [US1] packages/starlight-diff/tests/toggle-diff.spec.ts を作成し、本文の往復・追加ページ・変更なし・比較基準なし・サイドメニュー／削除ページをビルド／開発モードで検証する。各OFFで旧内容の非表示・読み上げ除外と比較無効の通常本文との一致、各ONで差分の復元、両状態での重複0件を判定する。
-- [ ] T010 [P] [US1] packages/starlight-diff/tests/toggle-header.spec.ts を作成し、自動配置・Enter／Space・フォーカス・視覚／読み上げ状態・日英ラベルと他言語フォールバック・長いタイトル・モバイルメニューを両モードで検証する。直左の判定は追加UIのない標準構成だけで行い、カスタムヘッダー・他プラグイン併用・独自テーマへの手動組み込みは別ケースで重複なしを確認する。併用の補助1件はT004の先行・後続の両構成で検証し、保証外の後続置換にボタン欠落を許容する成功ケースは作らない。
-  - 比較基準なしの手動importは、プラグイン設定を維持した比較無効構成で、ビルド成功・ボタンの描画とクライアント動作がないことを確認する（配置の件数には加えない）。
-  - 比較基準ありの404と原本のない合成ページでは、自動配置・手動組み込みのどちらでもボタンが出ないことを両モードで確認する（基本17件・補助3件には加えない）。
-- [ ] T011 [P] [US1] packages/starlight-diff/tests/toggle-storage.spec.ts を作成し、初期ONでの保持・復元・保存削除・保存不可と、不正値・読み出しのみ可能・base分離・テーマキー独立を両モードで検証する。OFF離脱→保存値ON→実bfcache復帰とClientRouterの旧DOM解放・新DOM登録を別経路で確認し、次回閲覧は保存データを含む新しいコンテキストで評価する。既存タブの即時同期は要求しない。
+- [ ] T007 [P] [US1] `packages/starlight-diff/src/toggle-state.test.ts` で保存値の優先・無効値・失敗・base分離を検証する。
+- [ ] T008 [P] [US1] `packages/starlight-diff/src/body-diff.test.ts` で可逆切り替え用メタデータと元属性の保持を検証する。
+- [ ] T009 [P] [US1] `packages/starlight-diff/tests/toggle-diff.spec.ts` で本文のON／OFF、差分なし・追加・削除、既存サイドバーを検証する。
+- [ ] T010 [P] [US1] `packages/starlight-diff/tests/toggle-header.spec.ts` で配置、キーボード・読み上げ、モバイル、カスタムUI併用を検証する。
+- [ ] T011 [P] [US1] `packages/starlight-diff/tests/toggle-storage.spec.ts` で保持・復元・保存不可・bfcache・ClientRouterを検証する。
 
 ### 実装
 
-- [ ] T012 [P] [US1] packages/starlight-diff/src/toggle-state.ts を作成し、状態決定・保存キー・例外保護・初期値への復帰を実装する。制約の正本は設計「表示状態のモデルと保存」で、ここで再定義しない（[モデル参照](data-model.md)）。
-- [ ] T013 [P] [US1] packages/starlight-diff/src/body-diff.ts で、専用ラッパー／項目の種別・元属性の有無と値を出力する（[モデル参照](data-model.md)）。比較アルゴリズムと旧内容の安全な静的描画は維持する。
-- [ ] T014 [P] [US1] packages/starlight-diff/src/toggle-body.ts を作成し、T013の出力を使って、登録・退避・展開・復元・冪等適用・本文廃棄時の解放を実装する（設計「一つの本文を可逆に切り替える」）。同一DOM凍結時は記録を保持し、DOM全体の置換や本文の複製をしない。
-- [ ] T015 [P] [US1] packages/starlight-diff/src/components/DiffToggle.astro と diff-toggle.css を作成し、設計「ボタンのUI契約」のラベル・ネイティブ操作・初期化前の非操作状態を用意する。packages/starlight-diff/package.json の `exports` に公開エントリーを追加し、T010で公開importによる組み込みを確認する。比較無効時は描画せず、404・原本のない合成ページにも描画しない。状態更新はT019に委ねる。
-- [ ] T016 [US1] packages/starlight-diff/src/components/ThemeSelect.astro と Header.astro を作成し、T015のボタンと登録時点の元コンポーネントを組み合わせる。標準構成と拡張ポイントを使うカスタムヘッダーへ自動配置し、狭い画面の代替領域を確保する。既存props・スロット・検索・テーマ・言語選択・ソーシャルリンクと他プラグインのUIを保持し、内部UIを並べ替えない。保証外の後続置換へ強制再配置や手動対応を足さない（FR-009）。対象外ページでは元のヘッダーだけを維持する。
-- [ ] T017 [US1] packages/starlight-diff/src/components/MarkdownContent.astro と body-diff.css で専用本文スコープとON／OFFの初期装飾を追加する。初期OFFでも旧内容を読み上げ対象から除外し、差分なし・削除ページ・通常の `ins`／`del`・サイドバーには作用させない（設計「初期化とページのライフサイクル」）。
-- [ ] T018 [US1] packages/starlight-diff/src/index.ts で、比較有効時に限りT016のラッパーとhead-inline初期化を登録する。設定は安全にシリアライズし、原本パス・Git処理をクライアントへ渡さず、既存Headを置き換えない。
-- [ ] T019 [US1] packages/starlight-diff/src/toggle-controller.ts を作成し、T012・T014・T015を統合して、全ボタンと本文の同期、専用ボタンの可視性による代替ボタン判定、画面幅変更、保存とページライフサイクルを実装する。手動組み込みのボタンも同じ制御に登録して重複表示を避け、独自テーマ操作の位置は推測しない。bfcache・ClientRouter・多重登録防止・旧ノード参照の解放を含める。
-- [ ] T020 [US1] T019の制御スクリプトを比較有効の組み込みでのみ登録し、MarkdownContent.astro と Header.astro に接続する。差分なしページや削除ページから始めても全ボタンを初期化でき、本文操作とボタン状態の同期後に操作可能とする。
+- [ ] T012 [P] [US1] `packages/starlight-diff/src/toggle-state.ts` に保存値と初期値から状態を決める処理を実装する。
+- [ ] T013 [P] [US1] `packages/starlight-diff/src/body-diff.ts` に可逆切り替えで使う識別情報を追加する。
+- [ ] T014 [US1] `packages/starlight-diff/src/toggle-body.ts` に本文の退避・復元・破棄時の解放を実装する。
+- [ ] T015 [US1] `packages/starlight-diff/src/components/DiffToggle.astro` とCSS、公開exportを追加する.
+- [ ] T016 [US1] `packages/starlight-diff/src/components/ThemeSelect.astro` と `Header.astro` で既存UIを保持しながらボタンを組み込む。
+- [ ] T017 [US1] `packages/starlight-diff/src/components/MarkdownContent.astro` と本文CSSに差分表示の初期状態を反映する。
+- [ ] T018 [US1] `packages/starlight-diff/src/index.ts` から比較有効時だけ必要なUIと初期化を登録する。
+- [ ] T019 [US1] `packages/starlight-diff/src/toggle-controller.ts` に状態同期、保存、ページライフサイクル処理を実装する。
+- [ ] T020 [US1] `packages/starlight-diff/src/index.ts` と表示コンポーネントへコントローラーを接続する。
 
 ### 検証
 
-- [ ] T021 [US1] T007・T008と関連する既存ユニットテストを実行し、T009〜T011をビルド／開発モードそれぞれで実行する。失敗は該当ファイルで修正し、US1の独立検証基準を満たすことを確認する。
-- [ ] T022 [US1] packages/starlight-diff/tests/ の line-diff.spec.ts・deleted-directory.spec.ts・site.spec.ts を回帰実行し、ONでの既存表示とOFFでのサイドメニュー／削除ページの維持を確認する。
+- [ ] T021 [US1] T007–T011と関連テストを実行し、設計の検証条件を満たす。
+- [ ] T022 [US1] `packages/starlight-diff/tests/line-diff.spec.ts`・`deleted-directory.spec.ts`・`site.spec.ts` を回帰実行する。
 
-**チェックポイント**: US1は初期ONのまま独立して提供・検証できるが、提供には実装T038〜T041・テストT055 → T050 → T051とT042の全体品質ゲート通過を要する。
+## 第4段階：US2 サイトに合った初期状態を指定する
 
-## 第4段階：US2 サイトに合った初期状態を指定する（P2）
+### テスト
 
-**目標**: 公開設定を追加し、サイトの初期値と保存済み選択を矛盾なく適用する。
-**独立検証**: 同一原本の隔離サイトで true・false・省略・不正型を比較し、保存なしでは指定した初期状態、保存ありでは選択優先となることを確認する。初期falseでも基準ブランチ不在はビルド失敗、比較基準省略は機能未提供となる。
+- [ ] T023 [P] [US2] `packages/starlight-diff/src/index.test.ts` で `defaultVisible` のtrue／false／省略／不正型を検証する。
+- [ ] T024 [P] [US2] `packages/starlight-diff/tests/toggle-config.spec.ts` で設定の受け入れ条件とビルド失敗を検証する。
+- [ ] T025 [P] [US2] `packages/starlight-diff/tests/toggle-storage.spec.ts` に初期OFFと保存済み選択の優先を追加する。
 
-- [ ] T023 [P] [US2] packages/starlight-diff/src/index.test.ts に、true・false・省略・不正型のテストを追加する。初期falseでも比較処理が登録され、比較基準省略時は内部設定の無効判別だけを供給して比較処理・自動UI・切り替えスクリプトを登録しないことを検証する（設定仕様「本文内差分の初期表示」）。
-- [ ] T024 [P] [US2] packages/starlight-diff/tests/toggle-config.spec.ts を作成し、設定仕様の初期表示3件を両モードで検証する。不正型と初期falseでの基準ブランチ不在はビルド失敗として検証し、比較基準省略と初期falseの違いも確認する。
-- [ ] T025 [P] [US2] packages/starlight-diff/tests/toggle-storage.spec.ts に、初期false・読者ON・差分なしページ経由・次回閲覧を追加する。T011の初期ON側と合わせて、保持／復元5件と保存不可1件を網羅する。
-- [ ] T026 [US2] packages/starlight-diff/src/index.ts の公開 `StarlightDiffConfig` に `defaultVisible` を追加し、設定仕様に従って検証・正規化してT005の比較有効側の内部設定へ渡す。比較無効側は判別値のみのままとし、既存3設定の意味や比較処理を変えない。
-- [ ] T027 [US2] T023〜T025を実行し、最初に操作可能な時点のボタンと本文の一致、保存済み選択の優先、不正型、初期OFFでの比較失敗を確認する。
-- [ ] T028 [US2] packages/starlight-diff/src/git.test.ts・index.test.ts・tests/toggle-config.spec.ts で、設定仕様全体の既存契約（基準の省略／空値／ブランチ種別、既定・相対・絶対ディレクトリ、包含／除外・配列順・大小文字・dotfile・拡張子、削除原本への適用）の回帰範囲を照合し、不足分だけ追加する。未定義の入力挙動を新設しない。
+### 実装と検証
 
-**チェックポイント**: 設定仕様の初期3件と機能仕様の14件で基本17件、配置の補助3件が揃い、US1・US2の要件を満たす。
+- [ ] T026 [US2] `packages/starlight-diff/src/index.ts` の公開設定に `defaultVisible` を追加し、仕様どおり検証・正規化する。
+- [ ] T027 [US2] T023–T025を実行し、初期値・保存値・不正設定の結果を確認する。
+- [ ] T028 [US2] `packages/starlight-diff/src/git.test.ts`・`index.test.ts`・`tests/toggle-config.spec.ts` で既存公開設定を回帰する。
 
 ## 第5段階：横断的な仕上げ
 
-- [ ] T029 [P] packages/starlight-diff/README.ja.md に `defaultVisible` の利用例・切り替え・保存の前提と制限を追加する。通常の自動配置、独自テーマ向けの手動組み込み、併用の対応範囲、保証外の後続置換、並び順の制限を分けて説明し、特定の登録順序を必須にしない（FR-009）。
-- [ ] T030 [P] packages/starlight-diff/README.md に T029 と同じ内容を英語で反映する。
-- [ ] T031 [quickstart.md](quickstart.md) の「次の工程で確定」を実装済みのテストファイル参照へ更新し、初期3件・機能14件・配置の補助3件とその他の補助検証の範囲を対応付ける。手動テストの実測欄は作成・事前入力しない。
-- [ ] T032 `npm run check`・`npm test`・`ASTRO_PREVIEW_BACKGROUND=0 npm run test:e2e` を実行し、全体回帰を確認する。修正は今回の変更範囲に限り、T009〜T011・T024でビルド／開発の両方と異常系が評価されたことを再確認する。
-- [ ] T033 docs/astro.config.mjs を使う隔離コピーで[quickstart.md](quickstart.md)のブラウザー確認を行い、SC-004〜SC-007の基本17件・補助3件とその他の補助検証の根拠を記録する。自分で起動したサーバーは停止を確認し、ユーザー既存のサーバー・ステージ・原本は変更しない。証拠は相対パスで書き、ホームパス・ユーザー名・エディター内部パスを含めない。
-- [ ] T034 実施済みタスクだけに進捗を反映し、判断変更があった場合に限り正本と[spec.md](spec.md)・[plan.md](plan.md)の変更履歴を更新する。
+- [ ] T029 [P] `packages/starlight-diff/README.ja.md` に設定例・切り替えと保証範囲を記載する。
+- [ ] T030 [P] `packages/starlight-diff/README.md` に日本語版と同じ利用情報を記載する。
+- [ ] T031 [quickstart.md](quickstart.md)を実装済みの確認方法に保つ。実測結果は事前記入しない。
+- [ ] T032 `npm run check`・`npm test`・`ASTRO_PREVIEW_BACKGROUND=0 npm run test:e2e`を実行する。
+- [ ] T033 隔離した `docs/astro.config.mjs` 構成でブラウザー確認し、自分で起動したサーバーを停止・確認する。
+- [ ] T034 完了した作業だけ進捗へ反映し、必要な仕様・設計変更だけを記録する。
 
 ## 独立レビューと完了ゲート
 
-既存のT001〜T034の採番・進捗は維持する。追加IDは数値順ではなく下記の依存関係で実行する。
-運用は[独立レビューの運用](../../docs/src/content/docs/ja/rules/review.md)、進行は[speckit-review](../../.agents/skills/speckit-review/SKILL.md)に従う。記録は[reviews/quality.md](reviews/quality.md)に残し、結果や承認を事前入力しない。
-実装ラインはテスト品質を見ずテスト一式を固定して回帰実行し、テストラインは実装を固定する。回数・指摘・ゲートはライン別に記録する。テスト修正後の失敗はレポートと推奨を出して人間判断まで停止する。
+手順は[レビュー運用](../../docs/src/content/docs/ja/rules/review.md)と[speckit-review](../../.agents/skills/speckit-review/SKILL.md)を参照する。既存履歴・回数・判断を保ち、指摘ごとの重複タスクは作らない。実装とテストは別ラインで扱い、他方のファイルを固定する。
 
-### 実装前の設計ゲート
+### 実装前の設計ゲート（完了済み）
 
-- [x] T035 T001・T002後に[reviews/quality.md](reviews/quality.md)の対象・比較元・対象版・レビュー単位を確定する。
-- [x] T036 T035後に設計段階で[speckit-review](../../.agents/skills/speckit-review/SKILL.md)を実行し、マスタ設計を独立レビューする。P0／P1は別の修正担当で修正し、初回込み最大3回で再確認する。REV001〜REV003の根拠を残す。
-- [x] T037 T036後に設計P2を人間判断へ回す。REV001〜REV003が現在版の根拠と全指摘の処理を伴ってチェック済みになるまでT003〜T033を開始しない。
+- [x] T035 T001・T002後に対象・比較元・対象版と設計レビュー単位を確定し、レビュー記録へ残した。
+- [x] T036 独立設計レビューを行い、REV001–REV003の根拠と指摘の処置・再確認を記録した。
+- [x] T037 設計の未解決指摘とP2の人間判断を確認し、設計ゲートを完了した。
 
 ### US1・MVPの提供ゲート
 
-- [ ] T038 T021・T022後にUS1・T003〜T022のカバレッジを計測し、対象・結果・未実行経路を記録する。閾値を捏造しない。
-- [ ] T039 T038後にMVP・実装ラインで`speckit-review`を実行する。実装だけを規約・アーキテクチャの別結果で確認し、REV004〜REV008・REV014〜REV015・REV019を記録する。
-- [ ] T040 T039の実装P0／P1を別の修正担当で実装だけ修正し、テスト固定で `npm test` と `ASTRO_PREVIEW_BACKGROUND=0 npm run test:e2e` を回帰確認する。MVP・実装単位で初回込み最大3回再レビューし、残存・失敗は停止する。
-- [ ] T041 T040後にMVP・実装P2を人間判断へ回し、選んだ修正だけを固定テストで検証・再確認する。先送りは承認・追跡先・解消条件を記録する。
-- [ ] T042 T051後にREV001〜REV020をMVP現在版の根拠、両ラインの指摘処理・人間判断、現在の組み合わせのユニット／E2E成功と照合する。通過までUS1の提供とT023〜T028の開始を行わない。
+- [ ] T038 T021・T022後にUS1のカバレッジ範囲、結果、未実行経路を記録する。
+- [ ] T039 T038後にMVP実装ラインを独立レビューし、REV004–REV008・REV014–REV015・REV019を確認する。
+- [ ] T040 実装ラインのP0／P1を実装だけ修正し、テスト固定でユニット／E2E回帰を行い、再レビューする。
+- [ ] T041 実装ラインのP2を人間判断へ回し、選択された修正または先送りの処置を記録する。
+- [ ] T055 T041後にMVPテストラインを独立レビューし、REV009–REV013・REV020を確認する。
+- [ ] T050 テストラインのP0／P1をテストだけ修正し、実装固定で回帰・再レビューする。失敗時は人間判断まで停止する。
+- [ ] T051 テストラインのP2と修正後の失敗を人間判断へ回し、必要なら実装ラインへ引き渡す。
+- [ ] T042 両ラインの指摘処理・人間判断と現在版のユニット／E2E結果を確認する。完了までUS2へ進まない。
 
 ### 最終統合の完了ゲート
 
-- [ ] T043 T032・T033後にUS1・US2・T003〜T033のカバレッジを計測し、未実行・未計測の経路を記録する。
-- [ ] T044 T043後に最終統合・実装ラインで`speckit-review`を実行し、REV004〜REV008・REV014〜REV015・REV019を記録する。
-- [ ] T045 T044の実装P0／P1を別の修正担当で実装だけ修正し、テスト固定で回帰確認する。最終統合・実装単位で初回込み最大3回再レビューし、MVPの残存指摘を付け替えない。
-- [ ] T046 T045後に最終統合・実装P2を人間判断へ回し、選んだ修正だけを固定テストで検証・再確認する。
-- [ ] T047 T054後に全REV、両ラインの根拠・指摘・人間判断・停止／再開履歴、最新の組み合わせのユニット／E2E成功を照合する。通過後だけT034で最終進捗を確定する。
+- [ ] T043 T032・T033後にUS1・US2のカバレッジ範囲・結果・未実行経路を記録する。
+- [ ] T044 最終実装ラインを独立レビューし、REV004–REV008・REV014–REV015・REV019を確認する。
+- [ ] T045 実装ラインのP0／P1を実装だけ修正し、テスト固定で回帰・再レビューする。
+- [ ] T046 実装ラインのP2を人間判断へ回し、選択された修正または先送りの処置を記録する。
+- [ ] T052 T046後に最終テストラインを独立レビューし、REV009–REV013・REV020を確認する。
+- [ ] T053 テストラインのP0／P1をテストだけ修正し、実装固定で回帰・再レビューする。失敗時は人間判断まで停止する。
+- [ ] T054 テストラインのP2と修正後の失敗を人間判断へ回し、必要な引き渡し・再確認を完了する。
+- [ ] T047 全レビュー判断と現在の実装／テスト組み合わせのユニット／E2E成功を確認し、T034で進捗を確定する。
 
-### テスト専用ライン（既存IDを維持した追加工程）
+### 追加の設計レビュー履歴（完了）
 
-- [ ] T055 T041後にMVP・テストラインで`speckit-review`を実行する。US1・T003〜T022のテストと専用ヘルパー・fixtureだけを対象にREV009〜REV013・REV020を記録し、実装は固定する。
-- [ ] T050 T055のテストP0／P1を別の修正担当でテストだけ修正し、固定実装でユニット／E2Eを実行する。MVP・テスト単位で初回込み最大3回再レビューする。失敗は[失敗レポート](../../.agents/skills/speckit-review/assets/test-failure-report-template.md)にまとめて人間へ質問し、判断前に実装・テストを変えて通さない。
-- [ ] T051 T050後にMVP・テストP2と失敗の原因／対応を人間判断へ回す。実装修正の判断なら別の実装ラインへ引き渡し、両ラインの再確認と最新のユニット／E2E成功まで未完了とする。
-- [ ] T052 T046後に最終統合・テストラインで`speckit-review`を実行する。US1・US2・T003〜T033のテストだけを対象にREV009〜REV013・REV020を記録し、実装は固定する。
-- [ ] T053 T052のテストP0／P1を別の修正担当でテストだけ修正し、固定実装でユニット／E2Eを実行する。最終統合・テスト単位で初回込み最大3回再レビューする。失敗は[失敗レポート](../../.agents/skills/speckit-review/assets/test-failure-report-template.md)にまとめて人間へ質問し、判断前に追加修正しない。
-- [ ] T054 T053後に最終統合・テストP2と失敗の原因／対応の人間判断を確認する。実装修正なら別ラインへ引き渡し、両ラインの現在版の根拠と最新のユニット／E2E成功を揃えてT047へ進む。
+- [x] T048 C1の配置保証を限定レビューした。詳細は[レビュー記録](reviews/quality.md)を参照。
+- [x] T049 C1-L01の人間判断Aに従い、後続置換を保証対象外として仕様・設計・導入説明へ反映した。
+- [x] T056 C1-R2-01に従い、他プラグインの先行・後続登録を併用検証へ反映した。
+- [x] T057 003-D01：bfcache復帰とClientRouter交換で状態の寿命を分けた。
+- [x] T058 003-D02：比較基準なしで公開コンポーネントのimportが解決し、動作を登録しない扱いを反映した。
+- [x] T059 003-D03：ON／OFF往復の期待結果を区別した。
+- [x] T060 003-D04：原本列挙に `docsDir`・`docsPattern` と省略時の既定値を反映した。
 
-## 依存関係と実行順序
+### 依存関係と実行順序
 
-```mermaid
-flowchart TD
-  Setup[第1段階 T001-T002] --> Design[設計ゲート T035-T037]
-  Design --> Foundation[第2段階 T003-T006]
-  Foundation --> US1[US1 T007-T022 初期ONのMVP]
-  US1 --> MVPImpl[MVP実装ライン T038-T041]
-  MVPImpl --> MVPTests[MVPテストライン T055, T050, T051]
-  MVPTests --> MVP[MVP全体ゲート T042]
-  MVP --> US2[US2 T023-T028 公開初期設定]
-  US2 --> Polish[第5段階 T029-T033]
-  Polish --> FinalImpl[最終実装ライン T043-T046]
-  FinalImpl --> FinalTests[最終テストライン T052-T054]
-  FinalTests --> Final[最終全体ゲート T047]
-  Final --> Progress[最終進捗 T034]
-```
-
-- 共通基盤: T003・T004は設計ゲート通過後に並行可。T005はT003後、T006はT005後。T004とT006の完了後にUS1へ進む。
-- US1: T007〜T011は共通基盤後に並行作成可。T012はT007後、T013はT008後、T015はT010後に並行可。T014はT013後、T016はT015後、T017はT013後、T018はT016後。T019はT012・T014〜T018後、T020はT019後、T021・T022は統合後。
-- US2: T042のMVP品質ゲート通過後に開始する。T023〜T025は並行作成可。T026はそれらの後、T027・T028はT026後。US1・US2は実装ファイルを共有するため、ストーリー全体の並行実装はしない。
-- 仕上げ: T029・T030はUS2後に並行可。T031の後にT032・T033を行い、T043〜T046 → T052〜T054 → T047の通過後にT034で進捗を確定する。サーバーや検証コピーを共有する検証は直列にする。
-- レビュー: T035 → T036 → T037は全実装の前、T038 → T039 → T040 → T041 → T055 → T050 → T051 → T042はMVP提供・US2開始の前、T043 → T044 → T045 → T046 → T052 → T053 → T054 → T047は最終完了の前に直列で行う。実装とテストは別ライン・別回数で進め、凍結対象への並行書き込みはしない。修正タスクを足しても既存ID・進捗・回数履歴を維持し、失敗判断で実装側へ戻る場合は判断IDと履歴を関連付けて両ラインを再確認する。
-
-## 実装戦略と追跡
-
-1. 準備・設計ゲート・共通基盤の後、US1を初期ONのMVPとして実装し、MVP品質ゲートを経て完成させる。
-2. US2で公開初期設定を追加し、false・省略・保存済み選択・不正設定を補完する。
-3. 既存設定全体はT028で回帰を評価し、文書・全体検査・docsのブラウザー確認と最終品質ゲートを経て完了とする。
-4. 要件との対応: FR-009／FR-010はT003・T010・T015・T016・T018〜T020、FR-011はT008・T009・T013・T014・T017、FR-013はT007・T011・T012・T019・T025、FR-014はT005・T009・T022・T024・T026、FR-012はT023〜T027、SC-004〜SC-007はT021・T022・T027・T032・T033。
-5. [data-model.md](data-model.md)は独自の `Entity.field` 定義を持たない参照文書で、制約の正本は設計「表示状態のモデルと保存」。表示設定はT005・T006・T026、保存された選択／ページ状態はT012・T019、本文の可逆操作はT013・T014から参照する。架空のフィールドIDや制約本文を足さない。
-
-## 設計指摘と配置保証の対応済み項目
-
-- [x] T057 003-D01：bfcache凍結・復帰では退避記録を維持し、本文交換では解放する設計と検証を反映した。
-- [x] T058 003-D02：比較基準なしでも手動ボタンの公開importがビルドでき、ボタン・切り替え動作がない設計と検証を反映した。
-- [x] T059 003-D03：本文3往復でONとOFFの期待結果を区別する設計と検証を反映した。
-- [x] T060 003-D04：原本列挙が `docsDir`・`docsPattern` に従い、省略時に既定値を使うと設計正本で明記した。
-- [x] T048 配置保証の変更（C1）を限定レビューした。記録は[reviews/quality.md](reviews/quality.md)の `C1-header-placement`。機能全体の設計ゲートの代替ではない。
-- [x] T049 C1-L01：後続プラグインが差分ボタンを含む組み込みを置換する構成を自動配置の保証対象外として仕様・設計・導入説明・検証計画へ反映した（人間判断A）。
-- [x] T056 C1-R2-01：併用の補助1件で差分プラグインより先行・後続する両構成を検証すると設計・T004・T010・検証ガイドへ明記した。
+T035 → T036 → T037 → T003–T022 → T038 → T039 → T040 → T041 → T055 → T050 → T051 → T042 → T023–T033 → T043 → T044 → T045 → T046 → T052 → T053 → T054 → T047 → T034。T048・T049・T056・T057–T060は完了済みの追加設計履歴。各ラインの再確認・停止条件は正本のレビュー運用に従う。

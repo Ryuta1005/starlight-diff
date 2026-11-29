@@ -1,6 +1,6 @@
 {
   "name": "starlight-diff",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Display Git branch differences in Starlight documentation",
   "keywords": [
     "astro",

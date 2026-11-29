@@ -82,6 +82,7 @@ const project = { root: new URL(${JSON.stringify(finalConfig.root.href)}), srcDi
 export default ${getter};`;
 				}
 
+				const hasRouteMiddleware = typeof addRouteMiddleware === 'function';
 				addRouteMiddleware?.({
 					entrypoint: fileURLToPath(new URL('./sidebar.ts', import.meta.url)),
 				});
@@ -91,7 +92,7 @@ export default ${getter};`;
 					hooks: {
 						'astro:config:setup'({ command, injectRoute, updateConfig: updateAstroConfig }) {
 							isDev = command === 'dev';
-							if (addRouteMiddleware)
+							if (hasRouteMiddleware)
 								injectRoute({
 									pattern: '/[...locale]/diff/deleted/[id]',
 									entrypoint: new URL('./components/DeletedPage.astro', import.meta.url),

@@ -250,7 +250,7 @@ function listDiff(current: Element, previous: Element) {
 		let number = Number(current.properties.start ?? (step < 0 ? newItems.length : 1));
 		for (const item of newItems) {
 			number = Number(item.properties.value ?? number);
-			item.properties.value = number;
+			item.properties.value = String(number);
 			number += step;
 		}
 	}

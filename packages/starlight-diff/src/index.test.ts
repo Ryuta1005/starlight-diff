@@ -23,10 +23,14 @@ const finalConfig = {
 	trailingSlash: 'always',
 } as AstroConfig;
 
-function makeContext(components: Record<string, string> = {}, options: StarlightDiffConfig = {}) {
+function makeContext(
+	components: Record<string, string> = {},
+	options: StarlightDiffConfig = {},
+	hasRouteMiddleware = true,
+) {
 	const updateConfig = vi.fn();
 	const addIntegration = vi.fn();
-	const addRouteMiddleware = vi.fn();
+	const addRouteMiddleware = hasRouteMiddleware ? vi.fn() : undefined;
 	const logger = { info: vi.fn() };
 	starlightDiff(options).hooks['config:setup']?.({
 		config: { components },
@@ -78,6 +82,33 @@ beforeEach(() => {
 });
 
 describe('starlightDiff', () => {
+	it.each([
+		['build', true],
+		['dev', true],
+		['build', false],
+		['dev', false],
+	] as const)(
+		'registers deleted routes in %s only with route middleware support (%s)',
+		(command, hasRouteMiddleware) => {
+			const { integration } = makeContext({}, { baseBranch: 'baseline' }, hasRouteMiddleware);
+			const injectRoute = vi.fn();
+			integration.hooks['astro:config:setup']?.({
+				command,
+				updateConfig: vi.fn(),
+				injectRoute,
+			} as never);
+			if (hasRouteMiddleware) {
+				expect(injectRoute).toHaveBeenCalledExactlyOnceWith({
+					pattern: '/[...locale]/diff/deleted/[id]',
+					entrypoint: new URL('./components/DeletedPage.astro', import.meta.url),
+					prerender: command !== 'dev',
+				});
+			} else {
+				expect(injectRoute).not.toHaveBeenCalled();
+			}
+		},
+	);
+
 	it('adds MarkdownContent and preserves other component overrides', () => {
 		const { updateConfig, addRouteMiddleware } = makeContext(
 			{ Footer: '/site/Footer.astro', PageTitle: '/site/PageTitle.astro' },

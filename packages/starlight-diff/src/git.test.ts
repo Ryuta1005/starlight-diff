@@ -130,7 +130,9 @@ describe('tracked Markdown diffs', () => {
 		[['!viewer/**/*.md'], 'page.md', false],
 		['**/*', 'page.txt', false],
 	] as const)('matches docsPattern %j against %s as %s', (pattern, path, expected) => {
-		expect(createDocsMatcher(Array.isArray(pattern) ? [...pattern] : pattern)(path)).toBe(expected);
+		const docsPattern =
+			pattern === undefined || typeof pattern === 'string' ? pattern : [...pattern];
+		expect(createDocsMatcher(docsPattern)(path)).toBe(expected);
 	});
 
 	it('filters both baseline and worktree before reading excluded sources', async () => {

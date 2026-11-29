@@ -11,7 +11,8 @@
     "format": "biome format --write .",
     "format:check": "biome format .",
     "lint": "biome lint --error-on-warnings .",
-    "check": "biome check --error-on-warnings .",
+    "check": "biome check --error-on-warnings . && npm run check:types",
+    "check:types": "npm exec --workspace example -- astro sync && tsc --noEmit -p packages/starlight-diff/tsconfig.json",
     "test": "vitest run --config packages/starlight-diff/vitest.config.ts",
     "test:e2e": "npm run build:example && playwright test -c packages/starlight-diff/playwright.config.ts",
     "build:example": "npm run build --workspace example"
@@ -19,6 +20,8 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
   "license": "MIT"

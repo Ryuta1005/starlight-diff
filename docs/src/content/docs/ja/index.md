@@ -9,6 +9,7 @@ Starlight のドキュメント上で Git の差分を可視化し、ページ�
 
 ## 仕様と設計
 
+- [プラグイン設定の仕様](/ja/specs/plugin-configuration/)
 - [行単位の差分表示の仕様](/ja/specs/line-diff-display/)
 - [行単位の差分表示の設計](/ja/design/line-diff-display/)
 

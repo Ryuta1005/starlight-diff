@@ -1,0 +1,11 @@
+# ヘッダーでの差分表示切り替え
+
+## 変更履歴
+
+- 2026-11-29 [利用シナリオ](../../docs/src/content/docs/ja/specs/line-diff-display.md#必要なときだけ差分を確認する)を追加。読者による必要時の切り替えと、サイトの利用者による初期状態の指定を定義する。マスタ仕様書に開発・実装上の優先度は記載しない。
+- 2026-11-29 [ヘッダーの配置と操作（FR-009・FR-010）](../../docs/src/content/docs/ja/specs/line-diff-display.md#ヘッダーの配置と操作)を追加。ダークモード切り替えの直左にボタンを置き、現在の状態の識別とキーボード操作に対応する。
+- 2026-11-29 [ONとOFFの本文（FR-011）](../../docs/src/content/docs/ja/specs/line-diff-display.md#onとoffの本文)を追加。OFFでは変更後の本文だけを通常表示し、ONでは既存の差分表示へ戻す。
+- 2026-11-29 [初期状態と読者の選択（FR-012・FR-013）](../../docs/src/content/docs/ja/specs/line-diff-display.md#初期状態と読者の選択)を追加。booleanで初期状態を指定し、省略時はONとする。同じサイト・同じタブ内では読者の選択をページ移動・再読み込み後も保持する。
+- 2026-11-29 [既存機能との境界（FR-014）](../../docs/src/content/docs/ja/specs/line-diff-display.md#既存機能との境界)を追加。本文内差分だけを切り替え、サイドメニュー、削除ページの閲覧、比較処理の失敗時の扱いは維持する。
+- 2026-11-29 [切り替えの受け入れ条件](../../docs/src/content/docs/ja/specs/line-diff-display.md#差分表示の切り替え-1)と[異常系](../../docs/src/content/docs/ja/specs/line-diff-display.md#異常系-1)を追加。配置・操作4件、本文2件、初期状態・状態保持5件、既存機能1件、初期状態OFFでの比較失敗1件の計13件を定義する。
+- 2026-11-29 [成功基準（SC-004〜SC-007）](../../docs/src/content/docs/ja/specs/line-diff-display.md#差分表示の切り替えの成功基準)と[前提と既定の判断](../../docs/src/content/docs/ja/specs/line-diff-display.md#前提と既定の判断)を追加。1操作での切り替え、本文の重複0件、初期状態・状態保持・既存機能の整合性を確認する。

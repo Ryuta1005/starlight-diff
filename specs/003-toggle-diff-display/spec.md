@@ -9,3 +9,4 @@
 - 2026-11-29 [既存機能との境界（FR-014）](../../docs/src/content/docs/ja/specs/line-diff-display.md#既存機能との境界)を追加。本文内差分だけを切り替え、サイドメニュー、削除ページの閲覧、比較処理の失敗時の扱いは維持する。
 - 2026-11-29 [切り替えの受け入れ条件](../../docs/src/content/docs/ja/specs/line-diff-display.md#差分表示の切り替え-1)と[異常系](../../docs/src/content/docs/ja/specs/line-diff-display.md#異常系-1)を追加。配置・操作4件、本文2件、初期状態・状態保持5件、既存機能1件、初期状態OFFでの比較失敗1件の計13件を定義する。
 - 2026-11-29 [成功基準（SC-004〜SC-007）](../../docs/src/content/docs/ja/specs/line-diff-display.md#差分表示の切り替えの成功基準)と[前提と既定の判断](../../docs/src/content/docs/ja/specs/line-diff-display.md#前提と既定の判断)を追加。1操作での切り替え、本文の重複0件、初期状態・状態保持・既存機能の整合性を確認する。
+- 2026-11-29 [初期状態と読者の選択（FR-013）](../../docs/src/content/docs/ja/specs/line-diff-display.md#初期状態と読者の選択)を明確化。保存・読み出しできない場合も切り替えは利用でき、状態保持は保証しない。通知・ボタン無効化・代替の保存手段は追加しない。[受け入れ条件](../../docs/src/content/docs/ja/specs/line-diff-display.md#初期状態と読者の選択-1)を1件追加して今回の切り替え機能の条件を計14件とし、SC-006と[明確化の記録](../../docs/src/content/docs/ja/specs/line-diff-display.md#明確化の記録)へ反映した。

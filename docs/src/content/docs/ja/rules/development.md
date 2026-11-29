@@ -25,9 +25,11 @@ title: 開発ルール
 npm ci
 ```
 
-### フォーマットと lint
+### フォーマット・lint・型チェック
 
-`npm run format` で整形する。`npm run check` でフォーマット、lint、import 順を一括で検査する。個別に検査する場合は `npm run format:check` または `npm run lint` を使う。
+`npm run format` で整形する。`npm run check` でフォーマット、lint、import 順とプラグインの TypeScript 型を一括で検査する。個別に検査する場合は `npm run format:check`、`npm run lint` または `npm run check:types` を使う。
+
+型チェックにはプラグインの TypeScript ソース、ユニットテスト、E2E テストとテスト設定を含める。事前に `example/` で `astro sync` を実行し、コンテンツの生成型を利用する。Astro コンポーネントのテンプレートと `docs/`・`example/` の型チェックは対象外とする。
 
 ### 自動テストの実行
 

@@ -18,11 +18,18 @@ const fixtureDir = join(workspace, '.starlight-diff-tests');
 
 type Prepare = (siteRoot: string) => Promise<void>;
 
-async function createDiffFixture(prepare?: Prepare) {
+interface DiffFixtureOptions {
+	sitePath?: string;
+}
+
+async function createDiffFixture(
+	prepare?: Prepare,
+	{ sitePath = 'docs' }: DiffFixtureOptions = {},
+) {
 	// Keep Astro's compiled modules and workspace dependencies under the same root.
 	await mkdir(fixtureDir, { recursive: true });
 	const repoRoot = await mkdtemp(join(fixtureDir, 'starlight-diff-e2e-'));
-	const siteRoot = join(repoRoot, 'docs');
+	const siteRoot = join(repoRoot, sitePath);
 	const gitEnv = { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1' };
 	const git = async (...args: string[]) =>
 		(await run('git', args, { cwd: repoRoot, env: gitEnv })).stdout;
@@ -111,13 +118,15 @@ async function createDiffFixture(prepare?: Prepare) {
 
 type DiffFixture = Omit<Awaited<ReturnType<typeof createDiffFixture>>, 'dispose'>;
 
-export const test = base.extend<{ diffFixture: (prepare?: Prepare) => Promise<DiffFixture> }>({
+export const test = base.extend<{
+	diffFixture: (prepare?: Prepare, options?: DiffFixtureOptions) => Promise<DiffFixture>;
+}>({
 	// biome-ignore lint/correctness/noEmptyPattern: Playwright requires an object pattern for fixture dependencies.
 	diffFixture: async ({}, use) => {
 		const fixtures: Awaited<ReturnType<typeof createDiffFixture>>[] = [];
 		try {
-			await use(async (prepare) => {
-				const fixture = await createDiffFixture(prepare);
+			await use(async (prepare, options) => {
+				const fixture = await createDiffFixture(prepare, options);
 				fixtures.push(fixture);
 				return fixture;
 			});

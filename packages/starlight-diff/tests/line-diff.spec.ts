@@ -346,6 +346,119 @@ test('marks added and deleted documents in their existing sidebar section', asyn
 	await expect(body.locator('#section-2')).toHaveText('Setup');
 });
 
+for (const mode of ['build', 'dev'] as const) {
+	test(`matches external glob content for body diffs and sidebar changes (${mode})`, async ({
+		diffFixture,
+		page,
+	}) => {
+		const fixture = await diffFixture(
+			async (root) => {
+				const docsRoot = dirname(root);
+				await write(docsRoot, 'example.md', document('title: Example', 'Before external content.'));
+				await write(docsRoot, 'retired.md', document('title: Retired page', 'Archived content.'));
+				await write(
+					root,
+					'README.md',
+					document('title: Excluded viewer README', 'Non-document baseline body.'),
+				);
+				await write(
+					root,
+					'docs-pattern.mjs',
+					`export const docsPattern = ['**/*.md', '!viewer/**/*.md'];\n`,
+				);
+				await writeFile(
+					join(root, 'src/content.config.ts'),
+					`import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { docsSchema } from '@astrojs/starlight/schema';
+import { docsPattern } from '../docs-pattern.mjs';
+
+export const collections = {
+	docs: defineCollection({
+    loader: glob({ base: '..', pattern: docsPattern }),
+		schema: docsSchema(),
+	}),
+};
+`,
+				);
+				await writeFile(
+					join(root, 'astro.config.mjs'),
+					`import starlight from '@astrojs/starlight';
+import { defineConfig } from 'astro/config';
+import starlightDiff from 'starlight-diff';
+import { docsPattern } from './docs-pattern.mjs';
+
+export default defineConfig({
+  integrations: [starlight({ title: 'External docs', plugins: [starlightDiff({ baseBranch: 'diff-base', docsDir: '..', docsPattern })] })],
+});
+`,
+				);
+			},
+			{ sitePath: 'docs/viewer' },
+		);
+		let origin = '';
+		if (mode === 'dev') {
+			origin = await fixture.dev();
+			await page.goto(`${origin}/example/`);
+			await expect(page.locator('main .sl-markdown-content')).toHaveText(
+				'Before external content.',
+			);
+			await expect(page.locator('main .starlight-diff-inline-added')).toHaveCount(0);
+		}
+		const docsRoot = dirname(fixture.siteRoot);
+		await write(docsRoot, 'example.md', document('title: Example', 'After external content.'));
+		await write(docsRoot, 'new.md', document('title: New page', 'New external content.'));
+		await rm(join(docsRoot, 'retired.md'));
+		await rm(join(fixture.siteRoot, 'README.md'));
+
+		if (mode === 'build') {
+			const built = await fixture.build();
+			expect(built.code, built.stdout + built.stderr).toBe(0);
+			origin = await fixture.preview();
+			await expect(
+				readFile(join(fixture.siteRoot, 'dist/diff/deleted/UkVBRE1FLm1k/index.html')),
+			).rejects.toThrow();
+		}
+		await page.goto(`${origin}/example/`);
+		const body = page.locator('main .sl-markdown-content');
+		const added = body.locator('.starlight-diff-inline-added');
+		const removed = body.locator('.starlight-diff-inline-removed');
+		const sidebar = page.locator('#starlight__sidebar');
+		const addedLink = sidebar
+			.locator('a[data-starlight-diff="added"]')
+			.filter({ hasText: 'New page' });
+		const deletedLink = sidebar
+			.locator('a[data-starlight-diff="deleted"]')
+			.filter({ hasText: 'Retired page' });
+
+		await expect
+			.poll(async () => {
+				await page.reload();
+				return added.allTextContents();
+			})
+			.toEqual(['After']);
+		await expect(added).toHaveText('After');
+		await expect(removed).toHaveText('Before');
+		await expect(addedLink).toHaveCount(1);
+		await expect(deletedLink).toHaveCount(1);
+		await expect(sidebar.getByText('Excluded viewer README')).toHaveCount(0);
+		const archiveResponse = page.waitForResponse((response) =>
+			response.url().includes('/diff/deleted/'),
+		);
+		await deletedLink.click();
+		expect((await archiveResponse).status()).toBe(200);
+		await expect(page.locator('main h1')).toHaveText('Retired page');
+		await expect(page.locator('main .sl-markdown-content')).toContainText('Archived content.');
+		await addedLink.click();
+		await expect(page).toHaveURL(/\/new\/$/);
+		await expect(page.locator('main .starlight-diff-added')).toHaveText('New external content.');
+		// Compute the excluded URL independently; never obtain it from a sidebar link.
+		const excludedId = Buffer.from('README.md').toString('base64url');
+		expect((await page.goto(`${origin}/diff/deleted/${excludedId}/`))?.status()).toBe(404);
+		await expect(page.locator('main')).not.toContainText('Non-document baseline body.');
+	});
+}
+
 test('shows current source differences without rebuilding in the dev server', async ({
 	diffFixture,
 	page,

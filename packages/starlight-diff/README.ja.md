@@ -44,6 +44,63 @@ git switch -c main origin/main
 
 現在のブランチまたは作業ツリーの内容と、指定したブランチのコミット時点の内容を比較します。比較対象はビルド時に固定されます。
 
+## 文書ディレクトリの指定
+
+docs コレクションが既定の `<srcDir>/content/docs` 外から Markdown / MDX を読み込む場合は、ソースディレクトリを `docsDir` に指定します。相対パスは Astro プロジェクトのルート基準で解決し、絶対パスも指定できます。たとえば Astro プロジェクトが `docs/viewer/` にあり、`glob({ base: '..' })` で `docs/` の文書を読み込む場合は、`docsDir: ".."` とします。
+
+```js
+plugins: [starlightDiff({ baseBranch: "main", docsDir: ".." })],
+```
+
+`docsDir` を省略した場合は、従来どおり `<srcDir>/content/docs` を使用します。
+
+### ローダーと対象パターンを共有する
+
+`docsDir` だけを指定すると、その配下の Git が列挙する Markdown / MDX 全体（削除済みファイルも含む）が対象です。ローダーの除外条件は自動取得しません。文書以外の README などを削除 archive として公開しないため、除外条件がある場合は **`docsPattern` も指定してください**。
+
+`docsPattern` は `docsDir` からの相対パスを対象とする glob 文字列または配列で、`!` による除外を指定できます。比較元のパスにも適用するため、削除後も対象を判定できます。省略時は従来の Markdown / MDX 全体を維持します。明示パターンは大小文字を区別し、dotfile は暗黙には含めません。除外パターンは配列順序にかかわらず優先します。
+
+Astro プロジェクトを `docs/viewer/` に置く場合、次のように同じ定義を共有すると設定のずれを防げます。
+
+```js
+// docs/viewer/docs-pattern.mjs
+export const docsPattern = ["**/*.md", "!viewer/**/*.md"];
+```
+
+```ts
+// docs/viewer/src/content.config.ts
+import { defineCollection } from "astro:content";
+import { glob } from "astro/loaders";
+import { docsSchema } from "@astrojs/starlight/schema";
+import { docsPattern } from "../docs-pattern.mjs";
+
+export const collections = {
+  docs: defineCollection({
+    loader: glob({ base: "..", pattern: docsPattern }),
+    schema: docsSchema(),
+  }),
+};
+```
+
+```js
+// docs/viewer/astro.config.mjs
+import starlight from "@astrojs/starlight";
+import { defineConfig } from "astro/config";
+import starlightDiff from "starlight-diff";
+import { docsPattern } from "./docs-pattern.mjs";
+
+export default defineConfig({
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [starlightDiff({ baseBranch: "main", docsDir: "..", docsPattern })],
+    }),
+  ],
+});
+```
+
+この条件では、削除した `docs/viewer/README.md` はサイドバーにも archive にも出ず、正規の `docs/retired.md` の削除ページは維持されます。カスタムローダーの独自条件は推定しません。デプロイ時は古いビルド出力を置き換え、以前生成した archive を残さないようにしてください。
+
 ## CI・ビルド環境の前提
 
 - Git リポジトリ内で Astro ビルドを実行する

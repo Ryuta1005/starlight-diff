@@ -2,7 +2,7 @@ import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AstroConfig } from 'astro';
 import { type BodyDiff, planBodyDiff } from './body-diff.js';
-import { collectChangedSources, type SourceOptions } from './git.js';
+import { collectChangedSources, resolveDocsPath, type SourceOptions } from './git.js';
 import { markdownTitle } from './markdown.js';
 
 type Project = Pick<AstroConfig, 'root' | 'srcDir'>;
@@ -33,7 +33,7 @@ export async function prepareDiffs(
 	const sources = await collectChangedSources(config, baseBranch, options);
 	const diffs = new Map<string, BodyDiff>();
 	const files: FileChanges = { added: [], deleted: [] };
-	const docsDir = fileURLToPath(new URL('content/docs/', config.srcDir));
+	const docsDir = resolveDocsPath(config, options.docsDir);
 	const projectDir = fileURLToPath(config.root);
 	for (const { repoPath, sourcePath, before, after } of sources) {
 		try {

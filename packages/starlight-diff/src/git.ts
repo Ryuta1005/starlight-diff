@@ -2,6 +2,7 @@ import { readFile, realpath, stat } from 'node:fs/promises';
 import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AstroConfig } from 'astro';
+import picomatch from 'picomatch';
 import { simpleGit } from 'simple-git';
 
 interface ComparisonBase {
@@ -67,6 +68,8 @@ type SourceChange = SourceLocation &
 export interface SourceOptions {
 	sourcePath?: string;
 	filesOnly?: boolean;
+	docsDir?: string;
+	docsPattern?: string | string[];
 }
 
 function isInside(dir: string, path: string) {
@@ -76,6 +79,11 @@ function isInside(dir: string, path: string) {
 
 function posixRelative(from: string, to: string) {
 	return relative(from, to).split(sep).join('/');
+}
+
+export function resolveDocsPath(config: Pick<AstroConfig, 'root' | 'srcDir'>, docsDir?: string) {
+	if (docsDir === undefined) return join(fileURLToPath(config.srcDir), 'content', 'docs');
+	return resolve(fileURLToPath(config.root), docsDir);
 }
 
 async function existingPath(path: string) {
@@ -97,13 +105,25 @@ function isMarkdown(path: string) {
 	return extension === '.md' || extension === '.mdx';
 }
 
+export function createDocsMatcher(pattern?: string | string[]) {
+	if (pattern === undefined) return isMarkdown;
+	const patterns = (Array.isArray(pattern) ? pattern : [pattern]).filter(Boolean);
+	const isNegation = (value: string) => value.startsWith('!') && !value.startsWith('!(');
+	const positive = patterns.filter((value) => !isNegation(value));
+	const ignored = patterns
+		.filter(isNegation)
+		.flatMap((value) => [value.slice(1), `${value.slice(1)}/**`]);
+	const matches = picomatch(positive, { ignore: ignored });
+	return (path: string) => isMarkdown(path) && matches(path);
+}
+
 export async function collectChangedSources(
 	config: Pick<AstroConfig, 'root' | 'srcDir'>,
 	baseBranch: string,
-	{ sourcePath: requestedSource, filesOnly }: SourceOptions = {},
+	{ sourcePath: requestedSource, filesOnly, docsDir, docsPattern }: SourceOptions = {},
 ): Promise<SourceChange[]> {
 	const { repoRoot, git, base } = await openComparison(config.root, baseBranch);
-	const docsPath = join(fileURLToPath(config.srcDir), 'content', 'docs');
+	const docsPath = resolveDocsPath(config, docsDir);
 	const docsRoot = await runOperation(
 		base.name,
 		'locate docs sources',
@@ -111,6 +131,11 @@ export async function collectChangedSources(
 		docsPath,
 	);
 	if (!isInside(repoRoot, docsRoot)) return [];
+	const matchesDocs = createDocsMatcher(docsPattern);
+	const isDocsSource = (repoPath: string) => {
+		const path = join(repoRoot, repoPath);
+		return isInside(docsRoot, path) && matchesDocs(posixRelative(docsRoot, path));
+	};
 	const projectRoot = fileURLToPath(config.root);
 	let target = docsRoot;
 	if (requestedSource !== undefined) {
@@ -131,14 +156,14 @@ export async function collectChangedSources(
 			pathspec,
 		]),
 	);
-	const sources = new Set(listed.split('\0').filter(isMarkdown));
+	const sources = new Set(listed.split('\0').filter(isDocsSource));
 	const tree = await runOperation(base.name, 'list baseline blobs', () =>
 		git.raw(['--literal-pathspecs', 'ls-tree', '-r', '-z', base.commitId, '--', pathspec]),
 	);
 	const baselineBlobs = new Map<string, string>();
 	for (const entry of tree.split('\0')) {
 		const blob = entry.match(/^100[0-7]{3} blob ([a-f0-9]+)\t([\s\S]*)$/);
-		if (blob && isMarkdown(blob[2])) baselineBlobs.set(blob[2], blob[1]);
+		if (blob && isDocsSource(blob[2])) baselineBlobs.set(blob[2], blob[1]);
 	}
 
 	const changes: SourceChange[] = [];

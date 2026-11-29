@@ -4,7 +4,7 @@ import { devNull, tmpdir } from 'node:os';
 import { delimiter, dirname, join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { collectChangedSources, createGit, openComparison } from './git.js';
+import { collectChangedSources, createDocsMatcher, createGit, openComparison } from './git.js';
 
 vi.mock('node:fs/promises', async (importOriginal) => {
 	const fs = await importOriginal<typeof import('node:fs/promises')>();
@@ -112,6 +112,83 @@ exit "$1"
 });
 
 describe('tracked Markdown diffs', () => {
+	it.each([
+		[undefined, '.hidden/page.MDX', true],
+		['**/*.md', 'nested/page.md', true],
+		['**/*.md', 'nested/page.mdx', false],
+		['**/*.md', 'nested/page.MD', false],
+		['**/*.md', '.hidden/page.md', false],
+		['**/*.md', 'notes/.hidden.md', false],
+		[['**/*.{md,mdx}', '!viewer/**/*.md'], 'viewer/README.md', false],
+		[['!viewer/**/*.md', '**/*.{md,mdx}'], 'viewer/README.md', false],
+		[['**/*.{md,mdx}', '!viewer/**/*.md'], 'guides/page.mdx', true],
+		[['**/*.md', '!viewer'], 'viewer/nested/page.md', false],
+		[['**/*.md', '!viewer'], 'viewer-other/page.md', true],
+		['!(viewer)/**/*.md', 'guides/page.md', true],
+		['!(viewer)/**/*.md', 'viewer/page.md', false],
+		[[], 'page.md', false],
+		[['!viewer/**/*.md'], 'page.md', false],
+		['**/*', 'page.txt', false],
+	] as const)('matches docsPattern %j against %s as %s', (pattern, path, expected) => {
+		expect(createDocsMatcher(Array.isArray(pattern) ? [...pattern] : pattern)(path)).toBe(expected);
+	});
+
+	it('filters both baseline and worktree before reading excluded sources', async () => {
+		const siteRoot = join(repoRoot, 'docs/viewer');
+		await mkdir(join(siteRoot, 'src'), { recursive: true });
+		const root = pathToFileURL(siteRoot + sep);
+		const config = { root, srcDir: new URL('src/', root) };
+		await write('docs/retired.md', 'retired body\n');
+		await write('docs/viewer/README.md', 'excluded baseline body\n');
+		await write('docs/viewer/modified.md', 'excluded old body\n');
+		git('add', 'docs');
+		git('commit', '-qm', 'External baseline with non-docs');
+		git('update-ref', 'refs/heads/baseline', git('rev-parse', 'HEAD'));
+		const excludedBlobs = ['README.md', 'modified.md'].map((name) =>
+			git('rev-parse', `baseline:docs/viewer/${name}`),
+		);
+		await rm(join(repoRoot, 'docs/retired.md'));
+		await rm(join(siteRoot, 'README.md'));
+		await write('docs/viewer/modified.md', 'excluded new body\n');
+		await write('docs/viewer/new.md', 'excluded addition\n');
+		await write('docs/new.md', 'new document\n');
+		const options = { docsDir: '..', docsPattern: ['**/*.md', '!viewer/**/*.md'] };
+		if (process.platform !== 'win32') {
+			await stubGit(
+				`if [ "$1" = cat-file ] && { [ "$3" = ${excludedBlobs[0]} ] || [ "$3" = ${excludedBlobs[1]} ]; }; then echo 'Excluded blob must not be read' >&2; exit 1; fi`,
+			);
+		}
+		const changes = await collectChangedSources(config, 'baseline', options);
+		expect(changes.map(({ sourcePath }) => sourcePath).sort()).toEqual([
+			'../new.md',
+			'../retired.md',
+		]);
+		expect(changes.find(({ after }) => after === undefined)?.before).toBe('retired body\n');
+		expect(vi.mocked(readFile).mock.calls.map(([path]) => String(path))).not.toContain(
+			join(siteRoot, 'modified.md'),
+		);
+		expect(
+			await collectChangedSources(config, 'baseline', { ...options, filesOnly: true }),
+		).toEqual(changes);
+		expect(
+			await collectChangedSources(config, 'baseline', { ...options, sourcePath: 'modified.md' }),
+		).toEqual([]);
+		expect(
+			await collectChangedSources(config, 'baseline', { ...options, sourcePath: '../new.md' }),
+		).toMatchObject([{ sourcePath: '../new.md', after: 'new document\n' }]);
+	});
+
+	it('retains all Markdown and MDX when docsDir is supplied without docsPattern', async () => {
+		await write('site/README.md', 'baseline readme\n');
+		git('add', 'site/README.md');
+		git('commit', '-qm', 'README baseline');
+		git('update-ref', 'refs/heads/baseline', git('rev-parse', 'HEAD'));
+		await rm(join(projectRoot, 'README.md'));
+		expect(await collectChangedSources(siteConfig(), 'baseline', { docsDir: '.' })).toMatchObject([
+			{ sourcePath: 'README.md', before: 'baseline readme\n', after: undefined },
+		]);
+	});
+
 	it('compares each matching worktree file with its own baseline blob', async () => {
 		const docs = 'site/src/content/docs/';
 		const sources = [
@@ -149,6 +226,48 @@ describe('tracked Markdown diffs', () => {
 			});
 		}
 		expect(git('ls-files', '--stage')).toBe(index);
+	});
+
+	it('maps a project-root-relative external docsDir to collection file paths', async () => {
+		const docsRoot = 'docs';
+		const siteRoot = join(repoRoot, docsRoot, 'viewer');
+		await mkdir(join(siteRoot, 'src'), { recursive: true });
+		const root = pathToFileURL(siteRoot + sep);
+		const config = { root, srcDir: new URL('src/', root) };
+		await write(`${docsRoot}/example.md`, 'before external content\n');
+		await write(`${docsRoot}/retired.md`, 'retired external content\n');
+		git('add', docsRoot);
+		git('commit', '-qm', 'Add external docs baseline');
+		git('update-ref', 'refs/heads/baseline', git('rev-parse', 'HEAD'));
+
+		await write(`${docsRoot}/example.md`, 'after external content\n');
+		await write(`${docsRoot}/new.md`, 'new external content\n');
+		await rm(join(repoRoot, docsRoot, 'retired.md'));
+
+		const changes = await collectChangedSources(config, 'baseline', { docsDir: '..' });
+		expect(changes.map(({ repoPath }) => repoPath).sort()).toEqual([
+			'docs/example.md',
+			'docs/new.md',
+			'docs/retired.md',
+		]);
+		expect(changes.find(({ repoPath }) => repoPath === 'docs/example.md')).toMatchObject({
+			sourcePath: '../example.md',
+			before: 'before external content\n',
+			after: 'after external content\n',
+		});
+		expect(changes.find(({ repoPath }) => repoPath === 'docs/new.md')).toMatchObject({
+			sourcePath: '../new.md',
+			before: undefined,
+			after: 'new external content\n',
+		});
+		expect(changes.find(({ repoPath }) => repoPath === 'docs/retired.md')).toMatchObject({
+			sourcePath: '../retired.md',
+			before: 'retired external content\n',
+			after: undefined,
+		});
+		await expect(
+			collectChangedSources(config, 'baseline', { docsDir: '..', sourcePath: '../example.md' }),
+		).resolves.toMatchObject([{ repoPath: 'docs/example.md', sourcePath: '../example.md' }]);
 	});
 });
 
@@ -246,7 +365,9 @@ async function stubGit(script: string) {
 	await writeFile(
 		join(bin, 'git'),
 		`#!/bin/sh\n${script}\nexec "$STARLIGHT_DIFF_TEST_REAL_GIT" "$@"\n`,
-		{ mode: 0o755 },
+		{
+			mode: 0o755,
+		},
 	);
 	vi.stubEnv('STARLIGHT_DIFF_TEST_REAL_GIT', realGit);
 	vi.stubEnv('PATH', `${bin}${delimiter}${process.env.PATH}`);

@@ -1,0 +1,11 @@
+# Disposable base/current source snapshots and shared dependency symlinks.
+/comparison-snapshots/
+
+# Playwright output is local evidence, not a commit artifact.
+/verification-results/
+/formal-*-results/
+/comparison-results/*
+
+# Retain only the reviewed comparison summary and plugin-resolution record.
+!/comparison-results/summary.json
+!/comparison-results/plugin-resolution.json

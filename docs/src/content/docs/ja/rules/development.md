@@ -52,11 +52,14 @@ npm ci
 
 ```sh
 npx playwright install chromium
-npm test
+npm run test
 ASTRO_PREVIEW_BACKGROUND=0 npm run test:e2e
 ```
 
 `ASTRO_PREVIEW_BACKGROUND=0` を指定すると、Playwright が起動する Astro プレビューをフォアグラウンドで実行できる。
+
+`npm run test` はユニットテストの実行とカバレッジ計測を行う。端末に集計が表示され、`packages/starlight-diff/coverage/index.html` で未実行の行や分岐を確認できる。
+対象はプラグインの実装用 TypeScript ファイルで、ユニットテストで読み込まれなかったファイルも含む。Astro コンポーネントのテンプレートやブラウザーでの振る舞いは E2E テストで確認する。
 
 ### 開発サーバーで本文と差分を確認する
 

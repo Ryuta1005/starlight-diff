@@ -15,7 +15,7 @@ pnpm-debug.log*
 .DS_Store
 
 # Vitest
-__coverage__/
+coverage/
 
 # Playwright
 test-results/

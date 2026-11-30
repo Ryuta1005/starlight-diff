@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const previewPort = 43210;
+const previewPort = Number(process.env.STARLIGHT_DIFF_TEST_PREVIEW_PORT ?? 43210);
 
 export default defineConfig({
 	testDir: './tests',
@@ -13,7 +13,7 @@ export default defineConfig({
 	webServer: {
 		command: `npm run preview --workspace example -- --host 127.0.0.1 --port ${previewPort}`,
 		url: `http://127.0.0.1:${previewPort}`,
-		reuseExistingServer: false,
+		reuseExistingServer: !process.env.CI,
 		timeout: 30_000,
 	},
 });

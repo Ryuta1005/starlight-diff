@@ -119,3 +119,23 @@ export default defineConfig({
 - 変更ページをサイドバーで示す
 
 `baseBranch` を省略した場合は差分処理を無効にします。
+
+## 本文内差分の切り替え
+
+比較が有効な場合、原本対応ページと削除ページに本文差分の切り替えボタンを追加します。初期表示は `defaultVisible` で指定でき、省略時は表示（ON）です。同じオリジンと Astro `base` で保存された読者の選択は、この初期値より優先されます。
+
+```js
+plugins: [starlightDiff({ baseBranch: "main", defaultVisible: false })],
+```
+
+設定値は boolean である必要があります。比較が無効な場合は切り替えボタンも初期化スクリプトも登録しません。独自ヘッダーが `ThemeSelect` 拡張ポイントを使わない場合は、ボタンを手動配置できます。
+
+```astro
+---
+import DiffToggle from "starlight-diff/components/DiffToggle.astro";
+---
+
+<header><DiffToggle /></header>
+```
+
+OFFでは変更後の本文を通常表示し、削除内容と差分装飾を隠します。切り替えは生成済み本文を使い、比較やページ移動を再実行しません。保存できないブラウザーでも現在ページで操作できますが、次回の選択保持は保証しません。

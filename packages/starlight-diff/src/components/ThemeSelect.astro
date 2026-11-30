@@ -1,0 +1,29 @@
+---
+import { ThemeSelect as OriginalThemeSelect } from 'virtual:starlight-diff/original-components';
+import DiffToggle from './DiffToggle.astro';
+---
+
+<div class="theme-actions">
+	<DiffToggle />
+	<OriginalThemeSelect {...Astro.props}><slot /></OriginalThemeSelect>
+</div>
+
+<style>
+.theme-actions {
+	display: flex;
+	align-items: center;
+	gap: var(--sl-nav-gap);
+}
+
+@media (max-width: 49.999rem) {
+	.theme-actions :global([data-starlight-diff-toggle-button]) {
+		display: none;
+	}
+
+	:global(html[data-starlight-diff-menu-open="true"])
+		.theme-actions
+		:global([data-starlight-diff-toggle-button]) {
+		display: inline-flex;
+	}
+}
+</style>

@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { devNull } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { test as base } from '@playwright/test';
@@ -20,11 +20,25 @@ type Prepare = (siteRoot: string) => Promise<void>;
 
 interface DiffFixtureOptions {
 	sitePath?: string;
+	base?: string;
+	baseBranch?: string | null;
+	defaultVisible?: unknown;
+	language?: 'ja' | 'en' | 'ja-en';
+	componentOverrides?: Partial<Record<'Header' | 'ThemeSelect', string>>;
+	clientRouter?: boolean;
 }
 
 async function createDiffFixture(
 	prepare?: Prepare,
-	{ sitePath = 'docs' }: DiffFixtureOptions = {},
+	{
+		sitePath = 'docs',
+		base,
+		baseBranch,
+		defaultVisible,
+		language = 'ja',
+		componentOverrides = {},
+		clientRouter = false,
+	}: DiffFixtureOptions = {},
 ) {
 	// Keep Astro's compiled modules and workspace dependencies under the same root.
 	await mkdir(fixtureDir, { recursive: true });
@@ -39,6 +53,7 @@ async function createDiffFixture(
 	async function dispose() {
 		try {
 			await Promise.all([server?.stop(), devServer?.stop()]);
+			if (devServer) await new Promise((resolve) => setTimeout(resolve, 600));
 		} finally {
 			await rm(repoRoot, { recursive: true, force: true });
 		}
@@ -52,19 +67,63 @@ async function createDiffFixture(
 		});
 		await writeFile(join(repoRoot, '.gitignore'), '.astro/\ndist/\n');
 		const configPath = join(siteRoot, 'astro.config.mjs');
-		const config = await readFile(configPath, 'utf8');
+		let config = await readFile(configPath, 'utf8');
+		const branch =
+			baseBranch === null
+				? undefined
+				: `baseBranch: process.env.STARLIGHT_DIFF_TEST_BRANCH ?? ${JSON.stringify(baseBranch ?? defaultBase)}`;
+		const pluginOptions = [
+			branch,
+			defaultVisible === undefined
+				? undefined
+				: `defaultVisible: ${JSON.stringify(defaultVisible)}`,
+		]
+			.filter((option) => option !== undefined)
+			.join(', ');
+		const pluginOptionsSource = pluginOptions ? `{ ${pluginOptions} }` : '{}';
+		const components = {
+			...componentOverrides,
+			...(clientRouter ? { Head: './src/components/ClientRouterHead.astro' } : {}),
+		};
+		if (clientRouter) {
+			const headPath = join(siteRoot, 'src/components/ClientRouterHead.astro');
+			await mkdir(dirname(headPath), { recursive: true });
+			await writeFile(
+				headPath,
+				`---
+import { ClientRouter } from 'astro:transitions';
+const { head } = Astro.locals.starlightRoute;
+---
+{head.map(({ tag: Tag, attrs, content }) => <Tag {...attrs} set:html={content} />)}
+<ClientRouter />
+`,
+			);
+		}
 		await writeFile(
 			configPath,
-			config
-				.replace(
-					'defineConfig({',
-					"defineConfig({\n\tcacheDir: './.astro/cache',\n\tvite: { cacheDir: './.astro/vite' },",
-				)
-				.replace(
-					/baseBranch:\s*(['"])main\1/,
-					`baseBranch: process.env.STARLIGHT_DIFF_TEST_BRANCH ?? '${defaultBase}'`,
-				),
+			config.replace(
+				'defineConfig({',
+				`defineConfig({\n\tcacheDir: './.astro/cache',\n\tvite: { cacheDir: './.astro/vite' },${base === undefined ? '' : `\n\tbase: ${JSON.stringify(base)},`}`,
+			),
 		);
+		config = await readFile(configPath, 'utf8');
+		config = config.replace(
+			/starlightDiff\(\{\s*baseBranch:\s*(['"])main\1\s*\}\)/,
+			`starlightDiff(${pluginOptionsSource})`,
+		);
+		const locales = {
+			ja: "defaultLocale: 'ja',\n\t\t\tlocales: { ja: { label: '日本語', lang: 'ja' } }",
+			en: "defaultLocale: 'en',\n\t\t\tlocales: { en: { label: 'English', lang: 'en' } }",
+			'ja-en':
+				"defaultLocale: 'ja',\n\t\t\tlocales: { ja: { label: '日本語', lang: 'ja' }, en: { label: 'English', lang: 'en' } }",
+		};
+		config = config
+			.replace(/defaultLocale: 'ja',\s*locales: \{(?:.|\n)*?\}\s*\},/, `${locales[language]},`)
+			.replace(
+				"title: 'Starlight Diff',",
+				`title: 'Starlight Diff',${Object.keys(components).length === 0 ? '' : `\n\t\t\tcomponents: ${JSON.stringify(components)},`}`,
+			);
+		await writeFile(configPath, config);
 		await prepare?.(siteRoot);
 		await git('init', '--initial-branch', defaultBase);
 		await git('config', 'user.name', 'Starlight Diff Tests');

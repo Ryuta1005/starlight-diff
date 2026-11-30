@@ -15,10 +15,13 @@ vi.mock('./body-diff.js', async (importOriginal) => {
 
 const diffsId = 'virtual:starlight-diff/diffs';
 const filesId = 'virtual:starlight-diff/file-changes';
+const configId = 'virtual:starlight-diff/config';
+const originalComponentsId = 'virtual:starlight-diff/original-components';
 const collect = vi.mocked(collectChangedSources);
 const finalConfig = {
 	root: new URL('file:///final/'),
 	srcDir: new URL('file:///final/custom/'),
+	base: '/docs/',
 	build: { format: 'directory' },
 	trailingSlash: 'always',
 } as AstroConfig;
@@ -34,6 +37,7 @@ function makeContext(
 	const logger = { info: vi.fn() };
 	starlightDiff(options).hooks['config:setup']?.({
 		config: { components },
+		astroConfig: { root: new URL('file:///site/'), base: '/docs/' },
 		updateConfig,
 		addIntegration,
 		addRouteMiddleware,
@@ -48,18 +52,33 @@ function makeContext(
 	};
 }
 
-function setupAstro(options: StarlightDiffConfig, command = 'build') {
+function setupAstro(
+	options: StarlightDiffConfig,
+	command = 'build',
+	components: Record<string, string> = {},
+) {
 	const {
 		integration: { hooks },
-	} = makeContext({}, options);
+		updateConfig: updateStarlightConfig,
+		addRouteMiddleware,
+	} = makeContext(components, options);
 	const updateConfig = vi.fn();
-	hooks['astro:config:setup']?.({ command, updateConfig, injectRoute: vi.fn() } as never);
+	const injectScript = vi.fn();
+	hooks['astro:config:setup']?.({
+		command,
+		updateConfig,
+		injectRoute: vi.fn(),
+		injectScript,
+	} as never);
 	const plugins = updateConfig.mock.calls[0][0].vite.plugins as Array<{
 		resolveId(id: string): string | undefined;
 		load(id: string): string | undefined;
 	}>;
 
 	return {
+		updateStarlightConfig,
+		addRouteMiddleware,
+		injectScript,
 		async build() {
 			await hooks['astro:config:done']?.({ config: finalConfig } as never);
 			await hooks['astro:build:start']?.({} as never);
@@ -83,6 +102,28 @@ beforeEach(() => {
 
 describe('starlightDiff', () => {
 	it.each([
+		{ label: 'true', options: { baseBranch: 'baseline', defaultVisible: true }, expected: true },
+		{ label: 'false', options: { baseBranch: 'baseline', defaultVisible: false }, expected: false },
+		{ label: 'omitted', options: { baseBranch: 'baseline' }, expected: true },
+	])('normalizes defaultVisible=$label into browser config', async ({ options, expected }) => {
+		collect.mockResolvedValue([]);
+		const astro = setupAstro(options);
+		await astro.build();
+		const source = astro.moduleSource(configId);
+		assert.isDefined(source);
+		expect(JSON.parse(source.slice('export default '.length, -1))).toMatchObject({
+			comparisonEnabled: true,
+			defaultVisible: expected,
+		});
+	});
+
+	it('rejects a non-boolean defaultVisible setting', () => {
+		expect(() => starlightDiff({ defaultVisible: 'yes' as never })).toThrow(
+			/defaultVisible.*boolean/,
+		);
+	});
+
+	it.each([
 		['build', true],
 		['dev', true],
 		['build', false],
@@ -96,6 +137,7 @@ describe('starlightDiff', () => {
 				command,
 				updateConfig: vi.fn(),
 				injectRoute,
+				injectScript: vi.fn(),
 			} as never);
 			if (hasRouteMiddleware) {
 				expect(injectRoute).toHaveBeenCalledExactlyOnceWith({
@@ -109,26 +151,82 @@ describe('starlightDiff', () => {
 		},
 	);
 
-	it('adds MarkdownContent and preserves other component overrides', () => {
+	it('wraps Header and ThemeSelect while preserving the original component overrides', async () => {
 		const { updateConfig, addRouteMiddleware } = makeContext(
-			{ Footer: '/site/Footer.astro', PageTitle: '/site/PageTitle.astro' },
+			{
+				Footer: '/site/Footer.astro',
+				PageTitle: '/site/PageTitle.astro',
+				Header: '/site/Header.astro',
+				ThemeSelect: '/site/ThemeSelect.astro',
+			},
 			{ baseBranch: 'baseline' },
 		);
 		const update = updateConfig.mock.calls[0][0];
 		expect(update.components.Footer).toBe('/site/Footer.astro');
 		expect(update.components.PageTitle).toBe('/site/PageTitle.astro');
+		expect(update.components.Header).toMatch(/\/components\/Header\.astro$/);
+		expect(update.components.ThemeSelect).toMatch(/\/components\/ThemeSelect\.astro$/);
 		expect(update.components.MarkdownContent).toMatch(
 			/packages\/starlight-diff\/src\/components\/MarkdownContent\.astro$/,
 		);
 		expect(addRouteMiddleware).toHaveBeenCalledOnce();
+
+		const astro = setupAstro({ baseBranch: 'baseline', defaultVisible: false }, 'build', {
+			Header: './Header.astro',
+			ThemeSelect: './ThemeSelect.astro',
+		});
+		collect.mockResolvedValue([]);
+		await astro.build();
+		const configSource = astro.moduleSource(configId);
+		assert.isDefined(configSource);
+		expect(JSON.parse(configSource.slice('export default '.length, -1))).toEqual({
+			comparisonEnabled: true,
+			defaultVisible: false,
+			base: '/docs/',
+			storageKey: 'starlight-diff:/docs/:body-visible',
+		});
+		expect(astro.injectScript).toHaveBeenCalledTimes(2);
+		expect(astro.injectScript).toHaveBeenNthCalledWith(
+			1,
+			'head-inline',
+			expect.stringContaining('dataset.starlightDiff'),
+		);
+		expect(astro.injectScript).toHaveBeenNthCalledWith(
+			2,
+			'page',
+			expect.stringContaining('virtual:starlight-diff/client'),
+		);
+		const componentsSource = astro.moduleSource(originalComponentsId);
+		assert.isDefined(componentsSource);
+		expect(componentsSource).toContain('/site/Header.astro');
+		expect(componentsSource).toContain('/site/ThemeSelect.astro');
 	});
 
-	it('keeps the default components and never calls Git without a base branch', () => {
-		const { addIntegration, addRouteMiddleware, updateConfig } = makeContext();
-		expect(addIntegration).not.toHaveBeenCalled();
+	it('provides disabled virtual configuration without registering comparison features', async () => {
+		const { addIntegration, addRouteMiddleware, updateConfig, integration } = makeContext({
+			Header: '/site/Header.astro',
+			ThemeSelect: '/site/ThemeSelect.astro',
+		});
+		expect(addIntegration).toHaveBeenCalledOnce();
 		expect(updateConfig).not.toHaveBeenCalled();
 		expect(addRouteMiddleware).not.toHaveBeenCalled();
 		expect(collect).not.toHaveBeenCalled();
+
+		const astro = setupAstro({}, 'build', {
+			Header: '/site/Header.astro',
+			ThemeSelect: '/site/ThemeSelect.astro',
+		});
+		await astro.build();
+		const configSource = astro.moduleSource(configId);
+		assert.isDefined(configSource);
+		expect(JSON.parse(configSource.slice('export default '.length, -1))).toEqual({
+			comparisonEnabled: false,
+		});
+		expect(astro.injectScript).not.toHaveBeenCalled();
+		expect(astro.moduleSource(originalComponentsId)).toBeUndefined();
+		expect(astro.updateStarlightConfig).not.toHaveBeenCalled();
+		expect(astro.addRouteMiddleware).not.toHaveBeenCalled();
+		expect(integration.hooks['astro:config:setup']).toBeDefined();
 	});
 
 	it('publishes source-specific body changes at build time', async () => {

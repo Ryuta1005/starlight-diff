@@ -1,0 +1,7 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "types": ["node", "@astrojs/starlight"]
+  },
+  "include": ["../../example/.astro/types.d.ts", "src/**/*.ts", "tests/**/*.ts", "*.ts"]
+}

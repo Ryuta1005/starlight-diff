@@ -23,3 +23,30 @@
 	color: var(--sl-color-green-high);
 	text-decoration: none;
 }
+
+html[data-starlight-diff="off"] .sl-markdown-content [data-starlight-diff-toggle="removed-block"],
+html[data-starlight-diff="off"] .sl-markdown-content [data-starlight-diff-toggle="removed-item"],
+html[data-starlight-diff="off"] .sl-markdown-content [data-starlight-diff-toggle="inline-removed"] {
+	display: none;
+}
+
+html[data-starlight-diff="off"] .sl-markdown-content [data-starlight-diff-toggle="added-wrapper"] {
+	display: contents;
+}
+
+html[data-starlight-diff="off"] .sl-markdown-content .starlight-diff-added {
+	border: 0;
+	background: transparent;
+	color: inherit;
+	margin: 0;
+	padding: 0;
+	text-decoration: none;
+}
+
+html[data-starlight-diff="off"] .sl-markdown-content .starlight-diff-inline-added {
+	border-radius: 0;
+	background: transparent;
+	color: inherit;
+	margin: 0;
+	padding: 0;
+}

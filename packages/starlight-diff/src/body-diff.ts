@@ -53,6 +53,12 @@ function normalizeQuotes(value: string) {
 
 function signature(node: Element): string {
 	const names = classes(node);
+	if (node.tagName === 'ul' || node.tagName === 'ol') {
+		const items = node.children.filter(
+			(child): child is Element => child.type === 'element' && child.tagName === 'li',
+		);
+		return `${node.tagName}:${items.map((item) => signature(item)).join('\n')}`;
+	}
 	if (names.includes('sl-heading-wrapper')) {
 		const heading = node.children.find(
 			(child) => child.type === 'element' && /^h[1-6]$/.test(child.tagName),
@@ -169,8 +175,21 @@ export function planBodyDiff(before: string | undefined, after: string): BodyDif
 	if (plan.added.length || plan.deleted.length || plan.edited.length) return plan;
 }
 
-function element(tagName: string, className: string, children: ElementContent[]): Element {
-	return { type: 'element', tagName, properties: { className: [className] }, children };
+function element(
+	tagName: string,
+	className: string,
+	children: ElementContent[],
+	toggleKind?: string,
+): Element {
+	return {
+		type: 'element',
+		tagName,
+		properties: {
+			className: [className],
+			...(toggleKind === undefined ? {} : { dataStarlightDiffToggle: toggleKind }),
+		},
+		children,
+	};
 }
 
 function inlineDiff(current: Element, previous: Element) {
@@ -202,14 +221,23 @@ function inlineDiff(current: Element, previous: Element) {
 				const part = parts[index];
 				if (part.removed) {
 					result.push(
-						element('del', 'starlight-diff-inline-removed', [{ type: 'text', value: part.value }]),
+						element(
+							'del',
+							'starlight-diff-inline-removed',
+							[{ type: 'text', value: part.value }],
+							'inline-removed',
+						),
 					);
 					index++;
 					continue;
 				}
 				const length = Math.min(child.value.length - offset, part.value.length - consumed);
 				const chunk = { type: 'text' as const, value: child.value.slice(offset, offset + length) };
-				result.push(part.added ? element('ins', 'starlight-diff-inline-added', [chunk]) : chunk);
+				result.push(
+					part.added
+						? element('ins', 'starlight-diff-inline-added', [chunk], 'inline-added')
+						: chunk,
+				);
 				offset += length;
 				consumed += length;
 				if (consumed === part.value.length) {
@@ -227,7 +255,12 @@ function inlineDiff(current: Element, previous: Element) {
 	for (const part of parts.slice(index)) {
 		if (part.removed)
 			(last ?? current.children).push(
-				element('del', 'starlight-diff-inline-removed', [{ type: 'text', value: part.value }]),
+				element(
+					'del',
+					'starlight-diff-inline-removed',
+					[{ type: 'text', value: part.value }],
+					'inline-removed',
+				),
 			);
 	}
 	return true;
@@ -249,8 +282,15 @@ function listDiff(current: Element, previous: Element) {
 		const step = current.properties.reversed ? -1 : 1;
 		let number = Number(current.properties.start ?? (step < 0 ? newItems.length : 1));
 		for (const item of newItems) {
+			const originalValue = item.properties.value;
+			item.properties.dataStarlightDiffOriginalValue =
+				originalValue === undefined ? '' : String(originalValue);
+			item.properties.dataStarlightDiffOriginalValuePresent =
+				originalValue === undefined ? 'false' : 'true';
+			if (item.properties.dataStarlightDiffToggle === undefined)
+				item.properties.dataStarlightDiffToggle = 'list-item';
 			number = Number(item.properties.value ?? number);
-			item.properties.value = number;
+			item.properties.value = String(number);
 			number += step;
 		}
 	}
@@ -258,13 +298,20 @@ function listDiff(current: Element, previous: Element) {
 	current.children = edits.flatMap(({ added, removed, value }) => {
 		if (removed)
 			return value.map((item) =>
-				element('li', 'starlight-diff-removed', item.children.flatMap(removedContent)),
+				element(
+					'li',
+					'starlight-diff-removed',
+					item.children.flatMap(removedContent),
+					'removed-item',
+				),
 			);
 		const nodes = newItems.slice(offset, offset + value.length);
 		offset += value.length;
 		if (added)
-			for (const node of nodes)
+			for (const node of nodes) {
 				node.properties.className = [...classes(node), 'starlight-diff-added'];
+				node.properties.dataStarlightDiffToggle = 'added-item';
+			}
 		return nodes;
 	});
 	return true;
@@ -272,7 +319,9 @@ function listDiff(current: Element, previous: Element) {
 
 export function renderBodyDiff(html: string, diff: BodyDiff): string {
 	if (diff === 'new-page')
-		return html.trim() ? `<div class="starlight-diff-added">${html}</div>` : html;
+		return html.trim()
+			? `<div class="starlight-diff-added" data-starlight-diff-toggle="added-wrapper">${html}</div>`
+			: html;
 	const root = fromHtml(html, { fragment: true });
 	const elements = root.children.flatMap((node, index) =>
 		node.type === 'element' ? [{ node, index }] : [],
@@ -311,7 +360,7 @@ export function renderBodyDiff(html: string, diff: BodyDiff): string {
 		const deleted = insertions.get(index);
 		if (deleted) {
 			added = undefined;
-			const block = element('div', 'starlight-diff-removed', deleted);
+			const block = element('div', 'starlight-diff-removed', deleted, 'removed-block');
 			block.properties.dataPagefindIgnore = true;
 			output.push(block);
 		}
@@ -319,7 +368,7 @@ export function renderBodyDiff(html: string, diff: BodyDiff): string {
 		if (!node) break;
 		if (node.type === 'element' && additions.has(index)) {
 			if (!added) {
-				added = element('div', 'starlight-diff-added', []);
+				added = element('div', 'starlight-diff-added', [], 'added-wrapper');
 				output.push(added);
 			}
 			changed = true;

@@ -51,6 +51,7 @@ Once resolved, set `BUG_SLUG` and `BUG_DIR = .specify/bugs/<BUG_SLUG>`, and brie
 By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run in this session can reuse them from the conversation; nothing is passed to it automatically.
 
 **Check for extension hooks (before bug verification)**:
+
 - Check if `.specify/extensions.yml` exists in the project root.
 - If it exists, read it and look for entries under the `hooks.before_bug_test` key
 - If the YAML cannot be parsed or is invalid, do not skip silently: tell the user that `.specify/extensions.yml` could not be read (include the parser error) and that no hooks were checked, including any mandatory (`optional: false`) hooks registered there, then continue normally
@@ -61,6 +62,7 @@ By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run
 - When constructing command invocations from hook command names, replace dots (`.`) with hyphens (`-`). For example, `speckit.git.commit` → `$speckit-git-commit`.
 - For each executable hook, output the following based on its `optional` flag:
   - **Optional hook** (`optional: true`):
+
     ```
     ## Extension Hooks
 
@@ -71,7 +73,9 @@ By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run
     Prompt: {prompt}
     To execute: `/{command}`
     ```
+
   - **Mandatory hook** (`optional: false`):
+
     ```
     ## Extension Hooks
 
@@ -81,7 +85,9 @@ By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run
 
     Wait for the result of the hook command before proceeding to Execution.
     ```
+
     After emitting the block above you MUST actually invoke the hook and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
+
 - If no hooks are registered or `.specify/extensions.yml` does not exist, skip silently
 
 ## Execution
@@ -101,11 +107,31 @@ By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run
    - If you cannot run a check at all (missing tooling, no test framework configured), record it as `not-run` with a reason instead of fabricating a result.
 
 3. **Judge the outcome**
+   - Read [common coding rules](../../../docs/src/content/docs/ja/rules/coding.md)
+     and [common review rules](../../../docs/src/content/docs/ja/rules/review.md),
+     plus the applicable implementation-coding/implementation-review or
+     test-coding/test-review owner pages in that directory. Pending failure decisions
+     follow [the test-lane contract](../../../docs/src/content/docs/ja/rules/test-review.md#テスト修正後の失敗と人間判断).
+     Quality work returns to [the single parent entry](../speckit-review/SKILL.md)
+     with an explicit line; this verification command does not execute remediation.
    - Mark the fix as:
      - **verified** — all critical checks pass and the original symptom no longer reproduces.
      - **partial** — the original symptom is gone but unrelated regressions appeared, or some checks are inconclusive.
      - **failed** — the symptom still reproduces or the regression suite is broken by the fix.
    - Do not over-claim. If reproduction was not actually performed (e.g., the bug required a production environment), say so explicitly.
+   - Confirm applicability under the [review scope](../../../docs/src/content/docs/ja/rules/review.md#目的と適用範囲)
+     from the actual fix diff. For a documentation-only fix with no applicable design review,
+     report the quality gate as not applicable and skip both lane checks below.
+   - Read `BUG_DIR/reviews/quality.md` and report the quality gate separately from
+     symptom verification. A missing/stale review, stopped loop, unresolved P0/P1,
+     or P2 awaiting human judgment prevents recommending final completion/closure,
+     even if reproduction checks pass. Do not edit source or run remediation here;
+     refer blocked quality work to `$speckit-review` in a separate implementation context.
+   - Check implementation-lane and test-lane gates separately. A test-refactoring
+     failure awaiting human cause/response judgment blocks overall completion even
+     if the original symptom is verified. Link its failure report, competing causes,
+     recommendation and recorded human decision; do not resolve it by editing
+     implementation, tests, snapshots, or expectations in this verification command.
 
 4. **Write the verification report**
 
@@ -126,12 +152,12 @@ By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run
 
    ## Checks Performed
 
-   | Check | Command / Action | Result | Notes |
-   |-------|------------------|--------|-------|
+   | Check                   | Command / Action          | Result                          | Notes        |
+   | ----------------------- | ------------------------- | ------------------------------- | ------------ |
    | Reproduction (post-fix) | <command or manual steps> | pass / fail / skipped / not-run | <short note> |
-   | New / updated tests | `<command>` | pass / fail | <short note> |
-   | Regression suite | `<command>` | pass / fail / skipped | <short note> |
-   | Lint / type-check | `<command>` | pass / fail / skipped | <short note> |
+   | New / updated tests     | `<command>`               | pass / fail                     | <short note> |
+   | Regression suite        | `<command>`               | pass / fail / skipped           | <short note> |
+   | Lint / type-check       | `<command>`               | pass / fail / skipped           | <short note> |
 
    ## Output Excerpts
 
@@ -156,6 +182,7 @@ By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run
 By this point `BUG_SLUG` and `BUG_DIR` have been resolved and the written report is available, so a hook command run in this session can reuse them from the conversation; nothing is passed to it automatically.
 
 Check if `.specify/extensions.yml` exists in the project root.
+
 - If it does not exist, or no hooks are registered under `hooks.after_bug_test`, skip to the Completion Report.
 - If it exists, read it and look for entries under the `hooks.after_bug_test` key.
 - If the YAML cannot be parsed or is invalid, do not skip silently: tell the user that `.specify/extensions.yml` could not be read (include the parser error) and that no hooks were checked, including any mandatory (`optional: false`) hooks registered there, then continue to the Completion Report.
@@ -166,6 +193,7 @@ Check if `.specify/extensions.yml` exists in the project root.
 - When constructing command invocations from hook command names, replace dots (`.`) with hyphens (`-`). For example, `speckit.git.commit` → `$speckit-git-commit`.
 - For each executable hook, output the following based on its `optional` flag:
   - **Mandatory hook** (`optional: false`) — **You MUST emit `EXECUTE_COMMAND:` for each mandatory hook**:
+
     ```
     ## Extension Hooks
 
@@ -173,8 +201,11 @@ Check if `.specify/extensions.yml` exists in the project root.
     Executing: `/{command}`
     EXECUTE_COMMAND: {command}
     ```
+
     After emitting the block above you MUST actually invoke the hook and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
+
   - **Optional hook** (`optional: true`):
+
     ```
     ## Extension Hooks
 
@@ -192,6 +223,9 @@ Check if `.specify/extensions.yml` exists in the project root.
 
 - The slug and `BUG_DIR/test.md` path.
 - The result (`verified`, `partial`, `failed`).
+- The independent quality-review gate/evidence and any remaining blockers. A verified
+  symptom alone is not permission to close a bug with an unmet quality gate.
+- Both lane states and any pending test-failure report/recommendation/human judgment.
 - If the result is `failed`, recommend re-running `$speckit-bug-assess` with the new evidence captured in `test.md`.
 
 ## Guardrails

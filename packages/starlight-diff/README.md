@@ -119,3 +119,23 @@ No complete Git history is required, but the baseline branch and the current doc
 - Modified pages in the sidebar
 
 If `baseBranch` is omitted, diff processing is disabled.
+
+## Toggle inline differences
+
+When comparison is enabled, a button toggles body differences on source-backed pages and generated deleted pages. Set `defaultVisible` to choose the initial visibility; it defaults to `true`. A saved selection for the same origin and Astro `base` takes precedence over this default.
+
+```js
+plugins: [starlightDiff({ baseBranch: "main", defaultVisible: false })],
+```
+
+The setting must be a boolean. When comparison is disabled, the plugin does not register the toggle or its initialization scripts. For a custom header that does not use the `ThemeSelect` extension point, embed the button manually:
+
+```astro
+---
+import DiffToggle from "starlight-diff/components/DiffToggle.astro";
+---
+
+<header><DiffToggle /></header>
+```
+
+OFF shows the current body as normal content and hides deleted content and diff decoration. Toggling reuses the generated body without rerunning comparison or navigating. The current page remains operable when browser storage is unavailable, but persistence of that selection is not guaranteed.

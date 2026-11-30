@@ -1,0 +1,45 @@
+---
+import { Header as OriginalHeader } from 'virtual:starlight-diff/original-components';
+import DiffToggle from './DiffToggle.astro';
+---
+
+<div class="diff-header">
+	<OriginalHeader {...Astro.props}><slot /></OriginalHeader>
+	<div class="mobile-toggle" data-starlight-diff-header-fallback>
+		<DiffToggle compact />
+	</div>
+</div>
+
+<style>
+.diff-header {
+	display: contents;
+}
+
+.mobile-toggle {
+	display: none;
+}
+
+.mobile-toggle[hidden] {
+	display: none;
+}
+
+@media (max-width: 49.999rem) {
+	.diff-header {
+		display: flex;
+		align-items: center;
+		gap: var(--sl-nav-gap);
+		width: 100%;
+	}
+
+	.diff-header > :first-child {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	.mobile-toggle {
+		display: flex;
+		flex: 0 0 auto;
+		align-items: center;
+	}
+}
+</style>

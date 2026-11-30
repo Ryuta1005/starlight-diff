@@ -19,12 +19,14 @@
   },
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./components/DiffToggle.astro": "./src/components/DiffToggle.astro"
   },
   "files": [
     "src",
     "README.md",
     "README.ja.md",
+    "THIRD_PARTY_NOTICES.md",
     "!src/**/*.test.ts",
     "!src/**/*.spec.ts",
     "!tests"

@@ -8,7 +8,6 @@ metadata:
   version: "1.4.5"
 ---
 
-
 ## User Input
 
 ```text
@@ -20,6 +19,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 ## Pre-Execution Checks
 
 **Check for extension hooks (before tasks generation)**:
+
 - Check if `.specify/extensions.yml` exists in the project root.
 - If it exists, read it and look for entries under the `hooks.before_tasks` key
 - If the YAML cannot be parsed or is invalid, do not skip silently: tell the user that `.specify/extensions.yml` could not be read (include the parser error) and that no hooks were checked, including any mandatory (`optional: false`) hooks registered there, then continue normally
@@ -30,6 +30,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 - When constructing command invocations from hook command names, replace dots (`.`) with hyphens (`-`). For example, `speckit.git.commit` → `$speckit-git-commit`.
 - For each executable hook, output the following based on its `optional` flag:
   - **Optional hook** (`optional: true`):
+
     ```
     ## Extension Hooks
 
@@ -40,7 +41,9 @@ You **MUST** consider the user input before proceeding (if not empty).
     Prompt: {prompt}
     To execute: `/{command}`
     ```
+
   - **Mandatory hook** (`optional: false`):
+
     ```
     ## Extension Hooks
 
@@ -50,7 +53,9 @@ You **MUST** consider the user input before proceeding (if not empty).
 
     Wait for the result of the hook command before proceeding to the Outline.
     ```
+
     After emitting the block above you MUST actually invoke the hook and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
+
 - If no hooks are registered or `.specify/extensions.yml` does not exist, skip silently
 
 ## Outline
@@ -62,6 +67,20 @@ You **MUST** consider the user input before proceeding (if not empty).
    - **Optional**: data-model.md (entities), contracts/ (interface contracts), research.md (decisions), quickstart.md (test scenarios)
    - **IF EXISTS**: Load `.specify/memory/constitution.md` for project principles and governance constraints
    - Note: Not all projects have all documents. Generate tasks based on what's available.
+
+   **Project quality gates**: Read `docs/src/content/docs/ja/rules/coding.md` and the
+   constitution's review requirements. Apply the project workflow below in addition to
+   the generic task rules. Do not copy rule text into feature specifications.
+
+   Check the [review scope](../../../docs/src/content/docs/ja/rules/review.md#目的と適用範囲)
+   against the planned work. For document-only work with no applicable design review,
+   generate document validation tasks instead of independent review tasks or a review
+   checklist; preserve existing review artifacts. When review applies, read
+   [the common review entry](../speckit-review/SKILL.md), the common coding/review
+   rules and the applicable implementation-coding/implementation-review or
+   test-coding/test-review pages under the same rules directory. Design uses the
+   implementation architecture criteria. Generate separate lane tasks; do not execute
+   reviews during generation.
 
 3. **Execute task generation workflow**:
    - Load plan.md and extract tech stack, libraries, project structure
@@ -88,11 +107,90 @@ You **MUST** consider the user input before proceeding (if not empty).
    - Parallel execution examples per story
    - Implementation strategy section (MVP first, incremental delivery)
 
+## Project Workflow: Mandatory Quality Reviews
+
+When the independent review gate applies, generating tasks also generates a separate
+implementation-quality checklist at `FEATURE_DIR/reviews/quality.md`. This is NOT a
+requirements-quality checklist and MUST NOT be placed under `checklists/`. Skip this
+workflow when independent review does not apply.
+
+1. Load [the review template](assets/quality-review-template.md). Replace its feature
+   name and `{{CODING_RULES}}` with a resolving relative link from the generated file to
+   `docs/src/content/docs/ja/rules/coding.md`. Retain the rule section anchors. Resolve
+   owner links expressed as `{{CODING_RULES}}/../<owner>.md` by resolving the owner
+   filename against the directory of the resolved coding-rules path, then computing
+   a normalized relative link from the generated file. This also resolves review.md;
+   do not leave a file-as-directory URL or add unresolved placeholders.
+   Validate that no template placeholders remain and that every link and section anchor resolves
+   from the generated file before reporting successful generation.
+2. If `reviews/quality.md` does not exist, create it with every item unchecked and no
+   review findings or execution evidence prefilled. If it exists, preserve evidence and
+   markers. Compare the current template's criteria by meaning, not just ID, against
+   the existing checklist. Append only missing criteria, starting above the highest
+   existing `REV###` ID; never renumber existing IDs or overwrite review evidence.
+   If a criterion changed materially, record the new criterion and require re-review;
+   an old marker does not approve a new criterion. Do not treat old approval as evidence
+   for new changes; include re-review of changed scope in the task dependencies.
+   For new checklists, keep REV001–REV016 unchanged. Use the template's confirmation
+   records for lane evidence and overall-gate decisions; do not generate extra REV IDs
+   for that evidence.
+3. Include these tasks regardless of whether the feature explicitly requests reviews:
+   - Establish the review scope and checklist before implementation.
+   - Review the master design against the architecture criteria and resolve/review
+     findings BEFORE source, test, or fixture implementation tasks may begin. Cite the
+     design documents and `reviews/quality.md`; do not mark the review complete now.
+   - After initial implementation, test creation, and relevant validation, classify
+     files as implementation, test, or shared. For each lane, record the allowed and
+     frozen paths and hashes, comparison baseline, and verification environment and
+     results. If a change affects both lanes, stop for a human scope decision.
+   - **Implementation lane first**: Review product code and runtime configuration for
+     coding-rule compliance and architecture against the master design; record those
+     outcomes separately. Review and remediate only implementation-owned files. Freeze
+     tests, helpers, fixtures, snapshots, and test configuration. Use those unchanged
+     tests for unit/E2E regression before passing the lane gate; do not review test quality.
+   - **Test lane after the implementation gate**: Freeze product code and runtime
+     configuration. Review and remediate only test-owned files, including case inputs
+     and outputs, `describe` structure, branches/helpers, and each changed test's
+     name-to-observing-assertion correspondence. Measure coverage of changed paths,
+     recording scope, results, and uncovered paths or justified exclusions with
+     alternative verification. Include measurement setup if needed; do not invent a
+     threshold or result. Compare pre/post unit/E2E and confirm the frozen version.
+   - **Within each lane**: Add concrete remediation tasks when findings are known and
+     require independent re-review on the resulting version. Require P0/P1 resolution
+     and human disposition of P2 and exceptions; keep affected tasks incomplete while
+     those decisions are pending. A post-test-change failure blocks the lane: require
+     a failure report with evidence, candidate causes, and a recommendation, then wait
+     for a human decision before changing either side. An approved implementation fix
+     is a separate linked implementation-lane task, not part of test remediation.
+   - **Overall gate**: Require both applicable lane gates, unit/E2E success on the
+     current implementation/test pair, and every review marker's current evidence,
+     finding disposition, exception decision, and debt tracking before completion.
+4. Use the regular task format, actual sequential task IDs, exact target/evidence paths,
+   and explicit dependencies: design gate → initial implementation and validation →
+   implementation review/remediation and gate → test review/remediation and gate →
+   current-pair regression and overall gate. Each lane gate depends on its re-review,
+   verification, and human decisions where required. Do not label dependent tasks `[P]`.
+5. If a story is offered as an independently complete MVP, apply the post-implementation
+   reviews to that scope before delivery as well as to the final integrated change.
+   Identify the MVP's existing `[US#]` labels and exact task IDs in the dependency
+   section; do not add a new task label format. Generate review and remediation gates
+   before that delivery checkpoint. Evidence must identify the reviewed increment;
+   review later increments and the final integrated change separately, without
+   implying unimplemented stories have passed review.
+6. Where criteria do not apply, require a documented reason and review decision rather
+   than silently removing criteria. Applicable tests are required by the coding rules;
+   the generic "Tests are OPTIONAL" guidance does not override the project constitution.
+
+Generation MUST NOT execute reviews, mark their tasks complete, or approve requirements
+checklists. The completion report must list the review checklist path, the mandatory
+review task IDs, and their dependency gates.
+
 ## Mandatory Post-Execution Hooks
 
 **You MUST complete this section before reporting completion to the user.**
 
 Check if `.specify/extensions.yml` exists in the project root.
+
 - If it does not exist, or no hooks are registered under `hooks.after_tasks`, skip to the Completion Report.
 - If it exists, read it and look for entries under the `hooks.after_tasks` key.
 - If the YAML cannot be parsed or is invalid, do not skip silently: tell the user that `.specify/extensions.yml` could not be read (include the parser error) and that no hooks were checked, including any mandatory (`optional: false`) hooks registered there, then continue to the Completion Report.
@@ -103,6 +201,7 @@ Check if `.specify/extensions.yml` exists in the project root.
 - When constructing command invocations from hook command names, replace dots (`.`) with hyphens (`-`). For example, `speckit.git.commit` → `$speckit-git-commit`.
 - For each executable hook, output the following based on its `optional` flag:
   - **Mandatory hook** (`optional: false`) — **You MUST emit `EXECUTE_COMMAND:` for each mandatory hook**:
+
     ```
     ## Extension Hooks
 
@@ -110,8 +209,11 @@ Check if `.specify/extensions.yml` exists in the project root.
     Executing: `/{command}`
     EXECUTE_COMMAND: {command}
     ```
+
     After emitting the block above you MUST actually invoke the hook and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
+
   - **Optional hook** (`optional: true`):
+
     ```
     ## Extension Hooks
 
@@ -126,6 +228,7 @@ Check if `.specify/extensions.yml` exists in the project root.
 ## Completion Report
 
 Output path to generated tasks.md and summary:
+
 - Total task count
 - Task count per user story
 - Parallel opportunities identified

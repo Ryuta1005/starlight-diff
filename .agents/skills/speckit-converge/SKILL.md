@@ -61,10 +61,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 ## Goal
 
 Close the gap between what a feature's specification, master design, and tasks call for and what the
-codebase currently implements. Read `spec.md`, linked master design documents, `plan.md`, and `tasks.md`;
-the master specification and linked master design are authoritative intent, while `plan.md` records
-design change history and unresolved decisions. Treat the constitution as governing constraints. Assess the current
-state of the code, determine which requirements, acceptance criteria, plan decisions, and
+codebase currently implements. Assess the current state of the code against the linked master specification and design. Determine which requirements, acceptance criteria, design decisions, and
 existing tasks are unmet, incomplete, or only partially satisfied, and **append each piece
 of remaining work as a new, traceable task** at the bottom of `tasks.md` so that
 `$speckit-implement` can complete it. This command MUST run only after
@@ -75,8 +72,7 @@ of the code relative to the feature's artifacts — no git, no branch comparison
 
 ## Operating Constraints
 
-**APPEND-ONLY, NEVER REWRITE**: The command's **only** write is appending a new
-`## Phase N: Convergence` section to `tasks.md`. It MUST NOT:
+**APPEND-ONLY, NEVER REWRITE**: Append new work in a separate convergence section of `tasks.md`. It MUST NOT:
 
 - modify `spec.md` or `plan.md` in any way;
 - rewrite, renumber, reorder, or delete any existing task (including tasks from a prior
@@ -87,16 +83,11 @@ of the code relative to the feature's artifacts — no git, no branch comparison
 When the codebase already satisfies everything, the command MUST leave `tasks.md`
 **byte-for-byte unchanged** (no empty Convergence header) and report a clean result.
 
-**Constitution Authority**: The project constitution (`.specify/memory/constitution.md`) is
-**non-negotiable**. Code that violates a MUST principle is the highest-severity finding and
-produces a corresponding remediation task. If the constitution is an unfilled template,
-skip constitution checks gracefully rather than failing.
-
 ## Execution Steps
 
 ### 1. Initialize Convergence Context
 
-Run `.specify/scripts/bash/check-prerequisites.sh --json --require-spec --require-tasks --include-tasks` once from repo root and parse JSON for FEATURE_DIR and AVAILABLE_DOCS. Derive absolute paths:
+Run `SPECIFY_FEATURE_NO_PERSIST=1 .specify/scripts/bash/check-prerequisites.sh --json --require-spec --require-tasks --include-tasks` once from the repository root and read `FEATURE_DIR`. Derive absolute paths:
 
 - SPEC = FEATURE_DIR/spec.md
 - PLAN = FEATURE_DIR/plan.md
@@ -107,63 +98,28 @@ Run `.specify/scripts/bash/check-prerequisites.sh --json --require-spec --requir
   `$speckit-tasks` for missing tasks). Do not produce partial output.
   For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
 
-Before assessing or appending, run the shared validator on TASKS in `--allow-legacy-dependencies` mode. This checks task references and any declared dependency edges while explicitly not validating a complete DAG for legacy rows. If structural errors are reported, stop before writing; the append-only contract does not authorize rewriting existing task rows to repair them. Report the exact findings for parent/human reconciliation.
+Before assessing or appending, validate `tasks.md` with `node .specify/scripts/validate-task-plan.mjs <tasks.md>` following the [development rules](../../../docs/src/content/docs/ja/rules/development.md#タスクの実行委譲進捗管理). Use `--allow-legacy-dependencies` when legacy rows lack dependency metadata. Stop on errors from the applicable mode and report them without rewriting existing rows.
 
-### 2. Load Artifacts (Progressive Disclosure)
+### 2. Load artifacts and determine scope
 
-Load only the minimal necessary context from each artifact:
+Use `spec.md` and `plan.md` for the change scope, open decisions and links. Follow the links to the master specification and design and read the [constitution](../../../.specify/memory/constitution.md). From the in-scope sections identify observable requirements, acceptance criteria and design obligations that require work. Use section references or existing IDs. Include the task targets and named design touchpoints when locating code and tests, and use linked supplemental evidence when relevant.
 
-**From spec.md:**
-
-- Functional Requirements (FR-###)
-- Success Criteria (SC-###) — include only items requiring buildable work; exclude
-  post-launch outcome metrics and business KPIs
-- User Stories and their Acceptance Scenarios
-- Edge Cases (if present)
-
-**From plan.md and linked master design documents:**
-
-- From plan.md: design change history, unresolved decisions, and links to the master design
-- From linked master design documents: architecture/stack choices, technical decisions, data model references, named touch-points, and technical constraints
-
-**From tasks.md:**
-
-- Task IDs (to compute the next ID and next phase number)
-- Descriptions, phase grouping, and referenced file paths
-
-**From constitution (if not an unfilled template):**
-
-- Principle names and MUST/SHOULD normative statements
-
-### 3. Build the Intent Inventory
-
-Create an internal model (do not echo raw artifacts):
-
-- **Requirements inventory**: one stable key per FR-### / SC-### / user-story acceptance
-  scenario (e.g. `US1/AC2`), plus the plan decisions and constitution principles that
-  impose buildable obligations.
-- **Code-scope map**: from the file paths named in linked master design documents and `tasks.md`, plus a keyword
-  search for the concepts each requirement describes, derive the set of source files and
-  components in scope for assessment. Bound the assessment to these — do **not** infer
-  scope beyond what the artifacts define.
-
-### 4. Assess the Codebase and Classify Findings
+### 3. Assess the codebase and classify findings
 
 Include every existing task in the intent inventory, regardless of checkbox state or
 Convergence phase: completion claims are not evidence. Verify current behavior against
-the spec, plan, tasks, and constitution; for corrective task chains, assess the resulting
+the applicable master specification, design, tasks, and constitution; for corrective task chains, assess the resulting
 behavior, not superseded implementation details. Check both unmet obligations and
 implementation that contradicts, exceeds, or falls outside the stated intent.
 
-For each item in the intent inventory, inspect the current code in scope and produce a
-`Finding` only where there is a gap. Classify every finding by **gap type**:
+Inspect the relevant implementation and actual test cases for the changed behavior under the [test rules](../../../docs/src/content/docs/ja/rules/test-coding.md#テストと変更範囲). Produce a finding only where there is a gap. Classify findings by **gap type**:
 
 - **`missing`**: the required work is absent from the code entirely.
 - **`partial`**: the work exists but does not yet fully satisfy the requirement /
-  acceptance criterion / plan decision.
+  acceptance criterion / design decision.
 - **`contradicts`**: the code does something that conflicts with stated intent or a
   constitution MUST principle.
-- **`unrequested`**: the code contains work not called for by the spec, plan, or tasks
+- **`unrequested`**: the code contains work outside the scope defined by the master references and tasks
   (surfaced for awareness — converge does **not** delete code, it only appends a task to
   review/justify or remove it).
 
@@ -174,19 +130,13 @@ severity, and a short human-readable description with the evidence (the file/are
 
 - **Little or no code yet**: treat the entire specified scope as `missing` remaining work
   rather than failing.
-- **Nothing remains**: produce zero findings and follow the converged branch in Step 7.
+- **Nothing remains**: produce zero findings and report convergence.
 
-### 5. Assign Severity
+### 4. Assign severity
 
-- **CRITICAL**: violates a constitution MUST principle, or a `missing`/`contradicts` gap
-  that blocks baseline functionality of a P1 user story.
-- **HIGH**: a `missing` or `partial` gap on a core functional requirement or acceptance
-  criterion.
-- **MEDIUM**: a `partial` gap on a secondary requirement, or an `unrequested` addition with
-  unclear justification.
-- **LOW**: minor partial gaps, polish, or low-risk `unrequested` additions.
+Use the [analysis severity scale](../speckit-analyze/SKILL.md#analysis), applying it to observed implementation and test gaps.
 
-### 6. Present the In-Session Findings Summary
+### 5. Present the findings
 
 Before appending anything, output a compact, severity-graded summary (no file writes yet):
 
@@ -199,20 +149,19 @@ Before appending anything, output a compact, severity-graded summary (no file wr
 **Summary metrics:**
 
 - Requirements / acceptance criteria checked
-- Plan decisions checked
-- Constitution principles checked (or "skipped — template")
+- Design decisions checked
+- Constitution principles checked
 - Findings by gap type (missing / partial / contradicts / unrequested)
 - Findings by severity
 
-### 7. Append Convergence Tasks (or report converged)
+### 6. Append tasks or report convergence
 
 **If there are one or more actionable findings** (`tasks_appended` outcome):
 
 Append to the **end** of `tasks.md`, per the append contract:
 
-1. Scan all existing task IDs; let `M` be the maximum. Determine the next phase number `N`
-   (highest existing phase + 1).
-2. Write a single new section header `## Phase N: Convergence`.
+1. Scan all existing task IDs; let `M` be the maximum.
+2. Append one convergence section. If the existing plan uses numbered phases, use the next phase number.
 3. Emit one checklist item per actionable finding, ordered CRITICAL/HIGH first, assigning
    zero-padded IDs `T{M+1:03d}, T{M+2:03d}, …`:
 
@@ -224,21 +173,11 @@ Append to the **end** of `tasks.md`, per the append contract:
    only when the new work is independently executable. Do not infer dependencies from phase,
    line, or numeric ID order. Keep the existing append-only contract intact.
 
-   `<source-ref>` traces the task to its origin: e.g. `FR-003`, `SC-002`,
-   `US1/AC2`, `plan: storage decision`, `Constitution II`.
-
-   `<gap-type>` is one of `missing`, `partial`, `contradicts`, `unrequested`.
-
-   Constitution-violation tasks MUST be emitted first and described as
-   `CRITICAL`.
+   Use the relevant master section or an existing requirement ID as `<source-ref>`. Group work with the same cause. Use the gap types defined above.
 
 4. Never reuse or renumber existing IDs. If a prior Convergence phase exists, add a new,
    separately-numbered one below it — do not touch the old one.
-5. After appending, run `node .specify/scripts/validate-task-plan.mjs --allow-legacy-dependencies "$TASKS"`.
-   This compatibility mode checks task references and any declared edges but does not validate
-   a complete dependency graph for legacy rows; state that limitation explicitly. Resolve all
-   reported structural errors without rewriting existing tasks. If a safe append-only correction
-   cannot resolve one, stop and report it rather than changing existing rows.
+5. After appending, rerun the same validator in the applicable mode. If the appended work cannot be made valid without changing existing rows, report the blocker.
 
 **If there are no actionable findings** (`converged` outcome):
 
@@ -246,7 +185,7 @@ Append to the **end** of `tasks.md`, per the append contract:
 - Report: **"✅ Converged — the implementation satisfies the spec, plan, and tasks."**
 - Include the summary counts of what was checked.
 
-### 8. Provide Next Actions (Handoff)
+### 7. Provide next actions
 
 - On `tasks_appended`: state how many tasks were appended under which phase, and recommend
   running `$speckit-implement` to complete them; note that a follow-up converge
@@ -256,7 +195,7 @@ Append to the **end** of `tasks.md`, per the append contract:
 - On `converged`: recommend proceeding to review / opening a PR. No further implement pass
   is needed for this feature's specified scope.
 
-### 9. Check for extension hooks
+### 8. Check for extension hooks
 
 After producing the result, check if `.specify/extensions.yml` exists in the project root.
 

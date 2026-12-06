@@ -99,14 +99,7 @@ You **MUST** consider the user input before proceeding (if not empty).
      - Display the table showing all checklists passed
      - Automatically proceed to step 3
 
-3. Load and analyze the implementation context:
-   - **REQUIRED**: Read tasks.md for the complete task list and execution plan
-   - **REQUIRED**: Read plan.md for design change history and unresolved decisions; follow its links to the master design for authoritative architecture and technical decisions
-   - **IF EXISTS**: Read data-model.md for entities and relationships
-   - **IF EXISTS**: Read contracts/ for API specifications and test requirements
-   - **IF EXISTS**: Read research.md for technical decisions and constraints
-   - **IF EXISTS**: Read .specify/memory/constitution.md for governance constraints
-   - **IF EXISTS**: Read quickstart.md for integration scenarios
+3. Read `tasks.md` for the work and its dependencies, and the [constitution](../../../.specify/memory/constitution.md) for governance. Follow the task, `spec.md` and `plan.md` references to the master specification and design to identify the applicable acceptance conditions and technical constraints. Read referenced supplemental material where needed for the task.
 
    **Project review preflight (before implementation)**:
    - Classify the selected tasks under the [review scope](../../../docs/src/content/docs/ja/rules/review.md#目的と適用範囲)
@@ -179,34 +172,15 @@ You **MUST** consider the user input before proceeding (if not empty).
    - **Terraform**: `.terraform/`, `*.tfstate*`, `*.tfvars`, `.terraform.lock.hcl`
    - **Kubernetes/k8s**: `*.secret.yaml`, `secrets/`, `.kube/`, `kubeconfig*`, `*.key`, `*.crt`
 
-5. Parse tasks.md structure and extract:
-   - **Task groups**: Setup, Tests, Core, Integration, Polish or feature-specific phases (grouping is descriptive)
-   - **Task dependencies**: the explicit `depends` metadata on each task; this is the authoritative execution graph
-   - **Task details**: ID, description, file paths, parallel markers [P]
-   - **Execution flow**: any unchecked task is ready only when its declared dependencies and required gates are complete
+5. Execute ready tasks in declared dependency order. Run ready tasks together only if they have `[P]` and disjoint file scopes. Honor test-before-implementation when the corresponding dependency is declared.
 
-6. Execute implementation following the task plan:
-   - **Dependency-first execution**: Execute only ready tasks whose declared prerequisites are complete. Do not treat headings or document order as prerequisites; phases and IDs do not override explicit dependencies.
-   - **Respect dependencies**: Run independent ready tasks in parallel only when marked [P] and their files do not overlap; otherwise execute serially.
-   - **Follow TDD approach**: Execute test tasks before their corresponding implementation tasks
-   - **File-based coordination**: Tasks affecting the same files must run sequentially
-
-- **Validation checkpoints**: Before starting a task, verify its declared prerequisites and required gates; phase completion is not a blanket prerequisite unless represented by task dependencies
-
-7. Implementation execution rules:
-
-- Treat setup, tests, core development, integration, and polish as work categories, not an execution sequence
-- **Test-first work**: When required by the task plan, express test-before-implementation as explicit dependencies
-
-8. Progress tracking and error handling:
+6. Progress tracking and error handling:
    - Report progress after each completed task
    - Halt execution if any non-parallel task fails
    - For parallel tasks [P], continue with successful tasks, report failed ones
    - Provide clear error messages with context for debugging
    - Suggest next steps if implementation cannot proceed
-   - **Subagent handoff**: Every delegated request MUST name the exact task ID(s), allowed/frozen scope, completion conditions, and requested evidence. The subagent MUST return each task ID with completed/blocked status, work performed, changed paths, commands and results, evidence for each completion condition, and unresolved items. A response without this mapping is incomplete.
-   - **Immediate parent reconciliation**: After each return, inspect the reported artifacts/diff and verification evidence. Only then update the corresponding task checkbox and, where applicable, the review record/REV state. Do not defer these updates or begin dependent tasks before the record is reconciled. Keep blocked or partially evidenced tasks unchecked. Re-run the shared task-plan validator after task-list edits, using strict or legacy compatibility mode as applicable; report the mode and any limitations.
-   - Mark a task `[X]` only after the parent has verified its evidence and updated all required records.
+   - Follow the [development rules](../../../docs/src/content/docs/ja/rules/development.md#タスクの実行委譲進捗管理) for delegation, parent reconciliation and progress updates. Re-run the shared task-plan validator after task-list edits and report the mode and its limitations.
    - The read-only marker rule in step 2 applies to requirements checklists only.
      The explicitly planned review tasks authorize evaluating `reviews/quality.md`.
      Reviewers read it and report evidence and findings without editing it. Only the
@@ -218,14 +192,14 @@ You **MUST** consider the user input before proceeding (if not empty).
      re-review. Changes to previously reviewed code/design invalidate affected review
      markers; reset those markers and review the latest change before completion.
 
-9. Completion validation:
+7. Completion validation:
    - Recheck applicability against the actual in-scope diff from the comparison base.
      For document-only work, validate the documents and skip the post-implementation lane
      and overall gates below. Report any applicable design gate separately; otherwise
      report independent review as not applicable and leave existing review records and
      tasks untouched.
    - After the initial implementation, test creation, and validation, confirm the change
-     matches the specification and plan. Classify implementation, test, and shared
+     matches the applicable master specification and design. Classify implementation, test, and shared
      files; record each lane's allowed/frozen paths and hashes, baseline, environment,
      and results. Stop for a human scope decision on changes affecting both lanes.
    - **Implementation lane first**: Use the single parent review entry for independent

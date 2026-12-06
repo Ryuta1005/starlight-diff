@@ -13,6 +13,7 @@
     "lint": "biome lint --error-on-warnings .",
     "check": "biome check --error-on-warnings . && npm run check:types",
     "check:types": "npm exec --workspace example -- astro sync && tsc --noEmit -p packages/starlight-diff/tsconfig.json",
+    "test:task-plan": "node --test .specify/scripts/validate-task-plan.test.mjs",
     "test": "vitest run --config packages/starlight-diff/vitest.config.ts --coverage",
     "test:e2e": "npm run build:example && playwright test -c packages/starlight-diff/playwright.config.ts",
     "build:example": "npm run build --workspace example"

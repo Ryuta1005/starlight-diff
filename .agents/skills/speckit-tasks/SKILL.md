@@ -63,7 +63,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 1. **Setup**: Run `.specify/scripts/bash/setup-tasks.sh --json` from repo root and parse FEATURE_DIR, TASKS_TEMPLATE_CONTENT, TASKS_TEMPLATE, and AVAILABLE_DOCS list. `FEATURE_DIR` and `TASKS_TEMPLATE` must be absolute paths when provided. `AVAILABLE_DOCS` is a list of document names/relative paths available under `FEATURE_DIR` (for example `research.md` or `contracts/`). For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
 
 2. **Load design documents**: Read from FEATURE_DIR:
-   - **Required**: plan.md (tech stack, libraries, structure), spec.md (user stories with priorities)
+   - **Required**: plan.md (design change history and unresolved decisions; follow its links to the master design for authoritative architecture, stack, and structure), spec.md (user stories with priorities)
    - **Optional**: data-model.md (entities), contracts/ (interface contracts), research.md (decisions), quickstart.md (test scenarios)
    - **IF EXISTS**: Load `.specify/memory/constitution.md` for project principles and governance constraints
    - Note: Not all projects have all documents. Generate tasks based on what's available.
@@ -83,29 +83,33 @@ You **MUST** consider the user input before proceeding (if not empty).
    reviews during generation.
 
 3. **Execute task generation workflow**:
-   - Load plan.md and extract tech stack, libraries, project structure
+   - Load plan.md for its change history and unresolved decisions; extract technical decisions and project structure from linked master design documents, not from plan.md as a design source
    - Load spec.md and extract user stories with their priorities (P1, P2, P3, etc.)
    - If data-model.md exists: Extract entities and constrained fields, including constraints encoded in field types, and map to user stories
    - If contracts/ exists: Map interface contracts to user stories
    - If research.md exists: Extract decisions for setup tasks
    - Generate tasks organized by user story (see Task Generation Rules below)
-   - Generate dependency graph showing user story completion order
-   - Create parallel execution examples per user story
-   - Validate task completeness (each user story has all needed tasks, independently testable)
-   - If data-model.md has constrained fields: Verify every constrained field has an explicit, resolving citation to `data-model.md` and its `Entity.field` in at least one implementing task; correct missing or unresolved citations before returning tasks.md
+
+- Generate a task-level dependency graph showing prerequisites between tasks and, where useful, a summary of story-level prerequisites
+  - Add machine-readable dependency metadata to every task row: `<!-- depends: T001,T002 -->`; use `<!-- depends: none -->` for roots. This graph, not phase placement, line order, or numeric task-ID order, determines execution readiness. Assign unique increasing IDs without claiming they encode execution order.
+- Create parallel execution examples per user story
+- Validate task completeness (each user story has all needed tasks, independently testable)
+- If data-model.md has constrained fields: Verify every constrained field has an explicit, resolving citation to `data-model.md` and its `Entity.field` in at least one implementing task; correct missing or unresolved citations before returning tasks.md
+- Run `node .specify/scripts/validate-task-plan.mjs "$FEATURE_DIR/tasks.md"`; resolve duplicate IDs, missing task references, missing/invalid dependency metadata, unknown dependencies, and cycles before reporting success. The validator does not require document order or task IDs to be topological.
 
 4. **Generate tasks.md**: Use TASKS_TEMPLATE_CONTENT (from the JSON output above) as the structure. For compatibility with older setup scripts that omit TASKS_TEMPLATE_CONTENT, read TASKS_TEMPLATE instead. Fill with:
-   - Correct feature name from plan.md
+   - Correct feature name from spec.md and the selected feature directory
    - Phase 1: Setup tasks (project initialization)
-   - Phase 2: Foundational tasks (blocking prerequisites for all user stories)
-   - Phase 3+: One phase per user story (in priority order from spec.md)
-   - Each phase includes: story goal, independent test criteria, tests (if requested), implementation tasks
-   - Final Phase: Polish & cross-cutting concerns
-   - All tasks must follow the strict checklist format (see Task Generation Rules below)
-   - Clear file paths for each task
-   - Dependencies section showing story completion order
-   - Parallel execution examples per story
-   - Implementation strategy section (MVP first, incremental delivery)
+
+- Phase 2: Foundational work, with dependency edges only from tasks that actually require it
+- Phase 3+: One phase per user story (in priority order from spec.md)
+- Each phase includes: story goal, independent test criteria, tests (if requested), implementation tasks
+- Final Phase: Polish & cross-cutting concerns
+- All tasks must follow the strict checklist format (see Task Generation Rules below)
+- Clear file paths for each task
+- Dependencies section summarizing explicit task-level edges; phase and story-priority order are not execution constraints
+- Parallel execution examples per story
+- Implementation strategy section (MVP first, incremental delivery)
 
 ## Project Workflow: Mandatory Quality Reviews
 
@@ -165,11 +169,13 @@ workflow when independent review does not apply.
    - **Overall gate**: Require both applicable lane gates, unit/E2E success on the
      current implementation/test pair, and every review marker's current evidence,
      finding disposition, exception decision, and debt tracking before completion.
-4. Use the regular task format, actual sequential task IDs, exact target/evidence paths,
+4. Use the regular task format, unique increasing task IDs, exact target/evidence paths,
    and explicit dependencies: design gate → initial implementation and validation →
    implementation review/remediation and gate → test review/remediation and gate →
-   current-pair regression and overall gate. Each lane gate depends on its re-review,
-   verification, and human decisions where required. Do not label dependent tasks `[P]`.
+   current-pair regression and overall gate. Encode every edge in per-task dependency
+   metadata. Each lane gate depends on its re-review, verification, and human decisions
+   where required. Do not label dependent tasks `[P]`. Group tasks for readability,
+   but do not imply that group or line order overrides dependencies.
 5. If a story is offered as an independently complete MVP, apply the post-implementation
    reviews to that scope before delivery as well as to the final integrated change.
    Identify the MVP's existing `[US#]` labels and exact task IDs in the dependency
@@ -251,13 +257,13 @@ The tasks.md should be immediately executable - each task must be specific enoug
 Every task MUST strictly follow this format:
 
 ```text
-- [ ] [TaskID] [P?] [Story?] Description with file path
+- [ ] [TaskID] [P?] [Story?] Description with file path <!-- depends: T001,T002 -->
 ```
 
 **Format Components**:
 
 1. **Checkbox**: ALWAYS start with `- [ ]` (markdown checkbox)
-2. **Task ID**: Sequential number (T001, T002, T003...) in execution order
+2. **Task ID**: Unique, monotonically increasing identifier (T001, T002, T003...). IDs are not execution order; declared dependencies determine readiness.
 3. **[P] marker**: Include ONLY if task is parallelizable (different files, no dependencies on incomplete tasks)
 4. **[Story] label**: REQUIRED for user story phase tasks only
    - Format: [US1], [US2], [US3], etc. (maps to user stories from spec.md)
@@ -269,14 +275,15 @@ Every task MUST strictly follow this format:
 
 **Examples**:
 
-- ✅ CORRECT: `- [ ] T001 Create project structure per implementation plan`
-- ✅ CORRECT: `- [ ] T005 [P] Implement authentication middleware in src/middleware/auth.py`
-- ✅ CORRECT: `- [ ] T012 [P] [US1] Create User model in src/models/user.py`
-- ✅ CORRECT: `- [ ] T014 [US1] Implement UserService in src/services/user_service.py`
+- ✅ CORRECT: `- [ ] T001 Create project structure per implementation plan <!-- depends: none -->`
+- ✅ CORRECT: `- [ ] T005 [P] Implement authentication middleware in src/middleware/auth.py <!-- depends: T003 -->`
+- ✅ CORRECT: `- [ ] T012 [P] [US1] Create User model in src/models/user.py <!-- depends: T004,T006 -->`
+- ✅ CORRECT: `- [ ] T014 [US1] Implement UserService in src/services/user_service.py <!-- depends: T012 -->`
 - ❌ WRONG: `- [ ] Create User model` (missing ID and Story label)
 - ❌ WRONG: `T001 [US1] Create model` (missing checkbox)
 - ❌ WRONG: `- [ ] [US1] Create User model` (missing Task ID)
 - ❌ WRONG: `- [ ] T001 [US1] Create model` (missing file path)
+- ❌ WRONG: `- [ ] T001 Create model` (missing explicit dependency metadata)
 
 ### Task Organization
 

@@ -4,7 +4,7 @@
 
 ## 適用REVと基準
 
-- 現在の16項目票ではREV004–008（規約）、REV014–015（アーキテクチャ）が対象。REV016は共通の全体ゲートへ証拠を渡す。REV001–003は設計、REV009–013はテストラインで扱う。
+- 品質票のREV IDはテンプレートと機能固有の追加基準で決まる。実装ラインはREV004–008（規約）、REV014–015（アーキテクチャ）を扱い、共通完了ゲート項目（通常REV016）へ証拠を渡す。REV001–003は設計、REV009–013はテストラインで扱う。
 - [共通規約](../../../../docs/src/content/docs/ja/rules/coding.md)、[実装規約](../../../../docs/src/content/docs/ja/rules/implementation-coding.md)、[共通運用](../../../../docs/src/content/docs/ja/rules/review.md)、[実装レビュー手順](../../../../docs/src/content/docs/ja/rules/implementation-review.md) を必ず読む。仕様・マスタ設計と現在版を照合し、規約とアーキテクチャの結果を分ける。
 - 既存票はIDだけでなく意味を照合し、過去のID・チェック状態・根拠を維持する。
 

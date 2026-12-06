@@ -147,14 +147,16 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 5. **Load feature context**: Read from FEATURE_DIR:
    - spec.md: Feature requirements and scope
-   - plan.md (if exists): Technical details, dependencies
-   - tasks.md (if exists): Implementation tasks
 
-   **Context Loading Strategy**:
-   - Load only necessary portions relevant to active focus areas (avoid full-file dumping)
-   - Prefer summarizing long sections into concise scenario/requirement bullets
-   - Use progressive disclosure: add follow-on retrieval only if gaps detected
-   - If source docs are large, generate interim summary items instead of embedding raw text
+- plan.md (if exists): Design change history and unresolved decisions; follow its links to master design documents for authoritative technical details and dependencies
+- tasks.md (if exists): Implementation tasks
+
+**Context Loading Strategy**:
+
+- Load only necessary portions relevant to active focus areas (avoid full-file dumping)
+- Prefer summarizing long sections into concise scenario/requirement bullets
+- Use progressive disclosure: add follow-on retrieval only if gaps detected
+- If source docs are large, generate interim summary items instead of embedding raw text
 
 6. **Generate checklist** - Use TEMPLATE_CONTENT as the structural template and create "Unit Tests for Requirements":
    - Create `FEATURE_DIR/checklists/` directory if it doesn't exist

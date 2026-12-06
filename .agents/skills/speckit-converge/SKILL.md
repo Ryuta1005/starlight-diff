@@ -8,7 +8,6 @@ metadata:
   version: "1.4.5"
 ---
 
-
 ## User Input
 
 ```text
@@ -54,15 +53,17 @@ You **MUST** consider the user input before proceeding (if not empty).
 
     Wait for the result of the hook command before proceeding to the Goal.
     ```
+
     After emitting the block above you MUST actually invoke the hook and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
 
 - If no hooks are registered or `.specify/extensions.yml` does not exist, skip silently
 
 ## Goal
 
-Close the gap between what a feature's specification, plan, and tasks call for and what the
-codebase currently implements. Read `spec.md`, `plan.md`, and `tasks.md` as the **sole
-source of intent** (with the constitution as governing constraints), assess the current
+Close the gap between what a feature's specification, master design, and tasks call for and what the
+codebase currently implements. Read `spec.md`, linked master design documents, `plan.md`, and `tasks.md`;
+the master specification and linked master design are authoritative intent, while `plan.md` records
+design change history and unresolved decisions. Treat the constitution as governing constraints. Assess the current
 state of the code, determine which requirements, acceptance criteria, plan decisions, and
 existing tasks are unmet, incomplete, or only partially satisfied, and **append each piece
 of remaining work as a new, traceable task** at the bottom of `tasks.md` so that
@@ -101,10 +102,12 @@ Run `.specify/scripts/bash/check-prerequisites.sh --json --require-spec --requir
 - PLAN = FEATURE_DIR/plan.md
 - TASKS = FEATURE_DIR/tasks.md
 - CONSTITUTION = `.specify/memory/constitution.md` (if present)
-If `spec.md`, `plan.md`, or `tasks.md` is missing, STOP with a clear, actionable message naming the
-prerequisite command to run (`$speckit-specify` for a missing spec, `$speckit-plan` for a missing plan,
-`$speckit-tasks` for missing tasks). Do not produce partial output.
-For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
+  If `spec.md`, `plan.md`, or `tasks.md` is missing, STOP with a clear, actionable message naming the
+  prerequisite command to run (`$speckit-specify` for a missing spec, `$speckit-plan` for a missing plan,
+  `$speckit-tasks` for missing tasks). Do not produce partial output.
+  For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
+
+Before assessing or appending, run the shared validator on TASKS in `--allow-legacy-dependencies` mode. This checks task references and any declared dependency edges while explicitly not validating a complete DAG for legacy rows. If structural errors are reported, stop before writing; the append-only contract does not authorize rewriting existing task rows to repair them. Report the exact findings for parent/human reconciliation.
 
 ### 2. Load Artifacts (Progressive Disclosure)
 
@@ -118,12 +121,10 @@ Load only the minimal necessary context from each artifact:
 - User Stories and their Acceptance Scenarios
 - Edge Cases (if present)
 
-**From plan.md:**
+**From plan.md and linked master design documents:**
 
-- Architecture/stack choices and technical decisions
-- Data Model references
-- Phases and named touch-points (files/components the plan says will be created or edited)
-- Technical constraints
+- From plan.md: design change history, unresolved decisions, and links to the master design
+- From linked master design documents: architecture/stack choices, technical decisions, data model references, named touch-points, and technical constraints
 
 **From tasks.md:**
 
@@ -141,7 +142,7 @@ Create an internal model (do not echo raw artifacts):
 - **Requirements inventory**: one stable key per FR-### / SC-### / user-story acceptance
   scenario (e.g. `US1/AC2`), plus the plan decisions and constitution principles that
   impose buildable obligations.
-- **Code-scope map**: from the file paths named in `plan.md` and `tasks.md`, plus a keyword
+- **Code-scope map**: from the file paths named in linked master design documents and `tasks.md`, plus a keyword
   search for the concepts each requirement describes, derive the set of source files and
   components in scope for assessment. Bound the assessment to these — do **not** infer
   scope beyond what the artifacts define.
@@ -191,9 +192,9 @@ Before appending anything, output a compact, severity-graded summary (no file wr
 
 ## Convergence Findings
 
-| ID | Gap Type | Severity | Source | Evidence | Remaining Work |
-|----|----------|----------|--------|----------|----------------|
-| F1 | missing  | HIGH     | FR-008 | Example: no append-only guard detected in path/to/module.py when writing tasks.md | Add append-only enforcement |
+| ID  | Gap Type | Severity | Source | Evidence                                                                          | Remaining Work              |
+| --- | -------- | -------- | ------ | --------------------------------------------------------------------------------- | --------------------------- |
+| F1  | missing  | HIGH     | FR-008 | Example: no append-only guard detected in path/to/module.py when writing tasks.md | Add append-only enforcement |
 
 **Summary metrics:**
 
@@ -216,8 +217,12 @@ Append to the **end** of `tasks.md`, per the append contract:
    zero-padded IDs `T{M+1:03d}, T{M+2:03d}, …`:
 
    ```markdown
-   - [ ] T042 <imperative description> per <source-ref> (<gap-type>)
+   - [ ] T042 <imperative description> per <source-ref> (<gap-type>) <!-- depends: T041 -->
    ```
+
+   Declare every prerequisite task ID in the dependency field; use `<!-- depends: none -->`
+   only when the new work is independently executable. Do not infer dependencies from phase,
+   line, or numeric ID order. Keep the existing append-only contract intact.
 
    `<source-ref>` traces the task to its origin: e.g. `FR-003`, `SC-002`,
    `US1/AC2`, `plan: storage decision`, `Constitution II`.
@@ -226,8 +231,14 @@ Append to the **end** of `tasks.md`, per the append contract:
 
    Constitution-violation tasks MUST be emitted first and described as
    `CRITICAL`.
+
 4. Never reuse or renumber existing IDs. If a prior Convergence phase exists, add a new,
    separately-numbered one below it — do not touch the old one.
+5. After appending, run `node .specify/scripts/validate-task-plan.mjs --allow-legacy-dependencies "$TASKS"`.
+   This compatibility mode checks task references and any declared edges but does not validate
+   a complete dependency graph for legacy rows; state that limitation explicitly. Resolve all
+   reported structural errors without rewriting existing tasks. If a safe append-only correction
+   cannot resolve one, stop and report it rather than changing existing rows.
 
 **If there are no actionable findings** (`converged` outcome):
 
@@ -240,6 +251,8 @@ Append to the **end** of `tasks.md`, per the append contract:
 - On `tasks_appended`: state how many tasks were appended under which phase, and recommend
   running `$speckit-implement` to complete them; note that a follow-up converge
   run will find fewer or no remaining items.
+- Report legacy compatibility validation separately from feature reconciliation; a validator
+  warning is not evidence that the feature's existing task records or dependency graph are complete.
 - On `converged`: recommend proceeding to review / opening a PR. No further implement pass
   is needed for this feature's specified scope.
 
@@ -279,6 +292,7 @@ After producing the result, check if `.specify/extensions.yml` exists in the pro
     Executing: `/{command}`
     EXECUTE_COMMAND: {command}
     ```
+
     After emitting the block above you MUST actually invoke the hook and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
 
 - If no hooks are registered or `.specify/extensions.yml` does not exist, skip silently

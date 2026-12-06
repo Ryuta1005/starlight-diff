@@ -61,6 +61,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 ## Outline
 
 1. Run `.specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks` from repo root and parse FEATURE_DIR and AVAILABLE_DOCS list. All paths must be absolute. For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
+   After resolving `FEATURE_DIR`, run the shared validator on `tasks.md`. Use strict mode when every task has dependency metadata; for a legacy plan with missing metadata, use `--allow-legacy-dependencies` and explicitly report that full DAG validation is unavailable. Stop on reported errors and do not infer or repair dependencies silently. The declared dependency graph is authoritative. Phase placement, document order, and numeric task-ID order do not determine execution order; a mismatch alone is not a stop condition.
 
 2. **Check checklists status** (if FEATURE_DIR/checklists/ exists):
    - Treat checklist markers as a read-only gate: scan checkbox state, report status, and ask before proceeding when needed; do NOT modify checklist files or markers
@@ -100,7 +101,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 3. Load and analyze the implementation context:
    - **REQUIRED**: Read tasks.md for the complete task list and execution plan
-   - **REQUIRED**: Read plan.md for tech stack, architecture, and file structure
+   - **REQUIRED**: Read plan.md for design change history and unresolved decisions; follow its links to the master design for authoritative architecture and technical decisions
    - **IF EXISTS**: Read data-model.md for entities and relationships
    - **IF EXISTS**: Read contracts/ for API specifications and test requirements
    - **IF EXISTS**: Read research.md for technical decisions and constraints
@@ -144,7 +145,7 @@ You **MUST** consider the user input before proceeding (if not empty).
      git rev-parse --git-dir 2>/dev/null
      ```
 
-   - Check if Dockerfile\* exists or Docker in plan.md → create/verify .dockerignore
+   - Check if Dockerfile\* exists → create/verify .dockerignore
    - Check if .eslintrc\* exists → create/verify .eslintignore
    - Check if eslint.config.\* exists → ensure the config's `ignores` entries cover required patterns
    - Check if .prettierrc\* exists → create/verify .prettierignore
@@ -155,7 +156,7 @@ You **MUST** consider the user input before proceeding (if not empty).
    **If ignore file already exists**: Verify it contains essential patterns, append missing critical patterns only
    **If ignore file missing**: Create with full pattern set for detected technology
 
-   **Common Patterns by Technology** (from plan.md tech stack):
+   **Common Patterns by Technology** (from files and configuration actually present in the repository):
    - **Node.js/JavaScript/TypeScript**: `node_modules/`, `dist/`, `build/`, `*.log`, `.env*`
    - **Python**: `__pycache__/`, `*.pyc`, `.venv/`, `venv/`, `dist/`, `*.egg-info/`
    - **Java**: `target/`, `*.class`, `*.jar`, `.gradle/`, `build/`
@@ -179,24 +180,23 @@ You **MUST** consider the user input before proceeding (if not empty).
    - **Kubernetes/k8s**: `*.secret.yaml`, `secrets/`, `.kube/`, `kubeconfig*`, `*.key`, `*.crt`
 
 5. Parse tasks.md structure and extract:
-   - **Task phases**: Setup, Tests, Core, Integration, Polish
-   - **Task dependencies**: Sequential vs parallel execution rules
+   - **Task groups**: Setup, Tests, Core, Integration, Polish or feature-specific phases (grouping is descriptive)
+   - **Task dependencies**: the explicit `depends` metadata on each task; this is the authoritative execution graph
    - **Task details**: ID, description, file paths, parallel markers [P]
-   - **Execution flow**: Order and dependency requirements
+   - **Execution flow**: any unchecked task is ready only when its declared dependencies and required gates are complete
 
 6. Execute implementation following the task plan:
-   - **Phase-by-phase execution**: Complete each phase before moving to the next
-   - **Respect dependencies**: Run sequential tasks in order, parallel tasks [P] can run together
+   - **Dependency-first execution**: Execute only ready tasks whose declared prerequisites are complete. Do not treat headings or document order as prerequisites; phases and IDs do not override explicit dependencies.
+   - **Respect dependencies**: Run independent ready tasks in parallel only when marked [P] and their files do not overlap; otherwise execute serially.
    - **Follow TDD approach**: Execute test tasks before their corresponding implementation tasks
    - **File-based coordination**: Tasks affecting the same files must run sequentially
-   - **Validation checkpoints**: Verify each phase completion before proceeding
+
+- **Validation checkpoints**: Before starting a task, verify its declared prerequisites and required gates; phase completion is not a blanket prerequisite unless represented by task dependencies
 
 7. Implementation execution rules:
-   - **Setup first**: Initialize project structure, dependencies, configuration
-   - **Tests before code**: If you need to write tests for contracts, entities, and integration scenarios
-   - **Core development**: Implement models, services, CLI commands, endpoints
-   - **Integration work**: Database connections, middleware, logging, external services
-   - **Polish and validation**: Unit tests, performance optimization, documentation
+
+- Treat setup, tests, core development, integration, and polish as work categories, not an execution sequence
+- **Test-first work**: When required by the task plan, express test-before-implementation as explicit dependencies
 
 8. Progress tracking and error handling:
    - Report progress after each completed task
@@ -204,7 +204,9 @@ You **MUST** consider the user input before proceeding (if not empty).
    - For parallel tasks [P], continue with successful tasks, report failed ones
    - Provide clear error messages with context for debugging
    - Suggest next steps if implementation cannot proceed
-   - **IMPORTANT** For completed tasks, make sure to mark the task off as [X] in the tasks file.
+   - **Subagent handoff**: Every delegated request MUST name the exact task ID(s), allowed/frozen scope, completion conditions, and requested evidence. The subagent MUST return each task ID with completed/blocked status, work performed, changed paths, commands and results, evidence for each completion condition, and unresolved items. A response without this mapping is incomplete.
+   - **Immediate parent reconciliation**: After each return, inspect the reported artifacts/diff and verification evidence. Only then update the corresponding task checkbox and, where applicable, the review record/REV state. Do not defer these updates or begin dependent tasks before the record is reconciled. Keep blocked or partially evidenced tasks unchecked. Re-run the shared task-plan validator after task-list edits, using strict or legacy compatibility mode as applicable; report the mode and any limitations.
+   - Mark a task `[X]` only after the parent has verified its evidence and updated all required records.
    - The read-only marker rule in step 2 applies to requirements checklists only.
      The explicitly planned review tasks authorize evaluating `reviews/quality.md`.
      Reviewers read it and report evidence and findings without editing it. Only the

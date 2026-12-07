@@ -121,13 +121,8 @@ By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run
    - Do not over-claim. If reproduction was not actually performed (e.g., the bug required a production environment), say so explicitly.
    - Confirm applicability under the [review scope](../../../docs/src/content/docs/ja/rules/review.md#目的と適用範囲)
      from the actual fix diff. For a documentation-only fix with no applicable design review,
-     report the quality gate as not applicable and skip both lane checks below.
-   - Read the quality record and report quality completion separately from symptom verification, using the common review policy. Do not edit source, run remediation, or start another review cycle here. If quality work is blocked, report the remaining issue and suggest `$speckit-review`; stop and wait for an explicit human request before starting that separate cycle.
-   - Check implementation-lane and test-lane gates separately. A test-refactoring
-     failure awaiting human cause/response judgment blocks overall completion even
-     if the original symptom is verified. Link its failure report, competing causes,
-     recommendation and recorded human decision; do not resolve it by editing
-     implementation, tests, snapshots, or expectations in this verification command.
+     report the quality gate as not applicable and complete document validation.
+   - Link the current quality decision. For a verification-only request, report the observed result. When the parent is handling an authorized fix, return any in-scope failure or outstanding review to the parent for correction and verification in the same request.
 
 4. **Write the verification report**
 
@@ -221,7 +216,6 @@ Check if `.specify/extensions.yml` exists in the project root.
 - The result (`verified`, `partial`, `failed`).
 - The independent quality-review gate/evidence and any remaining blockers. A verified
   symptom alone is not permission to close a bug with an unmet quality gate.
-- Both lane states and any pending test-failure report/recommendation/human judgment.
 - If the result is `failed`, recommend re-running `$speckit-bug-assess` with the new evidence captured in `test.md`.
 
 ## Guardrails

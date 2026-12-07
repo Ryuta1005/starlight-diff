@@ -61,16 +61,10 @@ You **MUST** consider the user input before proceeding (if not empty).
 ## Task generation
 
 1. Run `.specify/scripts/bash/setup-tasks.sh --json` from the repository root. Use `FEATURE_DIR` and `TASKS_TEMPLATE_CONTENT` (or `TASKS_TEMPLATE` with an older setup script). Read the [constitution](../../../.specify/memory/constitution.md), `spec.md` and `plan.md`, then follow the links to the master specification and design sections in scope. Read supplemental material when linked and relevant to the work.
-2. Derive the work from those sections. Include the implementation and test work needed to cover the change under the [test rules](../../../docs/src/content/docs/ja/rules/test-coding.md#テストと変更範囲). Give each task an action and target file path. Link to the section defining the applicable requirement, acceptance condition or constraint from the task or its clearly scoped group. A reference that identifies the applicable content is sufficient. Specify task-specific setup, inputs or verification methods where needed to execute the work.
-3. Use the task rows in the resolved template as the format. Keep existing task IDs and applicable progress evidence when revising a plan. Group by story or work when helpful and keep existing story labels where they apply. Mark `[P]` only for work that can run alongside other ready tasks with disjoint file scopes.
-4. Check that each in-scope obligation requiring work is covered by the planned implementation and applicable verification. Existing tests count where the plan identifies the relevant coverage and how it will be verified. Use the [review scope](../../../docs/src/content/docs/ja/rules/review.md#目的と適用範囲) to decide which review tasks apply. Plan document validation for document-only work outside that scope.
-5. Validate the finished `tasks.md`, including any review tasks, with `node .specify/scripts/validate-task-plan.mjs <tasks.md>` as directed by the [development rules](../../../docs/src/content/docs/ja/rules/development.md#タスクの実行委譲進捗管理).
-
-## Project Workflow: Mandatory Quality Reviews
-
-Include applicable review and verification in the related work's acceptance criteria, following the [development rules](../../../docs/src/content/docs/ja/rules/development.md#spec-kit-のレビュー運用) and [review rules](../../../docs/src/content/docs/ja/rules/review.md). Keep any prerequisite design review before implementation. Use the [review entry](../speckit-review/SKILL.md) for execution.
-
-Do not generate a separate checklist or tasks for individual findings or checks. Preserve existing evidence and approvals. Record actual review results only after review.
+2. For each changed behavior, link the relevant acceptance condition and name the observable result. Specify the test file and case that will check it. Reuse an existing case when its assertions cover the result, and plan any missing case under the [test rules](../../../docs/src/content/docs/ja/rules/test-coding.md#テストと変更範囲). For bug fixes include the regression case.
+3. Use the resolved task row format. Give each task an action, target path and explicit dependencies. A story may share references and verification across its tasks. Preserve existing IDs, applicable evidence, story labels and approvals. Use `[P]` only for ready tasks with disjoint file scopes.
+4. Include applicable design review before implementation and post-change review and verification in the related work's completion criteria under the [review policy](../../../docs/src/content/docs/ja/rules/review.md). Plan document validation for ordinary documentation edits.
+5. Check the plan against the in-scope acceptance conditions, then validate task IDs, references and dependencies with `node .specify/scripts/validate-task-plan.mjs <tasks.md>` under the [development rules](../../../docs/src/content/docs/ja/rules/development.md#タスクの実行委譲進捗管理).
 
 ## Mandatory Post-Execution Hooks
 

@@ -40,7 +40,7 @@ Once resolved, set `BUG_SLUG` and `BUG_DIR = .specify/bugs/<BUG_SLUG>`, and brie
 ## Prerequisites
 
 - `BUG_DIR/assessment.md` MUST exist. If it does not, stop and instruct the user to run `$speckit-bug-assess` first.
-- If `BUG_DIR/fix.md` already exists, ask the user whether to overwrite it before continuing (interactive mode) or refuse (automated mode).
+- On resumption, use the existing fix report and preserve earlier findings.
 - Read `BUG_DIR/assessment.md` in full. Treat its **Proposed Remediation**, **Files likely to change**, **Tests to add or update**, and **Risks & Considerations** sections as the contract for this command.
 
 ## Pre-Execution Checks
@@ -92,13 +92,13 @@ By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run
 1. **Confirm the plan**
    - Restate, in 3–6 bullets, what you are about to change and where, based on the assessment.
    - If the assessment's verdict is `invalid`, stop — there is nothing to fix. Tell the user and exit.
-   - If the verdict is `likely valid, needs reproduction` and there are unresolved `[NEEDS CLARIFICATION]` items, flag them and ask the user whether to proceed in interactive mode, or stop in automated mode.
+   - For a likely bug, try the documented reproduction and resolve open questions from the specification and observed behavior. Ask for a decision if the expected behavior remains unclear.
 
 2. **Apply the remediation**
-   - Make the code changes described by the preferred remediation. Stay within the files listed by the assessment unless newly discovered evidence requires expanding scope (in which case, log the expansion explicitly in the report).
-   - Add or update the tests called out in the assessment so the bug cannot regress silently.
+   - Make the code changes described by the preferred remediation. Use the files identified in the assessment as a starting point. Record any additional files required for the agreed fix and confirm changes to the requested scope.
+   - Add the regression case that detects the reported symptom, including when the assessment omitted it.
    - Keep the change minimal — do not refactor unrelated code, do not introduce dependencies that the assessment did not call for.
-   - If you discover the assessment was wrong (the proposed fix does not work, the root cause is elsewhere), STOP modifying code, document the new finding in the fix report under **Deviations from Assessment**, and recommend re-running `$speckit-bug-assess`.
+   - If the proposed fix fails, diagnose the cause and apply the correction within the agreed scope. Record the evidence under **Deviations from Assessment**. Ask when the expected behavior or scope needs a decision.
 
 3. **Run local checks**
    - Classify the actual in-scope diff under the [review scope](../../../docs/src/content/docs/ja/rules/review.md#目的と適用範囲).
@@ -110,7 +110,7 @@ By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run
 4. **Mandatory independent quality review**
    - If step 3 confirmed independent review is not applicable, proceed to the fix report
      without running this step or updating review records.
-   - Use [the parent review entry](../speckit-review/SKILL.md) for applicable lines. Provide the assessment, related master specification and design, actual diff, and verification evidence. Assessment-defined regression tests may be added before review; keep each opposite line fixed during remediation.
+   - Use [the parent review entry](../speckit-review/SKILL.md) for applicable lines. Provide the assessment, related master specification and design, actual diff, and verification evidence. Include regression tests before review and keep the opposite line fixed during remediation.
    - Record the conclusion once in the quality record. If blocked, report the applied/partial code state separately from quality completion. Do not rewrite the assessment to dispose of findings.
 
 5. **Write the fix report**
@@ -154,19 +154,17 @@ By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run
    ## Independent Quality Review
 
    - Evidence: ./reviews/quality.md
+
+   - Quality status and blockers: <actual conclusion; refer to the evidence rather than copying it>
+
+   ## Deviations from Assessment
+
+   <Empty if none. Otherwise, list any places where the actual fix departed from the proposed remediation and why.>
+
+   ## Follow-ups
+
+   - <suggested cleanup, monitoring, doc update, etc.>
    ```
-
-- Quality status and blockers: <actual conclusion; refer to the evidence rather than copying it>
-
-## Deviations from Assessment
-
-<Empty if none. Otherwise, list any places where the actual fix departed from the proposed remediation and why.>
-
-## Follow-ups
-
-- <suggested cleanup, monitoring, doc update, etc.>
-
-````
 
 ## Mandatory Post-Execution Hooks
 
@@ -221,7 +219,7 @@ Check if `.specify/extensions.yml` exists in the project root.
 - The slug and `BUG_DIR/fix.md` path.
 - The status (`applied`, `partial`, `not-applied`).
 - The independent quality-review status, evidence link and any blockers. Code applied does not imply quality completion.
-- The next suggested step: `$speckit-bug-test slug=<BUG_SLUG>`.
+- The reproduction and regression results for the corrected version. When verification is part of the request, finish any outstanding checks in this request.
 
 ## Guardrails
 
@@ -229,4 +227,3 @@ Check if `.specify/extensions.yml` exists in the project root.
 - Never edit `assessment.md` — it is the contract you are working against. Record disagreements in `fix.md` under **Deviations from Assessment**.
 - Never delete files unless the assessment explicitly required it.
 - Never overwrite an existing `fix.md` without confirmation.
-````

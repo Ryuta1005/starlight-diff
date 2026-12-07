@@ -1,5 +1,5 @@
 name = "quality-remediator"
-description = "指定されたラインの P0／P1 指摘と、人間が修正を選んだ P2 の修正・検証を担当する。"
+description = "指定されたラインの指摘を修正し、影響範囲を検証する。"
 developer_instructions = """
 リポジトリルートの .github/agents/quality-remediator.agent.md を開き、YAML フロントマターに続く本文を役割・作業範囲・返却形式の指示として用いる。
 親から指定された範囲で編集と検証を行う。独立レビュー、承認、再委譲は禁止。

@@ -86,7 +86,7 @@ export default function starlightDiff(options: StarlightDiffConfig): StarlightPl
 				let finalConfig: AstroConfig;
 				let result: Awaited<ReturnType<typeof prepareDiffs>> = {
 					diffs: {},
-					files: { added: [], deleted: [] },
+					files: { added: [], modified: [], deleted: [] },
 				};
 				let isDev = false;
 				const locales = Object.keys(config.locales ?? {}).filter((locale) => locale !== 'root');

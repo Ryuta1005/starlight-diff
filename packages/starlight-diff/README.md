@@ -120,6 +120,10 @@ No complete Git history is required, but the baseline branch and the current doc
 
 If `baseBranch` is omitted, diff processing is disabled.
 
+## Sidebar change markers and filtering
+
+The sidebar marks added pages with `U`, modified pages with `M`, and deleted pages with `D`. While diff display is ON, unchanged items and groups are hidden; switching it OFF restores all items. Change markers remain visible in either mode.
+
 ## Toggle inline differences
 
 When comparison is enabled, a button toggles body differences on source-backed pages and generated deleted pages. Set `defaultVisible` to choose the initial visibility; it defaults to `true`. A saved selection for the same origin and Astro `base` takes precedence over this default.

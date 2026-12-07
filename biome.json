@@ -16,6 +16,11 @@
       "quoteStyle": "single"
     }
   },
+  "css": {
+    "formatter": {
+      "indentStyle": "space"
+    }
+  },
   "json": {
     "formatter": {
       "indentStyle": "space"

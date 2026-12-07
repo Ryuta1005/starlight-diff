@@ -34,10 +34,11 @@ export const onRequest = defineRouteMiddleware(async ({ locals, url }, next) => 
 	await next();
 	const route = locals.starlightRoute;
 	if (!route.hasSidebar) return;
-	const { added, deleted } = await getFileChanges();
-	if (added.length === 0 && deleted.length === 0) return;
+	const { added, modified, deleted } = await getFileChanges();
+	if (added.length === 0 && modified.length === 0 && deleted.length === 0) return;
 
 	const addedPaths = new Set(added);
+	const modifiedPaths = new Set(modified);
 	const sources = new Map<string, string>();
 	for (const { id, filePath } of await getCollection(
 		'docs',
@@ -51,15 +52,14 @@ export const onRequest = defineRouteMiddleware(async ({ locals, url }, next) => 
 	const removedSources = new Map(removed.map((document) => [document.sourcePath, document]));
 	const previousPages = new Map(
 		removed.map((document) => {
-			const slug = pageSlug(document.path.replace(/\.mdx?$/i, ''));
-			return [pathKey(pageHref(slug), url), document] as const;
+			return [pathKey(pageHref(document.route), url), document] as const;
 		}),
 	);
 	const labels =
 		route.lang.toLowerCase().split('-')[0] === 'ja'
-			? { added: '追加', deleted: '削除' }
-			: { added: 'Added', deleted: 'Deleted' };
-	function mark(link: SidebarLink, change: 'added' | 'deleted') {
+			? { added: '追加', modified: '修正', deleted: '削除' }
+			: { added: 'Added', modified: 'Modified', deleted: 'Deleted' };
+	function mark(link: SidebarLink, change: 'added' | 'modified' | 'deleted') {
 		link.attrs = {
 			...link.attrs,
 			'data-starlight-diff': change,
@@ -90,6 +90,7 @@ export const onRequest = defineRouteMiddleware(async ({ locals, url }, next) => 
 				linked.add(document.id);
 			} else if (source) {
 				if (addedPaths.has(source)) mark(entry, 'added');
+				else if (modifiedPaths.has(source)) mark(entry, 'modified');
 				let directory = posix.dirname(source);
 				for (let depth = containers.length - 1; depth >= 0; depth--) {
 					const previous = folders.get(directory);

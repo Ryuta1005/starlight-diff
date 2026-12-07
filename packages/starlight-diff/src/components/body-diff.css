@@ -1,52 +1,52 @@
 .sl-markdown-content .starlight-diff-added {
-	border-inline-start: 2px solid var(--sl-color-green);
-	padding-inline-start: 0.875rem;
+  border-inline-start: 2px solid var(--sl-color-green);
+  padding-inline-start: 0.875rem;
 }
 
 .sl-markdown-content .starlight-diff-removed {
-	border-inline-start: 2px solid var(--sl-color-red);
-	background: var(--sl-color-red-low);
-	padding: 0.5rem 0.875rem;
-	text-decoration: line-through;
+  border-inline-start: 2px solid var(--sl-color-red);
+  background: var(--sl-color-red-low);
+  padding: 0.5rem 0.875rem;
+  text-decoration: line-through;
 }
 
 .sl-markdown-content .starlight-diff-inline-removed {
-	color: var(--sl-color-red-high);
-	text-decoration: line-through;
+  color: var(--sl-color-red-high);
+  text-decoration: line-through;
 }
 
 .sl-markdown-content .starlight-diff-inline-added {
-	margin: 0;
-	padding-inline: 0.125em;
-	border-radius: 0.15em;
-	background: var(--sl-color-green-low);
-	color: var(--sl-color-green-high);
-	text-decoration: none;
+  margin: 0;
+  padding-inline: 0.125em;
+  border-radius: 0.15em;
+  background: var(--sl-color-green-low);
+  color: var(--sl-color-green-high);
+  text-decoration: none;
 }
 
 html[data-starlight-diff="off"] .sl-markdown-content [data-starlight-diff-toggle="removed-block"],
 html[data-starlight-diff="off"] .sl-markdown-content [data-starlight-diff-toggle="removed-item"],
 html[data-starlight-diff="off"] .sl-markdown-content [data-starlight-diff-toggle="inline-removed"] {
-	display: none;
+  display: none;
 }
 
 html[data-starlight-diff="off"] .sl-markdown-content [data-starlight-diff-toggle="added-wrapper"] {
-	display: contents;
+  display: contents;
 }
 
 html[data-starlight-diff="off"] .sl-markdown-content .starlight-diff-added {
-	border: 0;
-	background: transparent;
-	color: inherit;
-	margin: 0;
-	padding: 0;
-	text-decoration: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  margin: 0;
+  padding: 0;
+  text-decoration: none;
 }
 
 html[data-starlight-diff="off"] .sl-markdown-content .starlight-diff-inline-added {
-	border-radius: 0;
-	background: transparent;
-	color: inherit;
-	margin: 0;
-	padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  margin: 0;
+  padding: 0;
 }

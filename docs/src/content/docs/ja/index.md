@@ -11,7 +11,9 @@ Starlight のドキュメント上で Git の差分を可視化し、ページ�
 
 - [プラグイン設定の仕様](/ja/specs/plugin-configuration/)
 - [行単位の差分表示の仕様](/ja/specs/line-diff-display/)
+- [表示モードの切り替えの仕様](/ja/specs/display-mode-switch/)
 - [行単位の差分表示の設計](/ja/design/line-diff-display/)
+- [表示モードの切り替えの設計](/ja/design/display-mode-switch/)
 
 ## 現在の実装状況
 
@@ -29,4 +31,4 @@ Starlight のドキュメント上で Git の差分を可視化し、ページ�
 
 - 公開 API の安定性と互換性方針。
 
-開発手順は[開発ガイド](/ja/rules/#開発ガイド)を参照する。
+開発手順は[開発ガイド](/ja/rules/development/#開発ガイド)を参照する。

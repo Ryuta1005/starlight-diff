@@ -42,7 +42,7 @@ export async function GET() {
 				await page.goto(`${origin}/ja/`);
 				await expect(
 					page.locator('#starlight__sidebar').getByRole('link', { name: 'Nested retired' }),
-				).toHaveCount(1);
+				).toHaveCount(0);
 			}
 			await rm(join(fixture.siteRoot, 'src/content/docs/ja/rules'), { recursive: true });
 			if (mode === 'dev') {
@@ -96,4 +96,56 @@ export async function GET() {
 			await expect(retired).toHaveAttribute('aria-current', 'page');
 		});
 	}
+}
+
+for (const mode of ['build', 'dev'] as const) {
+	test(`replaces a deleted custom-slug sidebar entry in place (${mode})`, async ({
+		diffFixture,
+		page,
+	}) => {
+		const source = 'src/content/docs/ja/rules/retired-custom.mdx';
+		const fixture = await diffFixture(async (root) => {
+			const path = join(root, source);
+			await mkdir(dirname(path), { recursive: true });
+			await writeFile(
+				path,
+				'---\ntitle: Retired custom page\nslug: ja/retired-custom-route\n---\nHistorical custom route body.\n',
+			);
+			const config = join(root, 'astro.config.mjs');
+			await writeFile(
+				config,
+				(await readFile(config, 'utf8')).replace(
+					/title: (['"])Starlight Diff\1,/,
+					`title: 'Starlight Diff',
+					sidebar: [{ label: 'Archived pages', items: [{ label: 'Retired custom page', link: '/retired-custom-route/' }] }],`,
+				),
+			);
+		});
+		await fixture.git('rm', `docs/${source}`);
+
+		let origin: string;
+		if (mode === 'build') {
+			const result = await fixture.build();
+			expect(result.code, result.stdout + result.stderr).toBe(0);
+			origin = await fixture.preview();
+		} else {
+			origin = await fixture.dev();
+		}
+
+		await page.goto(`${origin}/ja/rules/`);
+		const sidebar = page.locator('#starlight__sidebar');
+		const archivedGroup = sidebar.locator('details').filter({
+			has: page.locator('summary').getByText('Archived pages', { exact: true }),
+		});
+		const archivedLink = archivedGroup.locator('a[data-starlight-diff="deleted"]');
+		await expect(archivedLink).toHaveCount(1);
+		await expect(archivedLink).toHaveText('Retired custom page');
+		await expect(archivedGroup.locator('a[href="/ja/retired-custom-route/"]')).toHaveCount(0);
+		await archivedLink.click();
+		await expect(page).toHaveURL(/\/ja\/diff\/deleted\//);
+		await expect(page.locator('main h1')).toHaveText('Retired custom page');
+		await expect(page.locator('main .sl-markdown-content')).toContainText(
+			'Historical custom route body.',
+		);
+	});
 }

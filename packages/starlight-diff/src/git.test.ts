@@ -306,7 +306,13 @@ describe('working tree sources', () => {
 			after: 'untracked original\n\n',
 		});
 		const fileChanges = await collectChangedSources(siteConfig(), 'baseline', { filesOnly: true });
-		expect(fileChanges.map((change) => change.repoPath)).toEqual([`${docs}/new.md`]);
+		expect(fileChanges.map((change) => change.repoPath).sort()).toEqual(
+			[`${docs}/document.md`, `${docs}/new.md`].sort(),
+		);
+		expect(fileChanges.find((change) => change.repoPath === path)).toMatchObject({
+			before: original,
+			after: 'committed after\nstaged after\nunstaged after\n',
+		});
 	});
 
 	it('compares a staged deletion recreated at the same path once, and uses empty input for new paths', async () => {

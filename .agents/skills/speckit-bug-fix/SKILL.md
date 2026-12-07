@@ -110,39 +110,8 @@ By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run
 4. **Mandatory independent quality review**
    - If step 3 confirmed independent review is not applicable, proceed to the fix report
      without running this step or updating review records.
-   - Read the common coding/review rules and the applicable implementation-coding/
-     implementation-review or test-coding/test-review owner pages under
-     `docs/src/content/docs/ja/rules/`. The single parent entry below must read the
-     selected lane reference; references are not independent skills or counters.
-   - Read `.agents/skills/speckit-review/SKILL.md` and execute `$speckit-review` as the
-     parent for the bug-fix stage in separate implementation and test lanes, using `BUG_DIR/reviews/quality.md` and
-     `BUG_DIR/reviews/tasks.md`. Provide the assessment, related master specification
-     and design, comparison base, actual changed files, and local verification evidence.
-   - Preserve existing review records/counts; fresh `quality-reviewer` and separate
-     `quality-remediator` subagents are mandatory. Follow the three-call budget and
-     P0/P1 stop conditions; P2 needs human disposition, not automatic bulk fixing.
-   - The initial bug fix may add the assessment's regression tests before review.
-     During implementation review/refactoring, freeze all test-owned files and run
-     unit/E2E unchanged. During test review/refactoring, freeze implementation/runtime
-     configuration. Record versions, baselines, counters, and gates separately.
-   - If test changes cause failures, stop; write `BUG_DIR/reviews/failures/<decision-id>.md`
-     with pre/post evidence, competing causes, recommendation/confidence, and ask the
-     human which side to fix or whether to clarify/investigate. Do not change either
-     side or revert tests to pass before that choice. An approved implementation fix
-     moves to a separate linked implementation lane, preserving consumed counts.
-   - Remediation agents must not recursively invoke this command or rewrite the
-     assessment. If review requires changing the assessment contract, stop and record
-     the deviation instead of expanding scope silently.
-   - Distinguish the normal initial baseline (failure or inability to execute stops)
-     from a human-authorized restart to fix a reported failure. Follow the review
-     rules' [restart baseline](../../../docs/src/content/docs/ja/rules/test-review.md#再開時のベースライン):
-     record the failure ID, permitted known failures, approved scope, starting/frozen
-     versions, and human restart/budget decision. Only those known pre-fix failures
-     permit remediation to start; unknown additional failures, version mismatches,
-     or inability to execute stop it. Post-fix and final unit/E2E gates must succeed,
-     including the known failures; preserve consumed calls and stop history.
-   - If the review stops or P2 awaits a decision, record the applied/partial code state
-     and the blocked quality gate separately. Do not claim the bug fix is complete.
+   - Use [the parent review entry](../speckit-review/SKILL.md) for applicable lines. Provide the assessment, related master specification and design, actual diff, and verification evidence. Assessment-defined regression tests may be added before review; keep each opposite line fixed during remediation.
+   - Record the conclusion once in the quality record. If blocked, report the applied/partial code state separately from quality completion. Do not rewrite the assessment to dispose of findings.
 
 5. **Write the fix report**
 
@@ -185,21 +154,19 @@ By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run
    ## Independent Quality Review
 
    - Evidence: ./reviews/quality.md
-   - Implementation lane gate: complete | blocked | awaiting-human
-   - Test lane gate: complete | blocked | awaiting-human
-   - Overall gate: complete | blocked | awaiting-human
-   - Review units, frozen versions and consumed calls: <per-lane records>
-   - Remaining P0/P1/P2 and human decisions: <actual results; do not prefill>
-   - Test-failure report, recommendation and human cause/response decision: <actual record or non-applicability reason>
-
-   ## Deviations from Assessment
-
-   <Empty if none. Otherwise, list any places where the actual fix departed from the proposed remediation and why.>
-
-   ## Follow-ups
-
-   - <suggested cleanup, monitoring, doc update, etc.>
    ```
+
+- Quality status and blockers: <actual conclusion; refer to the evidence rather than copying it>
+
+## Deviations from Assessment
+
+<Empty if none. Otherwise, list any places where the actual fix departed from the proposed remediation and why.>
+
+## Follow-ups
+
+- <suggested cleanup, monitoring, doc update, etc.>
+
+````
 
 ## Mandatory Post-Execution Hooks
 
@@ -214,38 +181,38 @@ Check if `.specify/extensions.yml` exists in the project root.
 - If the YAML cannot be parsed or is invalid, do not skip silently: tell the user that `.specify/extensions.yml` could not be read (include the parser error) and that no hooks were checked, including any mandatory (`optional: false`) hooks registered there, then continue to the Completion Report.
 - Filter out hooks where `enabled` is explicitly `false`. Treat hooks without an `enabled` field as enabled by default.
 - For each remaining hook, do **not** attempt to interpret or evaluate hook `condition` expressions:
-  - If the hook has no `condition` field, or it is null/empty, treat the hook as executable
-  - If the hook defines a non-empty `condition`, skip the hook and leave condition evaluation to the HookExecutor implementation
+- If the hook has no `condition` field, or it is null/empty, treat the hook as executable
+- If the hook defines a non-empty `condition`, skip the hook and leave condition evaluation to the HookExecutor implementation
 - When constructing command invocations from hook command names, replace dots (`.`) with hyphens (`-`). For example, `speckit.git.commit` → `$speckit-git-commit`.
 - For each executable hook, output the following based on its `optional` flag:
-  - **Mandatory hook** (`optional: false`) — **You MUST emit `EXECUTE_COMMAND:` for each mandatory hook**:
+- **Mandatory hook** (`optional: false`) — **You MUST emit `EXECUTE_COMMAND:` for each mandatory hook**:
 
-    ```
+ ```
 
-    ## Extension Hooks
+ ## Extension Hooks
 
-    **Automatic Hook**: {extension}
-    Executing: `/{command}`
-    EXECUTE_COMMAND: {command}
+ **Automatic Hook**: {extension}
+ Executing: `/{command}`
+ EXECUTE_COMMAND: {command}
 
-    ```
+ ```
 
-    After emitting the block above you MUST actually invoke the hook and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
+ After emitting the block above you MUST actually invoke the hook and wait for it to finish before continuing. Run it the same way you would run the command yourself in this agent/session (the invocation may differ from the literal `{command}` id shown above, e.g. a skills-mode agent runs it as `/skill:speckit-...` or `$speckit-...`). Emitting the block alone does not run the hook.
 
-  - **Optional hook** (`optional: true`):
+- **Optional hook** (`optional: true`):
 
-    ```
+ ```
 
-    ## Extension Hooks
+ ## Extension Hooks
 
-    **Optional Hook**: {extension}
-    Command: `/{command}`
-    Description: {description}
+ **Optional Hook**: {extension}
+ Command: `/{command}`
+ Description: {description}
 
-    Prompt: {prompt}
-    To execute: `/{command}`
+ Prompt: {prompt}
+ To execute: `/{command}`
 
-    ```
+ ```
 
 ## Completion Report
 
@@ -253,9 +220,7 @@ Check if `.specify/extensions.yml` exists in the project root.
 
 - The slug and `BUG_DIR/fix.md` path.
 - The status (`applied`, `partial`, `not-applied`).
-- The independent quality-review gate and evidence, consumed calls, pending findings,
-  and stop reason for each lane, plus the failure report/recommendation/human decision
-  when applicable. Code applied does not mean both quality lanes are complete.
+- The independent quality-review status, evidence link and any blockers. Code applied does not imply quality completion.
 - The next suggested step: `$speckit-bug-test slug=<BUG_SLUG>`.
 
 ## Guardrails
@@ -264,3 +229,4 @@ Check if `.specify/extensions.yml` exists in the project root.
 - Never edit `assessment.md` — it is the contract you are working against. Record disagreements in `fix.md` under **Deviations from Assessment**.
 - Never delete files unless the assessment explicitly required it.
 - Never overwrite an existing `fix.md` without confirmation.
+````

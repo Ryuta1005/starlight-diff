@@ -68,34 +68,9 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Project Workflow: Mandatory Quality Reviews
 
-When the independent review gate applies, generating tasks also generates a separate
-implementation-quality checklist at `FEATURE_DIR/reviews/quality.md`. This is NOT a
-requirements-quality checklist and MUST NOT be placed under `checklists/`. Skip this
-workflow when independent review does not apply.
+Include applicable review and verification in the related work's acceptance criteria, following the [development rules](../../../docs/src/content/docs/ja/rules/development.md#spec-kit-のレビュー運用) and [review rules](../../../docs/src/content/docs/ja/rules/review.md). Keep any prerequisite design review before implementation. Use the [review entry](../speckit-review/SKILL.md) for execution.
 
-1. Load [the review template](assets/quality-review-template.md). Replace its feature
-   name and `{{CODING_RULES}}` with a resolving relative link from the generated file to
-   `docs/src/content/docs/ja/rules/coding.md`. Retain the rule section anchors. Resolve
-   owner links expressed as `{{CODING_RULES}}/../<owner>.md` by resolving the owner
-   filename against the directory of the resolved coding-rules path, then computing
-   a normalized relative link from the generated file. This also resolves review.md;
-   do not leave a file-as-directory URL or add unresolved placeholders.
-   Validate that no template placeholders remain and that every link and section anchor resolves
-   from the generated file before reporting successful generation.
-2. If `reviews/quality.md` does not exist, create it with every item unchecked and no
-   review findings or execution evidence prefilled. If it exists, preserve evidence and
-   markers. Compare the current template's criteria by meaning, not just ID, against
-   the existing checklist. Append only missing criteria, starting above the highest
-   existing `REV###` ID; never renumber existing IDs or overwrite review evidence.
-   If a criterion changed materially, record the new criterion and require re-review;
-   an old marker does not approve a new criterion. Do not treat old approval as evidence
-   for new changes; include re-review of changed scope in the task dependencies.
-   For new checklists, keep REV001–REV016 unchanged. Use the template's confirmation
-   records for lane evidence and overall-gate decisions; do not generate extra REV IDs
-   for that evidence.
-3. Derive the applicable review tasks from the [development rules](../../../docs/src/content/docs/ja/rules/development.md#spec-kit-のレビュー運用) and [review rules](../../../docs/src/content/docs/ja/rules/review.md). Use the single [review entry](../speckit-review/SKILL.md) for execution. Encode the required order in task dependencies: review scope and design gate → initial code and test work and validation → implementation lane with tests frozen → test lane with implementation frozen → current-pair regression and overall gate. Each lane gate depends on its applicable verification, remediation, re-review and decisions. Plan coverage verification under the test lane. Apply the gates to any independently delivered MVP and final integration.
-
-Generate review tasks and checklist entries without recording decisions or results. Preserve existing requirements approvals.
+Do not generate a separate checklist or tasks for individual findings or checks. Preserve existing evidence and approvals. Record actual review results only after review.
 
 ## Mandatory Post-Execution Hooks
 
@@ -139,4 +114,4 @@ Check if `.specify/extensions.yml` exists in the project root.
 
 ## Completion Report
 
-Report the task path, validation result and, when applicable, the review checklist and gate task IDs.
+Report the task path, validation result, and applicable acceptance criteria for review and verification.

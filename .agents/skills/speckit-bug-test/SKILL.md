@@ -122,11 +122,7 @@ By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run
    - Confirm applicability under the [review scope](../../../docs/src/content/docs/ja/rules/review.md#目的と適用範囲)
      from the actual fix diff. For a documentation-only fix with no applicable design review,
      report the quality gate as not applicable and skip both lane checks below.
-   - Read `BUG_DIR/reviews/quality.md` and report the quality gate separately from
-     symptom verification. A missing/stale review, stopped loop, unresolved P0/P1,
-     or P2 awaiting human judgment prevents recommending final completion/closure,
-     even if reproduction checks pass. Do not edit source or run remediation here;
-     refer blocked quality work to `$speckit-review` in a separate implementation context.
+   - Read the quality record and report quality completion separately from symptom verification, using the common review policy. Do not edit source, run remediation, or start another review cycle here. If quality work is blocked, report the remaining issue and suggest `$speckit-review`; stop and wait for an explicit human request before starting that separate cycle.
    - Check implementation-lane and test-lane gates separately. A test-refactoring
      failure awaiting human cause/response judgment blocks overall completion even
      if the original symptom is verified. Link its failure report, competing causes,

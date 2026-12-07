@@ -188,8 +188,9 @@ Append to the **end** of `tasks.md`, per the append contract:
 ### 7. Provide next actions
 
 - On `tasks_appended`: state how many tasks were appended under which phase, and recommend
-  running `$speckit-implement` to complete them; note that a follow-up converge
-  run will find fewer or no remaining items.
+  `$speckit-implement` as the suggested next action, but do not invoke it or run
+  another converge pass in this cycle. Report the appended work and stop. A later
+  implementation/convergence cycle requires an explicit human request.
 - Report legacy compatibility validation separately from feature reconciliation; a validator
   warning is not evidence that the feature's existing task records or dependency graph are complete.
 - On `converged`: recommend proceeding to review / opening a PR. No further implement pass

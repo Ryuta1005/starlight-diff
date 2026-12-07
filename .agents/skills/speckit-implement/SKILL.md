@@ -108,25 +108,8 @@ You **MUST** consider the user input before proceeding (if not empty).
      Reassess before expanding the scope to implementation or test changes.
    - Read `docs/src/content/docs/ja/rules/coding.md` and
      `FEATURE_DIR/reviews/quality.md` in addition to the constitution.
-   - Read and execute [the single parent review entry](../speckit-review/SKILL.md)
-     for the applicable stage/line. Read the common coding/review rules plus the
-     implementation-coding/implementation-review or test-coding/test-review owner
-     pages in the rules directory. Design uses implementation architecture criteria;
-     implementation quality and test quality run in separate lanes, not self-review.
-   - If the review checklist or mandatory review tasks are missing, do not silently
-     bypass them or report the feature complete. Ask for task-plan completion through
-     `$speckit-tasks` before beginning implementation; preserve existing task IDs,
-     progress, and requirements-checklist ownership.
-   - Execute the planned review-scope and pre-implementation design-review tasks first.
-     Record evidence and resolve findings/exception approvals before source, test,
-     or fixture implementation. An approved design from an earlier step may be reused
-     only if the evidence covers the current design revision and scope.
-   - Before proceeding to implementation tasks, verify that every item in the checklist's
-     pre-implementation design-review section is checked with current evidence and no
-     unresolved findings or unapproved exceptions. If not, halt and report the design
-     gate's blockers. Marker counts or task completion alone do not satisfy this gate.
-   - Post-implementation review items are expected to be unchecked at this point.
-     They MUST NOT prevent beginning implementation once the design gate is satisfied.
+   - Read the common coding rules and any existing quality record. Use [the parent review entry](../speckit-review/SKILL.md) for the applicable lines.
+   - Complete applicable design review before implementation. Reuse current evidence and check only affected findings after remediation. Stop affected work if a blocking design issue remains.
 
 4. **Project Setup Verification**:
    - **REQUIRED**: Create/verify ignore files based on actual project setup:
@@ -181,52 +164,11 @@ You **MUST** consider the user input before proceeding (if not empty).
    - Provide clear error messages with context for debugging
    - Suggest next steps if implementation cannot proceed
    - Follow the [development rules](../../../docs/src/content/docs/ja/rules/development.md#タスクの実行委譲進捗管理) for delegation, parent reconciliation and progress updates. Re-run the shared task-plan validator after task-list edits and report the mode and its limitations.
-   - The read-only marker rule in step 2 applies to requirements checklists only.
-     The explicitly planned review tasks authorize evaluating `reviews/quality.md`.
-     Reviewers read it and report evidence and findings without editing it. Only the
-     parent updates review records, checklist markers, and task progress. Update review
-     markers only after recording target scope/revision, evidence, findings,
-     remediation/re-review, and the decision. Do not change requirements approvals.
-   - A review task is not complete while findings or exceptions await resolution or
-     approval. Add specific remediation tasks when necessary and execute them before
-     re-review. Changes to previously reviewed code/design invalidate affected review
-     markers; reset those markers and review the latest change before completion.
+   - Only the parent updates the quality record and task progress. Do not alter requirements approvals or rewrite historical review evidence.
 
 7. Completion validation:
-   - Recheck applicability against the actual in-scope diff from the comparison base.
-     For document-only work, validate the documents and skip the post-implementation lane
-     and overall gates below. Report any applicable design gate separately; otherwise
-     report independent review as not applicable and leave existing review records and
-     tasks untouched.
-   - After the initial implementation, test creation, and validation, confirm the change
-     matches the applicable master specification and design. Classify implementation, test, and shared
-     files; record each lane's allowed/frozen paths and hashes, baseline, environment,
-     and results. Stop for a human scope decision on changes affecting both lanes.
-   - **Implementation lane first**: Use the single parent review entry for independent
-     coding-rule and architecture checks on product code and runtime configuration,
-     with separate outcomes. Remediate only implementation-owned files. Keep test
-     code, helpers, fixtures, snapshots, and test configuration frozen; check their
-     hashes and run the fixed unit/E2E regression gate without reviewing test quality.
-   - **Test lane after the implementation gate**: Freeze product code and runtime
-     configuration. Review and remediate only test-owned files. Record coverage scope,
-     results and uncovered-path decisions, and the name-to-observing-assertion mapping
-     for each added/changed test. Compare pre/post unit/E2E and verify frozen hashes.
-     On post-test-change failure, stop and give the human the evidence, candidate
-     causes, and recommendation in a failure report. Do not change either side before
-     the decision. Hand an approved implementation fix to a separate linked
-     implementation lane and reverify the resulting combination.
-   - **Both lanes**: Follow the common review entry for baseline and stop/restart rules.
-     Use separate remediation and independent re-review on the current version; each
-     lane gate requires its verification and P0/P1 resolution, plus human decisions on
-     P2 and exceptions. Do not advance a blocked lane or reset its review history.
-   - **Overall gate**: Require both applicable lane gates, successful unit/E2E on the
-     current implementation/test pair, and completion of all required tasks other than
-     marking the overall gate itself. Check all review items and current evidence in
-     `reviews/quality.md` or linked records, not just marker counts. Missing evidence,
-     unchecked items, unresolved findings, or unapproved exceptions BLOCK completion.
-     Accepted debt requires approval, a tracking task/Issue, and resolution conditions.
-     Apply these gates to each independently delivered MVP and to final integration
-     when implementation or test changes are in scope.
+   - Confirm the actual diff matches the master specification and design. Validate documents only for document-only work outside review scope.
+   - After initial implementation and tests, use the [parent review entry](../speckit-review/SKILL.md) for applicable lines. Review implementation with tests fixed, then tests with implementation fixed when both apply. Handle findings and verification under the common policy; reuse valid evidence at MVP and final integration. This invocation is one development cycle: do not automatically invoke `speckit-implement` again or start `speckit-converge`; report remaining work and stop. A later cycle requires an explicit human request.
 
 Note: This command assumes a complete task breakdown exists in tasks.md. If tasks are incomplete or missing, suggest running `$speckit-tasks` first to regenerate the task list.
 
@@ -272,16 +214,10 @@ Check if `.specify/extensions.yml` exists in the project root.
 
 ## Completion Report
 
-Report final status with summary of completed work.
-When independent review applies, include the review checklist/evidence paths, coding and
-architecture review outcomes, coverage results/exclusions, and approved exceptions/debt
-tracking. If the review gate is unmet, report the work as incomplete with blockers;
-never infer approval from passing tests.
+Report completed work, verification, applicable review outcomes, and any blockers. Link to the existing quality record. Passing tests do not replace independent review.
 
 ## Done When
 
 - [ ] All tasks in tasks.md completed and marked `[X]`
 - [ ] Implementation validated against specification, plan, and test coverage
-- [ ] Applicable quality reviews completed with current evidence and all findings/exception decisions resolved, or document-only scope verified and reported as not applicable
-- [ ] Extension hooks dispatched or skipped according to the rules in Mandatory Post-Execution Hooks above
-- [ ] Completion reported to user with summary of completed work
+- [ ] Applicable independent reviews and verification completed with current evidence and no blocking findings, or document-only scope verified and reported as not applicable

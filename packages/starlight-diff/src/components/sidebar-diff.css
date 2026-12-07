@@ -1,39 +1,39 @@
 a[data-starlight-diff="added"] {
-	--diff-color: var(--sl-color-green-high);
-	--diff-background: var(--sl-color-green-low);
-	--diff-marker: "U";
+  --diff-color: var(--sl-color-green-high);
+  --diff-background: var(--sl-color-green-low);
+  --diff-marker: "U";
 }
 
 a[data-starlight-diff="modified"] {
-	--diff-color: var(--sl-color-orange-high, var(--sl-color-yellow-high));
-	--diff-background: var(--sl-color-orange-low, var(--sl-color-yellow-low));
-	--diff-marker: "M";
+  --diff-color: var(--sl-color-orange-high, var(--sl-color-yellow-high));
+  --diff-background: var(--sl-color-orange-low, var(--sl-color-yellow-low));
+  --diff-marker: "M";
 }
 
 a[data-starlight-diff="deleted"] {
-	--diff-color: var(--sl-color-red-high);
-	--diff-background: var(--sl-color-red-low);
-	--diff-marker: "D";
+  --diff-color: var(--sl-color-red-high);
+  --diff-background: var(--sl-color-red-low);
+  --diff-marker: "D";
 }
 
 html[data-starlight-diff="on"] #starlight__sidebar a:not([data-starlight-diff]),
 html[data-starlight-diff="on"] #starlight__sidebar details:not(:has(a[data-starlight-diff])) {
-	display: none;
+  display: none;
 }
 
 a[data-starlight-diff] {
-	position: relative;
-	color: var(--diff-color);
-	padding-inline-start: calc(var(--sl-sidebar-item-padding-inline, 0.5rem) + 1.1em);
+  position: relative;
+  color: var(--diff-color);
+  padding-inline-start: calc(var(--sl-sidebar-item-padding-inline, 0.5rem) + 1.1em);
 }
 
 a[data-starlight-diff]::before {
-	position: absolute;
-	inset-inline-start: var(--sl-sidebar-item-padding-inline, 0.5rem);
-	content: var(--diff-marker) / "";
-	font-weight: 700;
+  position: absolute;
+  inset-inline-start: var(--sl-sidebar-item-padding-inline, 0.5rem);
+  content: var(--diff-marker) / "";
+  font-weight: 700;
 }
 
 a[data-starlight-diff][aria-current="page"] {
-	background-color: var(--diff-background);
+  background-color: var(--diff-background);
 }

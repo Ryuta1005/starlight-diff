@@ -120,7 +120,7 @@ export function createDocsMatcher(pattern?: string | string[]) {
 export async function collectChangedSources(
 	config: Pick<AstroConfig, 'root' | 'srcDir'>,
 	baseBranch: string,
-	{ sourcePath: requestedSource, filesOnly, docsDir, docsPattern }: SourceOptions = {},
+	{ sourcePath: requestedSource, docsDir, docsPattern }: SourceOptions = {},
 ): Promise<SourceChange[]> {
 	const { repoRoot, git, base } = await openComparison(config.root, baseBranch);
 	const docsPath = resolveDocsPath(config, docsDir);
@@ -181,7 +181,7 @@ export async function collectChangedSources(
 					isInside(repoRoot, physicalPath) &&
 					(await stat(physicalPath)).isFile()
 				) {
-					if (!sources.has(repoPath) || (filesOnly && blobId)) return 'skip';
+					if (!sources.has(repoPath)) return 'skip';
 					return readFile(physicalPath);
 				}
 			},
@@ -201,7 +201,7 @@ export async function collectChangedSources(
 		if (!current) {
 			if (baseline)
 				changes.push({ repoPath, sourcePath, before: baseline.toString('utf8'), after: undefined });
-		} else if (baseline ? !current.equals(baseline) : current.length > 0) {
+		} else if (baseline ? !current.equals(baseline) : true) {
 			changes.push({
 				repoPath,
 				sourcePath,

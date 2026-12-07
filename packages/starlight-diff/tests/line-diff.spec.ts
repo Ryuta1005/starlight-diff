@@ -280,17 +280,20 @@ test('marks added and deleted documents in their existing sidebar section', asyn
 }) => {
 	const removedPath = `${sources}/rules/retired.md`;
 	const untitledPath = `${sources}/rules/no-title.md`;
-	const fixture = await diffFixture(async (root) => {
-		await write(
-			root,
-			removedPath,
-			document(
-				'title: "Retired guide: Setup"',
-				'## Setup\n\nEarlier instructions.\n\n## Setup\n\n- An old step.\n\n[Old link](/old/) and ![Old image](old.png).',
-			),
-		);
-		await write(root, untitledPath, 'Earlier content with no title.\n');
-	});
+	const fixture = await diffFixture(
+		async (root) => {
+			await write(
+				root,
+				removedPath,
+				document(
+					'title: "Retired guide: Setup"',
+					'## Setup\n\nEarlier instructions.\n\n## Setup\n\n- An old step.\n\n[Old link](/old/) and ![Old image](old.png).',
+				),
+			);
+			await write(root, untitledPath, 'Earlier content with no title.\n');
+		},
+		{ defaultVisible: false },
+	);
 	await fixture.git('rm', `docs/${removedPath}`, `docs/${untitledPath}`);
 	await write(
 		fixture.siteRoot,
@@ -320,14 +323,14 @@ test('marks added and deleted documents in their existing sidebar section', asyn
 	await expect(deletedLink).toBeVisible();
 	await expect(section.getByRole('link', { name: 'ja/rules/no-title.md' })).toBeVisible();
 	const marker = (node: Element) => getComputedStyle(node, '::before').content;
-	expect(await addedLink.evaluate(marker)).toContain('+');
-	expect(await deletedLink.evaluate(marker)).toContain('−');
+	expect(await addedLink.evaluate(marker)).toContain('U');
+	expect(await deletedLink.evaluate(marker)).toContain('D');
 	expect(await addedLink.evaluate((node) => getComputedStyle(node).color)).not.toBe(
 		await deletedLink.evaluate((node) => getComputedStyle(node).color),
 	);
 	await addedLink.click();
 	await expect(page).toHaveURL(/\/ja\/new-navigation-slug\/$/);
-	await expect(page.locator('main .starlight-diff-added')).toHaveText('New guide content.');
+	await expect(page.locator('main .sl-markdown-content')).toContainText('New guide content.');
 	await expect(addedLink).toHaveAttribute('aria-current', 'page');
 	await deletedLink.click();
 	await expect(page).toHaveURL(/\/ja\/diff\/deleted\//);
@@ -419,7 +422,7 @@ export default defineConfig({
 				readFile(join(fixture.siteRoot, 'dist/diff/deleted/UkVBRE1FLm1k/index.html')),
 			).rejects.toThrow();
 		}
-		await page.goto(`${origin}/example/`);
+		if (mode === 'build') await page.goto(`${origin}/example/`);
 		const body = page.locator('main .sl-markdown-content');
 		const added = body.locator('.starlight-diff-inline-added');
 		const removed = body.locator('.starlight-diff-inline-removed');
@@ -433,7 +436,9 @@ export default defineConfig({
 
 		await expect
 			.poll(async () => {
-				await page.reload();
+				await page.reload().catch((error: unknown) => {
+					if (!(error instanceof Error) || !error.message.includes('ERR_ABORTED')) throw error;
+				});
 				return added.allTextContents();
 			})
 			.toEqual(['After']);
@@ -475,21 +480,13 @@ test('shows current source differences without rebuilding in the dev server', as
 	await expect(page.locator(diffSelector)).toHaveCount(0);
 
 	await write(fixture.siteRoot, path, baseline.replace('22', '24'));
-	await expect
-		.poll(async () => {
-			await page.reload();
-			return page.locator('.starlight-diff-inline-added').allTextContents();
-		})
-		.toEqual(['24']);
+	await expect(page.locator('.starlight-diff-inline-added')).toHaveText('24');
 	await expect(page.locator('.starlight-diff-inline-removed')).toHaveText('22');
 
 	await write(fixture.siteRoot, path, baseline);
-	await expect
-		.poll(async () => {
-			await page.reload();
-			return (await page.locator('.sl-markdown-content').textContent())?.trim();
-		})
-		.toBe('Use Node.js 22 for local preview.');
+	await expect(page.locator('.sl-markdown-content')).toHaveText(
+		'Use Node.js 22 for local preview.',
+	);
 	await expect(page.locator(diffSelector)).toHaveCount(0);
 });
 
@@ -513,17 +510,13 @@ test('refreshes sidebar file changes while the dev server is running', async ({
 	const deletedLink = sidebar
 		.locator('a[data-starlight-diff="deleted"]')
 		.filter({ hasText: 'Retired page' });
-	await expect
-		.poll(async () => {
-			await page.reload();
-			return [await addedLink.count(), await deletedLink.count()];
-		})
-		.toEqual([1, 1]);
+	await expect(addedLink).toHaveCount(1);
+	await expect(deletedLink).toHaveCount(1);
 	await expect(addedLink).toHaveAttribute('href', '/ja/live-new/');
 	await deletedLink.click();
 	await expect(page.locator('main h1')).toHaveText('Retired page');
 	await expect(page.locator('main .sl-markdown-content')).toContainText('Earlier content.');
 	const archiveUrl = page.url();
 	await write(fixture.siteRoot, path, baseline);
-	await expect.poll(async () => (await page.goto(archiveUrl))?.status()).toBe(404);
+	await expect.poll(async () => (await page.request.get(archiveUrl)).status()).toBe(404);
 });

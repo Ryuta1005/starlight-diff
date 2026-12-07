@@ -1,13 +1,24 @@
 a[data-starlight-diff="added"] {
 	--diff-color: var(--sl-color-green-high);
 	--diff-background: var(--sl-color-green-low);
-	--diff-marker: "+";
+	--diff-marker: "U";
+}
+
+a[data-starlight-diff="modified"] {
+	--diff-color: var(--sl-color-orange-high, var(--sl-color-yellow-high));
+	--diff-background: var(--sl-color-orange-low, var(--sl-color-yellow-low));
+	--diff-marker: "M";
 }
 
 a[data-starlight-diff="deleted"] {
 	--diff-color: var(--sl-color-red-high);
 	--diff-background: var(--sl-color-red-low);
-	--diff-marker: "−";
+	--diff-marker: "D";
+}
+
+html[data-starlight-diff="on"] #starlight__sidebar a:not([data-starlight-diff]),
+html[data-starlight-diff="on"] #starlight__sidebar details:not(:has(a[data-starlight-diff])) {
+	display: none;
 }
 
 a[data-starlight-diff] {

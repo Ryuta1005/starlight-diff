@@ -38,13 +38,15 @@ Starlight に差分プラグインを設定した場合、比較の有無にか�
 
 ## ページ変更種別とサイドメニューの表示
 
-比較処理が各原本を追加・修正・削除・変更なしに分類し、その結果をサイドメニュー middleware に渡す。middleware は追加を緑文字と `U`、修正を黄色文字と `M`、削除を赤文字と `D` で示す。状態は差分表示のON／OFFにかかわらず表示し、表示モードに応じた項目の絞り込みは[表示モードの切り替え設計](display-mode-switch.md#サイドメニューの絞り込み)が担う。
+比較処理が各原本を追加・修正・削除・変更なしに分類し、その結果をサイドメニュー middleware に渡す。middleware は追加を緑文字と `U`、修正を黄色文字と `M`、削除を赤文字と `D` で示す。状態は差分表示のON／OFFにかかわらず表示し、表示モードに応じた項目の絞り込みは[表示モードの切り替え設計](display-mode-switch.md#責務境界とサイドメニューの絞り込み)が担う。
 
 変更一覧は `files.added`、`files.modified`、`files.deleted` に分ける。変更前がなく変更後がある原本を追加、両方があり内容が異なる原本を修正、変更後がない原本を削除とする。同一内容の原本は変更一覧に含めない。サイドメニュー middleware は原本パスに対応するリンクへ `data-starlight-diff="added|modified|deleted"` を付け、変更のないリンクには属性を付けない。
 
-追加・修正ページは現行の `docs` コレクションと原本パスを照合し、既存のサイドメニュー項目へ状態を付ける。削除ページは元のリンクがあればその位置を使い、リンクが消えている場合は原本のフォルダーに最も近い既存階層へリンクを補う。削除ページの見出しとリンクのラベルには基準ブランチの frontmatter にある `title` を使う。取得できない場合は、既存リンクのラベルまたは原本パスを使う。
+追加・修正ページは現行の `docs` コレクションと原本パスを照合し、既存のサイドメニュー項目へ状態を付ける。削除ページは[FR-008の配置・表示規則](../specs/line-diff-display.md#サイドメニューの追加修正削除表示)に従い、サイドメニュー middleware が項目の配置とラベルを決め、削除ページのコンポーネントがページ見出しを決める。
 
 削除ページは `/diff/deleted/` 配下（言語ディレクトリがある場合はその配下）に生成する。基準コミットの Markdown を既存のパーサーで静的に描画し、本文の見出しに目次から参照する ID を割り当てる。過去のリンクと画像は本文中のテキストとして表示する。ビルド時は本文差分と同じ比較結果を使う。開発時はメニューを描画する際に追加・修正・削除の状態を調べる。
+
+削除ページへの既存の遷移・配置を維持する。絞り込みは他の変更項目と同じ状態属性を使い、削除ページのルート解決に新たな保証を設けない。
 
 ## 現行実装の処理フロー
 
@@ -72,7 +74,7 @@ classify: "ファイルの状態を分類"
 ignored: "同一内容・バイナリ等\n差分対象外"
 added: "追加ページ\nfiles.added に記録"
 modified: "修正ページ\nfiles.modified に記録"
-deleted: "削除ページ\n旧 Markdown を files.deleted に保存"
+deleted: "削除ページ\n旧 Markdown を files.deleted に記録"
 bodyPlan: "planBodyDiff()\n行差分と Markdown ブロックを照合"
 newBody: "新規ページ: 全本文を追加扱い\n既存ページ: 追加・削除・段落／リスト編集"
 result: "prepareDiffs() の結果\ndiffs map + files.added / files.modified / files.deleted"
@@ -99,7 +101,7 @@ added -> bodyPlan: "filesOnly でない場合"
 bodyPlan -> newBody -> result
 added -> result: "files.added"
 modified -> result: "files.modified"
-deleted -> result
+deleted -> result: "files.deleted"
 ```
 
 ```d2
@@ -114,7 +116,7 @@ normal: "差分なし・対象外\n通常の Starlight 本文を表示"
 filesSource: "virtual:starlight-diff/file-changes\nbuild: 事前計算値 / dev: filesOnly getter"
 middleware: "sidebar route middleware\nhasSidebar のページで変更一覧を取得"
 changedLinks: "追加 U / 修正 M の項目に状態を付与\n緑 / 黄"
-deletedLinks: "元の階層に削除ページへのリンク\n赤文字と D"
+deletedLinks: "既存の配置と削除ページへの遷移を維持\n赤文字と D"
 deletedRoute: "注入された diff/deleted/[id] route\n旧 Markdown を取得"
 deletedRender: "renderDeletedMarkdown()\nリンク・画像などを安全な静的内容に変換"
 deletedPage: "削除ページとして表示"
@@ -139,7 +141,7 @@ jsdiff の行比較から連続した変更行の範囲を得る。差分取得�
 ## 検証設計
 
 - Vitest で Git の比較基準、作業ツリー、変更行の範囲、失敗時の診断と、本文内の変更の対応づけを確認する。
-- Playwright で開発ルール相当のサイトを基準ブランチと作業ブランチからビルドし、追加節の連続線と標準レンダリング、削除節の位置と取り消し線、段落内の置き換え、重複の有無、変更なしの表示を確認する。カスタムスラッグ、翻訳フォールバック、通常ページとヒーロー付きページ、Git 除外設定も確認する。開発サーバーを起動したまま原本を編集・復元し、再読み込みで差分が反映・解消されることも確認する。
+- Playwright で開発ルール相当のサイトを基準ブランチと作業ブランチからビルドし、追加節の連続線と標準レンダリング、削除節の位置と取り消し線、段落内の置き換え、重複の有無、変更なしの表示を確認する。カスタムスラッグ、翻訳フォールバック、通常ページとヒーロー付きページ、Git 除外設定も確認する。既存の削除ディレクトリ E2E で削除項目の階層、遷移、削除本文の表示を確認する。開発サーバーを起動したまま原本を編集・復元し、再読み込みで差分が反映・解消されることも確認する。
 
 ## 表示モード設計への移転案内
 

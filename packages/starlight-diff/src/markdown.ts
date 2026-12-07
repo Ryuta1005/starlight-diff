@@ -20,6 +20,16 @@ export function markdownTitle(source: string): string | undefined {
 	}
 }
 
+export function markdownSlug(source: string): string | undefined {
+	try {
+		const { parseFrontmatter }: typeof import('astro/markdown') = require('astro/markdown');
+		const { slug } = parseFrontmatter(source).frontmatter;
+		return typeof slug === 'string' ? slug.trim() || undefined : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 export function markdownBody(source: string) {
 	const frontmatter = /^\uFEFF?---[\t ]*\r?\n[\s\S]*?^---[\t ]*(?=\r?$)/m.exec(source);
 	// Blank the frontmatter while preserving the line numbers used by the diff.

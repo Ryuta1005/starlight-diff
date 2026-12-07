@@ -10,11 +10,29 @@ async function write(root: string, path: string, content: string) {
 	await writeFile(file, content);
 }
 
+type Fixture = {
+	build: () => Promise<{ code: number; stdout: string; stderr: string }>;
+	preview: () => Promise<string>;
+	dev: () => Promise<string>;
+};
+
+const fixtureModes = [
+	{
+		mode: 'build',
+		start: async (fixture: Fixture) => {
+			const result = await fixture.build();
+			expect(result.code, result.stdout + result.stderr).toBe(0);
+			return fixture.preview();
+		},
+	},
+	{ mode: 'dev', start: (fixture: Fixture) => fixture.dev() },
+] as const;
+
 function document(title: string, body: string) {
 	return `---\ntitle: ${title}\n---\n${body}\n`;
 }
 
-for (const mode of ['build', 'dev'] as const) {
+for (const { mode, start } of fixtureModes) {
 	test(`shows U/M/D links and filters unchanged pages with the diff toggle (${mode})`, async ({
 		diffFixture,
 		page,
@@ -35,19 +53,27 @@ for (const mode of ['build', 'dev'] as const) {
 		await rm(join(fixture.siteRoot, deletedPath));
 		await write(fixture.siteRoot, nestedAddedPath, document('Added page', 'New content.'));
 
-		let origin: string;
-		if (mode === 'build') {
-			const result = await fixture.build();
-			expect(result.code, result.stdout + result.stderr).toBe(0);
-			origin = await fixture.preview();
-		} else {
-			origin = await fixture.dev();
-		}
+		const origin = await start(fixture);
 
 		await page.goto(`${origin}/ja/guides/modified/`);
+		const mainFrameNavigations: string[] = [];
+		page.on('framenavigated', (frame) => {
+			if (frame === page.mainFrame()) mainFrameNavigations.push(frame.url());
+		});
 		const sidebar = page.locator('#starlight__sidebar');
 		const toggle = page.getByRole('button', { name: '本文の差分表示' });
 		const changedLinks = sidebar.locator('a[data-starlight-diff]');
+		const sidebarLinks = sidebar.locator('a');
+		const sidebarGroups = sidebar.locator('details');
+		const initialLinkItems = await sidebarLinks.evaluateAll((links) =>
+			links.map((link) => ({
+				href: link.getAttribute('href'),
+				label: link.textContent?.trim() ?? '',
+			})),
+		);
+		const initialGroupLabels = await sidebar
+			.locator('summary')
+			.evaluateAll((summaries) => summaries.map((summary) => summary.textContent?.trim() ?? ''));
 		const unchangedGroup = sidebar
 			.locator('summary')
 			.filter({ hasText: /^unchanged-only$/ })
@@ -84,6 +110,29 @@ for (const mode of ['build', 'dev'] as const) {
 
 		await toggle.click();
 		await expect(page.locator('html')).toHaveAttribute('data-starlight-diff', 'off');
+		expect(
+			await sidebarLinks.evaluateAll((links) =>
+				links.map((link) => ({
+					href: link.getAttribute('href'),
+					label: link.textContent?.trim() ?? '',
+				})),
+			),
+		).toEqual(initialLinkItems);
+		expect(
+			await sidebar
+				.locator('summary')
+				.evaluateAll((summaries) => summaries.map((summary) => summary.textContent?.trim() ?? '')),
+		).toEqual(initialGroupLabels);
+		expect(
+			await sidebarLinks.evaluateAll((links) =>
+				links.map((link) => getComputedStyle(link).display !== 'none'),
+			),
+		).toEqual(initialLinkItems.map(() => true));
+		expect(
+			await sidebarGroups.evaluateAll((groups) =>
+				groups.map((group) => getComputedStyle(group).display !== 'none'),
+			),
+		).toEqual(initialGroupLabels.map(() => true));
 		await expect(sidebar.getByRole('link', { name: 'Unchanged page', exact: true })).toBeVisible();
 		await expect(unchangedGroup).toBeVisible();
 		await expect(
@@ -92,6 +141,9 @@ for (const mode of ['build', 'dev'] as const) {
 		await expect(changedParentGroup).toBeVisible();
 		await expect(changedNestedGroup).toBeVisible();
 		await expect(sidebar.locator('a[data-starlight-diff]')).toHaveCount(3);
+		expect(await markerContent('added')).toContain('U');
+		expect(await markerContent('modified')).toContain('M');
+		expect(await markerContent('deleted')).toContain('D');
 
 		await toggle.click();
 		await expect(page.locator('html')).toHaveAttribute('data-starlight-diff', 'on');
@@ -102,9 +154,84 @@ for (const mode of ['build', 'dev'] as const) {
 		await expect(unchangedGroup).toBeHidden();
 		await expect(changedParentGroup).toBeVisible();
 		await expect(changedNestedGroup).toBeVisible();
+		await expect(sidebar.locator('a[data-starlight-diff="added"]')).toBeVisible();
+		await expect(sidebar.locator('a[data-starlight-diff="modified"]')).toBeVisible();
+		await expect(sidebar.locator('a[data-starlight-diff="deleted"]')).toBeVisible();
+		expect(mainFrameNavigations).toEqual([]);
 		const modifiedLink = sidebar.locator('a[data-starlight-diff="modified"]');
 		await modifiedLink.click();
 		await expect(page).toHaveURL(/\/ja\/guides\/modified\/$/);
 		await expect(page.locator('main .sl-markdown-content')).toContainText('After content.');
+	});
+}
+
+for (const { mode, start } of fixtureModes) {
+	test(`hides all sidebar links and groups when there are no changed pages (${mode})`, async ({
+		diffFixture,
+		page,
+	}) => {
+		const fixture = await diffFixture();
+		const origin = await start(fixture);
+
+		await page.goto(`${origin}/ja/`);
+		const mainFrameNavigations: string[] = [];
+		page.on('framenavigated', (frame) => {
+			if (frame === page.mainFrame()) mainFrameNavigations.push(frame.url());
+		});
+		const sidebar = page.locator('#starlight__sidebar');
+		const links = sidebar.locator('a');
+		const groups = sidebar.locator('details');
+		const summaries = sidebar.locator('summary');
+		const toggle = page.getByRole('button', { name: '本文の差分表示' });
+		await expect(page.locator('html')).toHaveAttribute('data-starlight-diff', 'on');
+		const initialLinkItems = await links.evaluateAll((items) =>
+			items.map((link) => ({
+				href: link.getAttribute('href'),
+				label: link.textContent?.trim() ?? '',
+			})),
+		);
+		const initialGroupLabels = await summaries.evaluateAll((items) =>
+			items.map((summary) => summary.textContent?.trim() ?? ''),
+		);
+		expect(initialLinkItems.length).toBeGreaterThan(0);
+		expect(initialGroupLabels.length).toBeGreaterThan(0);
+		await expect(sidebar.locator('a[data-starlight-diff]')).toHaveCount(0);
+		expect(
+			await links.evaluateAll((items) =>
+				items.map((link) => getComputedStyle(link).display === 'none'),
+			),
+		).toEqual(initialLinkItems.map(() => true));
+		expect(
+			await groups.evaluateAll((items) =>
+				items.map((group) => getComputedStyle(group).display === 'none'),
+			),
+		).toEqual(initialGroupLabels.map(() => true));
+
+		await toggle.click();
+		await expect(page.locator('html')).toHaveAttribute('data-starlight-diff', 'off');
+		expect(
+			await links.evaluateAll((items) =>
+				items.map((link) => ({
+					href: link.getAttribute('href'),
+					label: link.textContent?.trim() ?? '',
+				})),
+			),
+		).toEqual(initialLinkItems);
+		expect(
+			await summaries.evaluateAll((items) =>
+				items.map((summary) => summary.textContent?.trim() ?? ''),
+			),
+		).toEqual(initialGroupLabels);
+		expect(
+			await links.evaluateAll((items) =>
+				items.map((link) => getComputedStyle(link).display !== 'none'),
+			),
+		).toEqual(initialLinkItems.map(() => true));
+		expect(
+			await groups.evaluateAll((items) =>
+				items.map((group) => getComputedStyle(group).display !== 'none'),
+			),
+		).toEqual(initialGroupLabels.map(() => true));
+		expect(mainFrameNavigations).toEqual([]);
 	});
 }

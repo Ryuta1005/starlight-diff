@@ -278,8 +278,8 @@ test('marks added and deleted documents in their existing sidebar section', asyn
 	diffFixture,
 	page,
 }) => {
-	const removedPath = `${sources}/rules/retired.md`;
-	const untitledPath = `${sources}/rules/no-title.md`;
+	const removedPath = `${sources}/developer/rules/retired.md`;
+	const untitledPath = `${sources}/developer/rules/no-title.md`;
 	const fixture = await diffFixture(
 		async (root) => {
 			await write(
@@ -297,16 +297,16 @@ test('marks added and deleted documents in their existing sidebar section', asyn
 	await fixture.git('rm', `docs/${removedPath}`, `docs/${untitledPath}`);
 	await write(
 		fixture.siteRoot,
-		`${sources}/rules/new-navigation.md`,
+		`${sources}/developer/rules/new-navigation.md`,
 		document('title: New guide\nslug: ja/new-navigation-slug', 'New guide content.'),
 	);
 	const built = await fixture.build();
 	expect(built.code, built.stdout + built.stderr).toBe(0);
 	const origin = await fixture.preview();
-	await page.goto(`${origin}/ja/rules/`);
+	await page.goto(`${origin}/ja/developer/rules/`);
 	const sidebar = page.locator('#starlight__sidebar');
 	const section = sidebar.locator('details').filter({
-		has: page.locator('summary').getByText('rules', { exact: true }),
+		has: page.locator(':scope > summary').getByText('rules', { exact: true }),
 	});
 	const unchanged = section.getByRole('link', { name: '開発ルール' });
 	await expect(unchanged).toBeVisible();
@@ -321,7 +321,7 @@ test('marks added and deleted documents in their existing sidebar section', asyn
 		.filter({ hasText: 'Retired guide: Setup' });
 	await expect(addedLink).toBeVisible();
 	await expect(deletedLink).toBeVisible();
-	await expect(section.getByRole('link', { name: 'ja/rules/no-title.md' })).toBeVisible();
+	await expect(section.getByRole('link', { name: 'ja/developer/rules/no-title.md' })).toBeVisible();
 	const marker = (node: Element) => getComputedStyle(node, '::before').content;
 	expect(await addedLink.evaluate(marker)).toContain('U');
 	expect(await deletedLink.evaluate(marker)).toContain('D');
@@ -498,7 +498,7 @@ test('refreshes sidebar file changes while the dev server is running', async ({
 	const baseline = document('title: Retired page', '## Details\n\nEarlier content.');
 	const fixture = await diffFixture((root) => write(root, path, baseline));
 	const origin = await fixture.dev();
-	await page.goto(`${origin}/ja/rules/`);
+	await page.goto(`${origin}/ja/developer/rules/`);
 	const sidebar = page.locator('#starlight__sidebar');
 	await expect(sidebar.locator('a[data-starlight-diff]')).toHaveCount(0);
 

@@ -9,7 +9,7 @@ for (const layout of ['default', 'configured'] as const) {
 			page,
 		}) => {
 			const fixture = await diffFixture(async (root) => {
-				const path = join(root, 'src/content/docs/ja/rules/nested/retired.mdx');
+				const path = join(root, 'src/content/docs/ja/developer/rules/nested/retired.mdx');
 				await mkdir(dirname(path), { recursive: true });
 				await writeFile(path, '---\ntitle: Nested retired\n---\nArchived nested body.\n');
 				await mkdir(join(root, 'src/pages'), { recursive: true });
@@ -17,7 +17,7 @@ for (const layout of ['default', 'configured'] as const) {
 					join(root, 'src/pages/folder-state.json.ts'),
 					`import { getCollection } from 'astro:content';
 export async function GET() {
-	return new Response(JSON.stringify((await getCollection('docs')).filter(({ id }) => id === 'ja/rules' || id.startsWith('ja/rules/')).map(({ id }) => id)));
+	return new Response(JSON.stringify((await getCollection('docs')).filter(({ id }) => id === 'ja/developer/rules' || id.startsWith('ja/developer/rules/')).map(({ id }) => id)));
 }
 `,
 				);
@@ -30,7 +30,7 @@ export async function GET() {
 							`title: 'Starlight Diff',
 						sidebar: [
 							{ label: 'Home', link: '/' },
-							{ label: 'Custom rules', items: [{ autogenerate: { directory: 'rules' } }] },
+							{ label: 'Custom rules', items: [{ autogenerate: { directory: 'developer/rules' } }] },
 						],`,
 						),
 					);
@@ -44,7 +44,7 @@ export async function GET() {
 					page.locator('#starlight__sidebar').getByRole('link', { name: 'Nested retired' }),
 				).toHaveCount(0);
 			}
-			await rm(join(fixture.siteRoot, 'src/content/docs/ja/rules'), { recursive: true });
+			await rm(join(fixture.siteRoot, 'src/content/docs/ja/developer/rules'), { recursive: true });
 			if (mode === 'dev') {
 				await expect
 					.poll(async () => (await page.request.get(`${origin}/folder-state.json`)).json())
@@ -59,7 +59,7 @@ export async function GET() {
 			const sidebar = page.locator('#starlight__sidebar');
 			const section = sidebar.locator('details').filter({
 				has: page
-					.locator('summary')
+					.locator(':scope > summary')
 					.getByText(layout === 'default' ? 'rules' : 'Custom rules', { exact: true }),
 			});
 			await expect(section).toHaveCount(1);
@@ -79,8 +79,11 @@ export async function GET() {
 			).toHaveCount(0);
 			await expect(sidebar.locator('summary').getByText(/^(ja|src|content|docs)$/)).toHaveCount(0);
 			if (layout === 'default') {
-				const groups = await sidebar
-					.locator('ul.top-level > li > details > summary')
+				const developer = sidebar.locator('ul.top-level > li > details').filter({
+					has: page.locator(':scope > summary').getByText('developer', { exact: true }),
+				});
+				const groups = await developer
+					.locator(':scope > ul > li > details > summary')
 					.allTextContents();
 				expect(groups.map((label) => label.trim())).toEqual(['design', 'rules', 'specs']);
 			}
@@ -103,7 +106,7 @@ for (const mode of ['build', 'dev'] as const) {
 		diffFixture,
 		page,
 	}) => {
-		const source = 'src/content/docs/ja/rules/retired-custom.mdx';
+		const source = 'src/content/docs/ja/developer/rules/retired-custom.mdx';
 		const fixture = await diffFixture(async (root) => {
 			const path = join(root, source);
 			await mkdir(dirname(path), { recursive: true });
@@ -132,7 +135,7 @@ for (const mode of ['build', 'dev'] as const) {
 			origin = await fixture.dev();
 		}
 
-		await page.goto(`${origin}/ja/rules/`);
+		await page.goto(`${origin}/ja/developer/rules/`);
 		const sidebar = page.locator('#starlight__sidebar');
 		const archivedGroup = sidebar.locator('details').filter({
 			has: page.locator('summary').getByText('Archived pages', { exact: true }),

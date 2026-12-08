@@ -6,7 +6,7 @@
 - 固定実装：`packages/starlight-diff/src/components/DiffToggle.astro` SHA-256 `1dace2710f9bf8223e3b560dfa7c2e7b62917eefe1f9ab471eb6d899210cb874`。
 - テスト：`packages/starlight-diff/tests/toggle-config.spec.ts`。修正前SHA-256 `f39ed772ee5d7a04b62adbb00d539094ec5a56428467d9e4e8912d568a5e0d60`、修正後 `d36254dd031f480f78cae5199f222f58a4595a8eeeaad6391e830702b2810ca0`。
 - 修正理由：保存ON／OFFそれぞれでスイッチの可視性、スタイル、位置、初期アニメーションを観測し、CSSがない場合に誤って成功する不足を解消する。
-- 仕様：[FR-013](../../../../docs/src/content/docs/ja/specs/display-mode-switch.md#初期状態と読者の選択)。
+- 仕様：[FR-013](../../../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#初期状態と読者の選択)。
 
 ## 実行と観測結果
 

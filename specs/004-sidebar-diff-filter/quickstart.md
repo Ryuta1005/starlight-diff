@@ -1,6 +1,6 @@
 # サイドメニューの差分表示と絞り込みの検証ガイド
 
-この文書は実装後の検証手順であり、実施結果の記録ではない。期待結果は[表示モードの受け入れ条件](../../docs/src/content/docs/ja/specs/display-mode-switch.md#差分表示状態による絞り込み)と[行単位の差分表示の受け入れ条件](../../docs/src/content/docs/ja/specs/line-diff-display.md#サイドメニューの追加修正削除表示-1)を正本とする。
+この文書は実装後の検証手順であり、実施結果の記録ではない。期待結果は[表示モードの受け入れ条件](../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#差分表示状態による絞り込み)と[行単位の差分表示の受け入れ条件](../../docs/src/content/docs/ja/developer/specs/line-diff-display.md#サイドメニューの追加修正削除表示-1)を正本とする。
 
 ## 前提
 

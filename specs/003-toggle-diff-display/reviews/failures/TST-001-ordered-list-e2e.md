@@ -8,7 +8,7 @@
 - 変更後テスト・設定：`packages/starlight-diff/tests/toggle-diff.spec.ts` `423dc1e25b9ff05feee96b1ba3a368e53f3b0d428e1ea2514f53c9cb775276f9`、`packages/starlight-diff/playwright.config.ts` `33f4c837cf51426549525ecbd25987488598c9116b94ab75f129ddc51eb82415`。
 - 凍結したその他7テストは修正前ハッシュのまま：`src/body-diff.test.ts` `d1f8794dcd46b1232ce01aa9ced13f88cc8ece2535c2a6a48dbe400a4ce9df45`、`src/index.test.ts` `48db3f9f57ee1c443c97c6fd4fca883ac14148fc54cba4595f7da2598c057b7e`、`src/toggle-state.test.ts` `f06b1e9c0ce31f9d276e187f7ad632c90cfcc05278db4fbc9f38ef34a52b445f`、`tests/diff-fixture.ts` `2844906a299fb064e6bc5d4250c525897ab2ed1652c778056b40b4ffb6c320c3`、`tests/toggle-config.spec.ts` `f41051032980eeba9ad2f48526e0e9b6629459dd82e22b5791e7af6361c0e32e`、`tests/toggle-header.spec.ts` `540dbb7c79a1173f4db6e0ebd5a1e657e2378116613ecf22379b0aa158f0cb04`、`tests/toggle-storage.spec.ts` `8f61669ad6881da3ea8be8c4f529d319661a24ec8b65dd3cdd8e83324cfededa`。
 - 修正差分：`toggle-diff.spec.ts` に、追加項目の明示 `value` をON/OFF往復で観測するケースを追加。fixture configへ `markdown.remarkPlugins` を挿入して明示番号を作る構成。Playwright configでは独自 `STARLIGHT_DIFF_TEST_NO_WEB_SERVER` 分岐を削除し、`reuseExistingServer: !process.env.CI` に変更。
-- 仕様参照：[差分表示仕様](../../../docs/src/content/docs/ja/specs/line-diff-display.md)、[本文切替設計](../../../docs/src/content/docs/ja/design/display-mode-switch.md#一つの本文を可逆に切り替える)。
+- 仕様参照：[差分表示仕様](../../../../docs/src/content/docs/ja/developer/specs/line-diff-display.md)、[本文切替設計](../../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#一つの本文を可逆に切り替える)。
 
 ## 実行と観測結果
 

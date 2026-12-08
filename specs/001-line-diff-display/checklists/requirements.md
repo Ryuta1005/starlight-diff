@@ -3,7 +3,7 @@
 - 目的は、計画に進む前に仕様の完全性と検証可能性を確認すること。
 - 作成日 2026-11-28
 - [変更履歴](../spec.md)
-- [マスタ仕様書](../../../docs/src/content/docs/ja/specs/line-diff-display.md)
+- [マスタ仕様書](../../../docs/src/content/docs/ja/developer/specs/line-diff-display.md)
 
 ## 内容の品質
 

@@ -61,10 +61,10 @@ You **MUST** consider the user input before proceeding (if not empty).
 ## Task generation
 
 1. Run `.specify/scripts/bash/setup-tasks.sh --json` from the repository root. Use `FEATURE_DIR` and `TASKS_TEMPLATE_CONTENT` (or `TASKS_TEMPLATE` with an older setup script). Read the [constitution](../../../.specify/memory/constitution.md), `spec.md` and `plan.md`, then follow the links to the master specification and design sections in scope. Read supplemental material when linked and relevant to the work.
-2. For each changed behavior, link the relevant acceptance condition and name the observable result. Specify the test file and case that will check it. Reuse an existing case when its assertions cover the result, and plan any missing case under the [test rules](../../../docs/src/content/docs/ja/rules/test-coding.md#テストと変更範囲). For bug fixes include the regression case.
+2. For each changed behavior, link the relevant acceptance condition and name the observable result. Specify the test file and case that will check it. Reuse an existing case when its assertions cover the result, and plan any missing case under the [test rules](../../../docs/src/content/docs/ja/developer/rules/test-coding.md#テストと変更範囲). For bug fixes include the regression case.
 3. Use the resolved task row format. Give each task an action, target path and explicit dependencies. A story may share references and verification across its tasks. Preserve existing IDs, applicable evidence, story labels and approvals. Use `[P]` only for ready tasks with disjoint file scopes.
-4. Include applicable design review before implementation and post-change review and verification in the related work's completion criteria under the [review policy](../../../docs/src/content/docs/ja/rules/review.md). Plan document validation for ordinary documentation edits.
-5. Check the plan against the in-scope acceptance conditions, then validate task IDs, references and dependencies with `node .specify/scripts/validate-task-plan.mjs <tasks.md>` under the [development rules](../../../docs/src/content/docs/ja/rules/development.md#タスクの実行委譲進捗管理).
+4. Include applicable design review before implementation and post-change review and verification in the related work's completion criteria under the [review policy](../../../docs/src/content/docs/ja/developer/rules/review.md). Plan document validation for ordinary documentation edits.
+5. Check the plan against the in-scope acceptance conditions, then validate task IDs, references and dependencies with `node .specify/scripts/validate-task-plan.mjs <tasks.md>` under the [development rules](../../../docs/src/content/docs/ja/developer/rules/development.md#タスクの実行委譲進捗管理).
 
 ## Mandatory Post-Execution Hooks
 

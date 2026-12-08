@@ -107,11 +107,11 @@ By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run
    - If you cannot run a check at all (missing tooling, no test framework configured), record it as `not-run` with a reason instead of fabricating a result.
 
 3. **Judge the outcome**
-   - Read [common coding rules](../../../docs/src/content/docs/ja/rules/coding.md)
-     and [common review rules](../../../docs/src/content/docs/ja/rules/review.md),
+   - Read [common coding rules](../../../docs/src/content/docs/ja/developer/rules/coding.md)
+     and [common review rules](../../../docs/src/content/docs/ja/developer/rules/review.md),
      plus the applicable implementation-coding/implementation-review or
      test-coding/test-review owner pages in that directory. Pending failure decisions
-     follow [the test-lane contract](../../../docs/src/content/docs/ja/rules/test-review.md#テスト修正後の失敗と人間判断).
+     follow [the test-lane contract](../../../docs/src/content/docs/ja/developer/rules/test-review.md#テスト修正後の失敗と人間判断).
      Quality work returns to [the single parent entry](../speckit-review/SKILL.md)
      with an explicit line; this verification command does not execute remediation.
    - Mark the fix as:
@@ -119,7 +119,7 @@ By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run
      - **partial** — the original symptom is gone but unrelated regressions appeared, or some checks are inconclusive.
      - **failed** — the symptom still reproduces or the regression suite is broken by the fix.
    - Do not over-claim. If reproduction was not actually performed (e.g., the bug required a production environment), say so explicitly.
-   - Confirm applicability under the [review scope](../../../docs/src/content/docs/ja/rules/review.md#目的と適用範囲)
+   - Confirm applicability under the [review scope](../../../docs/src/content/docs/ja/developer/rules/review.md#目的と適用範囲)
      from the actual fix diff. For a documentation-only fix with no applicable design review,
      report the quality gate as not applicable and complete document validation.
    - Link the current quality decision. For a verification-only request, report the observed result. When the parent is handling an authorized fix, return any in-scope failure or outstanding review to the parent for correction and verification in the same request.

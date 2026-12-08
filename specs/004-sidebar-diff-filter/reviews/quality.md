@@ -1,8 +1,8 @@
 # 品質レビュー：サイドメニューの差分表示と絞り込み
 
 **目的**: 今回の変更について規約遵守と設計の妥当性を確認し、根拠と指摘への対応を残す。
-**基準の正本**: [コーディング規約](../../../docs/src/content/docs/ja/rules/coding.md)。本書に規約本文や機能仕様を複製しない。
-**所有ページ**: 共通基準に加え、[実装規約](../../../docs/src/content/docs/ja/rules/implementation-coding.md) または [テスト規約](../../../docs/src/content/docs/ja/rules/test-coding.md) と、[共通運用](../../../docs/src/content/docs/ja/rules/review.md)、[実装手順](../../../docs/src/content/docs/ja/rules/implementation-review.md) または [テスト手順](../../../docs/src/content/docs/ja/rules/test-review.md) を必ず読む。生成時は共通規約の基準ディレクトリから所有ページへの相対リンクを正規化する。
+**基準の正本**: [コーディング規約](../../../docs/src/content/docs/ja/developer/rules/coding.md)。本書に規約本文や機能仕様を複製しない。
+**所有ページ**: 共通基準に加え、[実装規約](../../../docs/src/content/docs/ja/developer/rules/implementation-coding.md) または [テスト規約](../../../docs/src/content/docs/ja/developer/rules/test-coding.md) と、[共通運用](../../../docs/src/content/docs/ja/developer/rules/review.md)、[実装手順](../../../docs/src/content/docs/ja/developer/rules/implementation-review.md) または [テスト手順](../../../docs/src/content/docs/ja/developer/rules/test-review.md) を必ず読む。生成時は共通規約の基準ディレクトリから所有ページへの相対リンクを正規化する。
 **適用範囲**: タスクの対象コード・テスト・設計と、変更に関係する既存部分。レビュー時に対象ファイルと差分の基準を記録する。
 
 ## 状態と所有権
@@ -19,34 +19,34 @@
 
 ## 実装前：設計のアーキテクチャレビュー
 
-- [ ] REV001 今回の対象範囲と設計の参照先・版を明確にし、責務と依存方向、入出力と計算、サーバーとブラウザの境界を確認した根拠があるか。[基準](../../../docs/src/content/docs/ja/rules/implementation-coding.md#アーキテクチャレビュー)
-- [ ] REV002 公開 API・設定・データ契約と互換性、責務間のデータの流れ、状態の所有者と更新・破棄のタイミングを確認した根拠があるか。[基準](../../../docs/src/content/docs/ja/rules/implementation-coding.md#アーキテクチャレビュー)
-- [ ] REV003 新しい依存、外部の内部構造への依存、不要な抽象化・重複を確認し、設計の指摘を解消・再確認したか。確定した判断はマスタ設計書に反映されているか。[基準](../../../docs/src/content/docs/ja/rules/implementation-coding.md#レビューの確認基準)
+- [ ] REV001 今回の対象範囲と設計の参照先・版を明確にし、責務と依存方向、入出力と計算、サーバーとブラウザの境界を確認した根拠があるか。[基準](../../../docs/src/content/docs/ja/developer/rules/implementation-coding.md#アーキテクチャレビュー)
+- [ ] REV002 公開 API・設定・データ契約と互換性、責務間のデータの流れ、状態の所有者と更新・破棄のタイミングを確認した根拠があるか。[基準](../../../docs/src/content/docs/ja/developer/rules/implementation-coding.md#アーキテクチャレビュー)
+- [ ] REV003 新しい依存、外部の内部構造への依存、不要な抽象化・重複を確認し、設計の指摘を解消・再確認したか。確定した判断はマスタ設計書に反映されているか。[基準](../../../docs/src/content/docs/ja/developer/rules/implementation-coding.md#レビューの確認基準)
 
 ## 実装後：コーディング規約レビュー
 
-- [ ] REV004 自動検査の結果と対象範囲、検査対象外の確認方法と結果を記録したか。[基準](../../../docs/src/content/docs/ja/rules/coding.md#自動検査)
-- [ ] REV005 変更したファイルの責務と変更理由を確認し、独立した判断の混在や機械的な分割がないと判断できる根拠があるか。[基準](../../../docs/src/content/docs/ja/rules/implementation-coding.md#責務と依存関係)
-- [ ] REV006 命名が値の意味を表しているか。不自然な変数名について、名前だけでなく中間表現・変換・変数の必要性を確認したか。[基準](../../../docs/src/content/docs/ja/rules/coding.md#命名と可読性)
-- [ ] REV007 型がドメインの関心と意味の所有者に沿って分離され、技術固有の型が境界に置かれているか。[基準](../../../docs/src/content/docs/ja/rules/implementation-coding.md#型とモジュール)
-- [ ] REV008 エラーと正常状態の区別、副作用と後始末、不要な抽象化・検査抑制・無関係な変更を確認した根拠があるか。[基準](../../../docs/src/content/docs/ja/rules/implementation-coding.md#レビューの確認基準)
+- [ ] REV004 自動検査の結果と対象範囲、検査対象外の確認方法と結果を記録したか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#自動検査)
+- [ ] REV005 変更したファイルの責務と変更理由を確認し、独立した判断の混在や機械的な分割がないと判断できる根拠があるか。[基準](../../../docs/src/content/docs/ja/developer/rules/implementation-coding.md#責務と依存関係)
+- [ ] REV006 命名が値の意味を表しているか。不自然な変数名について、名前だけでなく中間表現・変換・変数の必要性を確認したか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#命名と可読性)
+- [ ] REV007 型がドメインの関心と意味の所有者に沿って分離され、技術固有の型が境界に置かれているか。[基準](../../../docs/src/content/docs/ja/developer/rules/implementation-coding.md#型とモジュール)
+- [ ] REV008 エラーと正常状態の区別、副作用と後始末、不要な抽象化・検査抑制・無関係な変更を確認した根拠があるか。[基準](../../../docs/src/content/docs/ja/developer/rules/implementation-coding.md#レビューの確認基準)
 
 ## 実装後：テスト品質とカバレッジ
 
-- [ ] REV009 追加・変更したケースの前提、入力・操作、期待する出力・観測結果が明確で、期待値を対象と同じ計算で作っていないか。[基準](../../../docs/src/content/docs/ja/rules/test-coding.md#テストと変更範囲)
-- [ ] REV010 `describe` で対象と振る舞いを構造化し、異なる関心を分離しているか。[基準](../../../docs/src/content/docs/ja/rules/test-coding.md#テストと変更範囲)
-- [ ] REV011 ケース本体に実行経路・検証・期待値を切り替える分岐やフォールバックがなく、ヘルパーも検証を隠したり失敗を正常値へ置き換えたりしていないか。[基準](../../../docs/src/content/docs/ja/rules/test-coding.md#テストと変更範囲)
-- [ ] REV012 追加・変更したテストごとに、名前が約束する結果と、その結果を観測するアサーションの対応を記録・確認したか。[基準](../../../docs/src/content/docs/ja/rules/test-coding.md#テストと変更範囲)
-- [ ] REV013 変更した処理・分岐のカバレッジの対象範囲と結果を確認し、未実行・未計測箇所への対応または対象外の理由と代替検証を記録したか。[基準](../../../docs/src/content/docs/ja/rules/test-coding.md#テストと変更範囲)
+- [ ] REV009 追加・変更したケースの前提、入力・操作、期待する出力・観測結果が明確で、期待値を対象と同じ計算で作っていないか。[基準](../../../docs/src/content/docs/ja/developer/rules/test-coding.md#テストと変更範囲)
+- [ ] REV010 `describe` で対象と振る舞いを構造化し、異なる関心を分離しているか。[基準](../../../docs/src/content/docs/ja/developer/rules/test-coding.md#テストと変更範囲)
+- [ ] REV011 ケース本体に実行経路・検証・期待値を切り替える分岐やフォールバックがなく、ヘルパーも検証を隠したり失敗を正常値へ置き換えたりしていないか。[基準](../../../docs/src/content/docs/ja/developer/rules/test-coding.md#テストと変更範囲)
+- [ ] REV012 追加・変更したテストごとに、名前が約束する結果と、その結果を観測するアサーションの対応を記録・確認したか。[基準](../../../docs/src/content/docs/ja/developer/rules/test-coding.md#テストと変更範囲)
+- [ ] REV013 変更した処理・分岐のカバレッジの対象範囲と結果を確認し、未実行・未計測箇所への対応または対象外の理由と代替検証を記録したか。[基準](../../../docs/src/content/docs/ja/developer/rules/test-coding.md#テストと変更範囲)
 
 ## 実装後：アーキテクチャレビュー
 
-- [ ] REV014 最新の実装をマスタ設計と照合し、責務・依存方向・公開境界・データの流れ・状態管理が設計を守り、不要な抽象化や重複を増やしていないと判断できる根拠があるか。[基準](../../../docs/src/content/docs/ja/rules/implementation-coding.md#アーキテクチャレビュー)
-- [ ] REV015 設計からの変更に根拠と検証手段があり、確定した判断がマスタ設計書と変更履歴へ反映されているか。[基準](../../../docs/src/content/docs/ja/rules/implementation-coding.md#アーキテクチャレビュー)
+- [ ] REV014 最新の実装をマスタ設計と照合し、責務・依存方向・公開境界・データの流れ・状態管理が設計を守り、不要な抽象化や重複を増やしていないと判断できる根拠があるか。[基準](../../../docs/src/content/docs/ja/developer/rules/implementation-coding.md#アーキテクチャレビュー)
+- [ ] REV015 設計からの変更に根拠と検証手段があり、確定した判断がマスタ設計書と変更履歴へ反映されているか。[基準](../../../docs/src/content/docs/ja/developer/rules/implementation-coding.md#アーキテクチャレビュー)
 
 ## 完了ゲート
 
-- [ ] REV016 全項目に現在の対象・差分に対する確認根拠と判断があり、指摘を修正・再確認したか。例外の承認、先送りの追跡先と解消条件を確認し、未処理・未承認が残っていないか。[基準](../../../docs/src/content/docs/ja/rules/review.md#指摘と例外の扱い)
+- [ ] REV016 全項目に現在の対象・差分に対する確認根拠と判断があり、指摘を修正・再確認したか。例外の承認、先送りの追跡先と解消条件を確認し、未処理・未承認が残っていないか。[基準](../../../docs/src/content/docs/ja/developer/rules/review.md#指摘と例外の扱い)
 
 ## 確認記録
 
@@ -94,10 +94,10 @@
 
 - 2026-12-06：独立レビュアー呼び出し前に消費枠 1/3 を記録。比較元は `755558d90728696d22356f9c2faa38890a50a88d`、対象 HEAD は `2eac1d235bd8a2a43acc792a05e11d5d324eac80`。レビューは読み取り専用。設計修正が必要な場合の候補範囲は下記2設計文書、他の対象は凍結。
 - 対象・参照文書の SHA-256（呼び出し時）：
-  - `docs/src/content/docs/ja/design/line-diff-display.md`: `a01555db0a880002cdb83f280dbdb76a08a4c3f75b2eb4af3fca96dd5ce9cf74`
-  - `docs/src/content/docs/ja/design/display-mode-switch.md`: `730d3bcf5f9aec838ee912d0491074ac63f0b8dd0c9b3032c65b2ec48397c134`
-  - `docs/src/content/docs/ja/specs/line-diff-display.md`: `816710f428274f0e373828de99f01e4193282c84671781778ef54177958b0d6c`
-  - `docs/src/content/docs/ja/specs/display-mode-switch.md`: `32728c55399ccee1ab6e91b93695fc45874ac2e8b5513f77756b830db086c448`
+  - `docs/src/content/docs/ja/developer/design/line-diff-display.md`: `a01555db0a880002cdb83f280dbdb76a08a4c3f75b2eb4af3fca96dd5ce9cf74`
+  - `docs/src/content/docs/ja/developer/design/display-mode-switch.md`: `730d3bcf5f9aec838ee912d0491074ac63f0b8dd0c9b3032c65b2ec48397c134`
+  - `docs/src/content/docs/ja/developer/specs/line-diff-display.md`: `816710f428274f0e373828de99f01e4193282c84671781778ef54177958b0d6c`
+  - `docs/src/content/docs/ja/developer/specs/display-mode-switch.md`: `32728c55399ccee1ab6e91b93695fc45874ac2e8b5513f77756b830db086c448`
   - `specs/004-sidebar-diff-filter/spec.md`: `7465313b8829097baeea6ea109c0f2232fecb7b67b2038d404e5e979a9f04912`
   - `specs/004-sidebar-diff-filter/plan.md`: `822108b4f540c59b389c69e0177407e921337825258aabb78cadbf8d067b4fa4`
   - `specs/004-sidebar-diff-filter/tasks.md`: `888886e074410ef4790dfa55625905245a0a86175d08d365510cdf6b51904272`
@@ -119,12 +119,12 @@
 
 - T023の修正担当結果を親が照合：設計に基準側の Starlight URL／route の単一解決・削除情報への保持・middleware での既存 sidebar 項目の先行置換を明記し、原本パスから推測しない責務境界を処理図にも反映。タスク計画には既存削除ディレクトリ E2E の初期ON期待値と階層・遷移・本文の維持、およびカスタム slug の build/dev 回帰を反映した。対象ファイル一覧と T004/T005/T007/T008/T012 の内容を実物と照合し、タスク ID・依存・既存進捗が維持されていることを確認。
 - 検証：`node .specify/scripts/validate-task-plan.mjs specs/004-sidebar-diff-filter/tasks.md` は23タスクで成功、`git diff --check` 成功。専用リンク検証スクリプトは `.specify/scripts/` に存在しないため、今回追加したリンク先・アンカー（設計節、仕様のサイドメニュー受け入れ条件、表示モードの絞り込み条件）を手動照合。ランタイム検証は設計文書のみの修正のため非適用。
-- T023後の設計レビュー対象版：`docs/src/content/docs/ja/design/line-diff-display.md` SHA-256 `c62c67f706c39c5d83060d0ec043aece41a52afc1ff97b6ea8441e3e442e8b24`、`specs/004-sidebar-diff-filter/tasks.md`（T023完了マーカー反映前）SHA-256 `fbe6b862f31b4c2f10daae9a7e05b13e1a070eeb1448b8611fe12e012ba6209b`。変更許可は当該2ファイル、その他の設計・仕様・製品コード・テストは凍結。ステージ済み差分を維持し、T023修正は未ステージ。
+- T023後の設計レビュー対象版：`docs/src/content/docs/ja/developer/design/line-diff-display.md` SHA-256 `c62c67f706c39c5d83060d0ec043aece41a52afc1ff97b6ea8441e3e442e8b24`、`specs/004-sidebar-diff-filter/tasks.md`（T023完了マーカー反映前）SHA-256 `fbe6b862f31b4c2f10daae9a7e05b13e1a070eeb1448b8611fe12e012ba6209b`。変更許可は当該2ファイル、その他の設計・仕様・製品コード・テストは凍結。ステージ済み差分を維持し、T023修正は未ステージ。
 
 #### 004-DES-01 第2回（T003、REV001〜REV003）呼び出し前
 
 - 2026-12-06：第1回のP1を受けてT023を人間承認の範囲内で修正・検証した。独立再レビュー呼び出し前に消費枠 2/3 を記録。比較元は `755558d90728696d22356f9c2faa38890a50a88d`。
-- 許可対象とSHA-256：`docs/src/content/docs/ja/design/line-diff-display.md` `c62c67f706c39c5d83060d0ec043aece41a52afc1ff97b6ea8441e3e442e8b24`、`specs/004-sidebar-diff-filter/tasks.md` `e0d45dfdbf9908ff6e2ee514b59f1c9e10d5593ca9de6847bb953fba192ba35f`。
+- 許可対象とSHA-256：`docs/src/content/docs/ja/developer/design/line-diff-display.md` `c62c67f706c39c5d83060d0ec043aece41a52afc1ff97b6ea8441e3e442e8b24`、`specs/004-sidebar-diff-filter/tasks.md` `e0d45dfdbf9908ff6e2ee514b59f1c9e10d5593ca9de6847bb953fba192ba35f`。
 - 凍結対象：今回の対象以外の設計・仕様・計画文書、`packages/starlight-diff/`、`example/`、共有設定・依存。テスト・fixture・製品コードは変更しない。変更を見つけた場合は対象版承認に使わず停止する。
 - ベースライン：タスク計画23件の厳格依存検証と `git diff --check` は成功。設計文書のみのレビューのためランタイム検証は非適用。独立レビュー担当は第1回とは異なる新規 `quality-reviewer` とする。
 
@@ -142,8 +142,8 @@
 #### 004-DES-01 第3回（T025、REV001〜REV003）呼び出し前
 
 - 2026-12-06：ユーザー判断Aに従い、標準 Starlight `docsLoader` の既定ID生成規則のみを保証対象とする設計・仕様へ変更した。T024の文書検証と依存計画検証は成功。今回を最後の残り枠、3/3として呼び出し前に記録する。比較元は `755558d90728696d22356f9c2faa38890a50a88d`。
-- 許可対象とSHA-256：`docs/src/content/docs/ja/design/line-diff-display.md` `bc958aa97d11d436dfc1fea906f923941e3720da792ebf87e69e320587e47e9a`、`docs/src/content/docs/ja/specs/line-diff-display.md` `d1e91ca72b6e05cdddb813e63a6935ecb0c88e7bbbeb450d2705b163e897f73a`、`specs/004-sidebar-diff-filter/spec.md` `4965fd8d38178a1f354dc16c25216a1e753a8bec42c70a97ee925cab8aac287a`、`specs/004-sidebar-diff-filter/plan.md` `052e4eb00b73df05015e8cae6180a0a0a55a1fc346f2f822aa28350a23c4bb32`、`specs/004-sidebar-diff-filter/tasks.md` `2a0626d02492cb0234ecce55f94ae2e53ade4cdd02245a92f732816d77fdf9ec`。
-- 凍結対象：その他の仕様・設計文書、`packages/starlight-diff/`、`example/`、共有設定・依存。参照設計 `docs/src/content/docs/ja/design/display-mode-switch.md` `730d3bcf5f9aec838ee912d0491074ac63f0b8dd0c9b3032c65b2ec48397c134`、参照仕様 `docs/src/content/docs/ja/specs/display-mode-switch.md` `32728c55399ccee1ab6e91b93695fc45874ac2e8b5513f77756b830db086c448`。製品コード：`packages/starlight-diff/src/git.ts` `d41240d1fde13cee78cbed7703ca029d3c8a01b038ab1092af22e8e605f235b5`、`src/prepare-diffs.ts` `a335a2e0398dab72909b8b8abb39f9a0e02c42ecbeeaf6e55166ba55425c2a00`、`src/index.ts` `5ac84d9696678796a013ed80bec620d1c8a1ac0d13af7c57984568b4ac815f92`、`src/sidebar.ts` `04ebe0e0761eee9ea30e49a7a4384e03120d6add1b4fb8a831a0ace5fbe04720`、`src/components/sidebar-diff.css` `21d2cb8bcc1af50fee345c11b9763735eecfcc382f50e6a95b016c979866ccf4`。テスト5ファイル：`src/git.test.ts` `17b9101e66385e41d40bd63c13e886297422d6a023b1a9f3b87eef5d25b9fa8e`、`src/prepare-diffs.test.ts` `e56d9e6ef6e224fc101acae5c56cc6af79b6dbf8b79d82bc42d312934f5d6a26`、`tests/line-diff.spec.ts` `dec325d3dc3a657b63178457b90ef6c5494b9dc9e7ccf4c186fd99fc8a3138f5`、`tests/sidebar-filter.spec.ts` `651d5e3b4fbe8199462923dd06f5fa9439b29e215f7774a032898edd5dfc626e`、`tests/deleted-directory.spec.ts` `de03d7e864e13223fb676c1381ab7465089f6d2278b7820f9b31e9dca5297288`。fixture・設定：`tests/diff-fixture.ts` `2844906a299fb064e6bc5d4250c525897ab2ed1652c778056b40b4ffb6c320c3`、`vitest.config.ts` `4ae7005e22b2dfec278980c902d204f27e34965f1ef785e6ae4df59e001fe6aa`、`playwright.config.ts` `33f4c837cf51426549525ecbd25987488598c9116b94ab75f129ddc51eb82415`、ルート `package.json` `41f5150258a26e78d323b2ffd686b39092d13b65b0ece5c96948dceb3061d578`。上記以外の製品コード・テスト・fixture・設定は変更禁止。変更を見つけた場合は対象版承認に使わず停止する。
+- 許可対象とSHA-256：`docs/src/content/docs/ja/developer/design/line-diff-display.md` `bc958aa97d11d436dfc1fea906f923941e3720da792ebf87e69e320587e47e9a`、`docs/src/content/docs/ja/developer/specs/line-diff-display.md` `d1e91ca72b6e05cdddb813e63a6935ecb0c88e7bbbeb450d2705b163e897f73a`、`specs/004-sidebar-diff-filter/spec.md` `4965fd8d38178a1f354dc16c25216a1e753a8bec42c70a97ee925cab8aac287a`、`specs/004-sidebar-diff-filter/plan.md` `052e4eb00b73df05015e8cae6180a0a0a55a1fc346f2f822aa28350a23c4bb32`、`specs/004-sidebar-diff-filter/tasks.md` `2a0626d02492cb0234ecce55f94ae2e53ade4cdd02245a92f732816d77fdf9ec`。
+- 凍結対象：その他の仕様・設計文書、`packages/starlight-diff/`、`example/`、共有設定・依存。参照設計 `docs/src/content/docs/ja/developer/design/display-mode-switch.md` `730d3bcf5f9aec838ee912d0491074ac63f0b8dd0c9b3032c65b2ec48397c134`、参照仕様 `docs/src/content/docs/ja/developer/specs/display-mode-switch.md` `32728c55399ccee1ab6e91b93695fc45874ac2e8b5513f77756b830db086c448`。製品コード：`packages/starlight-diff/src/git.ts` `d41240d1fde13cee78cbed7703ca029d3c8a01b038ab1092af22e8e605f235b5`、`src/prepare-diffs.ts` `a335a2e0398dab72909b8b8abb39f9a0e02c42ecbeeaf6e55166ba55425c2a00`、`src/index.ts` `5ac84d9696678796a013ed80bec620d1c8a1ac0d13af7c57984568b4ac815f92`、`src/sidebar.ts` `04ebe0e0761eee9ea30e49a7a4384e03120d6add1b4fb8a831a0ace5fbe04720`、`src/components/sidebar-diff.css` `21d2cb8bcc1af50fee345c11b9763735eecfcc382f50e6a95b016c979866ccf4`。テスト5ファイル：`src/git.test.ts` `17b9101e66385e41d40bd63c13e886297422d6a023b1a9f3b87eef5d25b9fa8e`、`src/prepare-diffs.test.ts` `e56d9e6ef6e224fc101acae5c56cc6af79b6dbf8b79d82bc42d312934f5d6a26`、`tests/line-diff.spec.ts` `dec325d3dc3a657b63178457b90ef6c5494b9dc9e7ccf4c186fd99fc8a3138f5`、`tests/sidebar-filter.spec.ts` `651d5e3b4fbe8199462923dd06f5fa9439b29e215f7774a032898edd5dfc626e`、`tests/deleted-directory.spec.ts` `de03d7e864e13223fb676c1381ab7465089f6d2278b7820f9b31e9dca5297288`。fixture・設定：`tests/diff-fixture.ts` `2844906a299fb064e6bc5d4250c525897ab2ed1652c778056b40b4ffb6c320c3`、`vitest.config.ts` `4ae7005e22b2dfec278980c902d204f27e34965f1ef785e6ae4df59e001fe6aa`、`playwright.config.ts` `33f4c837cf51426549525ecbd25987488598c9116b94ab75f129ddc51eb82415`、ルート `package.json` `41f5150258a26e78d323b2ffd686b39092d13b65b0ece5c96948dceb3061d578`。上記以外の製品コード・テスト・fixture・設定は変更禁止。変更を見つけた場合は対象版承認に使わず停止する。
 - 必須確認：REV001〜REV003、標準 `docsLoader` 既定ID規則の根拠とroute契約、独自loader／独自 `generateId` の除外、FR-008と設計の整合、`spec.md`／`plan.md`／`tasks.md` の整合、ローカルリンク・アンカー。ランタイム検証は設計文書のみのため非適用。ベースラインとして25タスクの厳格依存検証、`git diff --check` 成功。レビュアーは既往2回と異なる新しい `quality-reviewer` とする。
 
 #### 第3回の結果
@@ -163,8 +163,8 @@
 - 人間指示：「The user is not available to respond and will review your work later. Work autonomously and make good decisions.」本指示をT025の停止後の自律的な再開判断として記録し、親がroute契約の判断を引き受けた。
 - 親判断A：標準 `docsLoader` の同位置置換を維持する。entry ID・route ID・route URL pathname・sidebar hrefを区別し、locale/root-index/index-route、`base`、build format、`trailingSlash`を公開設定から統合境界で変換する。非公開routing helperはimportせず、プラグイン所有の変換を局所化して回帰検証する。独自loader／独自 `generateId` は引き続き対象外。
 - 再開枠：004-DES-01の第4回を**1回だけ**追加し、今回の設計修正後に新しい独立レビュアーで再確認する。P0/P1が残れば停止し、この追加枠を再利用しない。これは既存の3回を消去・リセットせず、設計ゲート通過までT016実装に進まない。
-- T027の許可対象とSHA-256：`docs/src/content/docs/ja/design/line-diff-display.md` `8acc5b11bb80f5b82a3035050b7e771f11a18da3dbe039c749a7436ce707483d`、`docs/src/content/docs/ja/specs/line-diff-display.md` `2772df591476bde361d1b3320ffe74d1f07e4d16cb696cbbaad1a1789ecb9d84`、`specs/004-sidebar-diff-filter/spec.md` `1786712c56e705594f58d2bf6e13eb2dd0e7244d0afdd7d4d3806ea610a2726d`、`specs/004-sidebar-diff-filter/plan.md` `814f06a753c176a9620de02ef05fc322dd3e327fd14ffa5f762150a986ff855b`、`specs/004-sidebar-diff-filter/tasks.md` `45c9e287f0d359d1324a51950528b15889edb079ab3bded2a22f298374cf9148`。
-- 凍結した参照文書：`docs/src/content/docs/ja/design/display-mode-switch.md` `730d3bcf5f9aec838ee912d0491074ac63f0b8dd0c9b3032c65b2ec48397c134`、`docs/src/content/docs/ja/specs/display-mode-switch.md` `32728c55399ccee1ab6e91b93695fc45874ac2e8b5513f77756b830db086c448`。製品コード・テスト・fixture・設定は全て凍結し、第3回時点と同じ既記録hash（一覧は直前の第3回レビュー節）を維持する。
+- T027の許可対象とSHA-256：`docs/src/content/docs/ja/developer/design/line-diff-display.md` `8acc5b11bb80f5b82a3035050b7e771f11a18da3dbe039c749a7436ce707483d`、`docs/src/content/docs/ja/developer/specs/line-diff-display.md` `2772df591476bde361d1b3320ffe74d1f07e4d16cb696cbbaad1a1789ecb9d84`、`specs/004-sidebar-diff-filter/spec.md` `1786712c56e705594f58d2bf6e13eb2dd0e7244d0afdd7d4d3806ea610a2726d`、`specs/004-sidebar-diff-filter/plan.md` `814f06a753c176a9620de02ef05fc322dd3e327fd14ffa5f762150a986ff855b`、`specs/004-sidebar-diff-filter/tasks.md` `45c9e287f0d359d1324a51950528b15889edb079ab3bded2a22f298374cf9148`。
+- 凍結した参照文書：`docs/src/content/docs/ja/developer/design/display-mode-switch.md` `730d3bcf5f9aec838ee912d0491074ac63f0b8dd0c9b3032c65b2ec48397c134`、`docs/src/content/docs/ja/developer/specs/display-mode-switch.md` `32728c55399ccee1ab6e91b93695fc45874ac2e8b5513f77756b830db086c448`。製品コード・テスト・fixture・設定は全て凍結し、第3回時点と同じ既記録hash（一覧は直前の第3回レビュー節）を維持する。
 - T027検証：`node .specify/scripts/validate-task-plan.mjs specs/004-sidebar-diff-filter/tasks.md` は29タスクで成功、`git diff --check` 成功。設計・仕様・履歴・タスクのみの変更。リンクアンカーはレビューで独立確認する。ランタイム検証は非適用。
 
 #### 004-DES-01 第4回（T028、REV001〜REV003）結果・追加枠の最終停止
@@ -185,8 +185,8 @@
 - 人間指示：「じゃあどうすればいいの？早く結果みたいんだけど」。意図は機能を弱める選択ではなく、結果を早く得るために親が続行することと確認した。既存FR-008の同位置置換を維持し、「fallbackでよいか」という選択を求めない。
 - 親判断：表示中localeごとの候補route pathnameを変更情報として保持し、middlewareが現行sidebarの実hrefを同じpathname表現へ正規化して照合する。一致した元リンクを同位置で置換し、リンクが存在しない場合のみfallback配置する。fallbackをroute解決失敗の隠蔽に使わない。
 - 人間指示による限定追加枠：004-DES-01 第5回／計5回を1回だけ追加し、新しい独立レビュアーでT031設計を確認する。未解消P0/P1があれば停止し、この枠を再利用しない。過去の消費回数をリセットしない。
-- T031許可対象SHA-256：`docs/src/content/docs/ja/design/line-diff-display.md` `5549e6dc4b7d53b59fc8bee65ebd71921f878fff3dab25d8e39fb42cf5ec407b`、`docs/src/content/docs/ja/specs/line-diff-display.md` `ea16791be4c33a68144e25e5277a4b2185c781f08787706251b5763fd1e9d28e`、`specs/004-sidebar-diff-filter/spec.md` `681840d155ce0120d7292472a97510a2a4b0af45b8a102d529a576e146dd468f`、`specs/004-sidebar-diff-filter/plan.md` `fb1e63bfae1b826236c7e70db69986648414d1b61fb521cf17a47907e0100ff6`、`specs/004-sidebar-diff-filter/tasks.md` `13ecb3f26aa9d8f8306420a3dd7e8e3c6eda48796658fd1a5efeb5508b125167`。
-- 凍結文書：`docs/src/content/docs/ja/design/display-mode-switch.md` `730d3bcf5f9aec838ee912d0491074ac63f0b8dd0c9b3032c65b2ec48397c134`、`docs/src/content/docs/ja/specs/display-mode-switch.md` `32728c55399ccee1ab6e91b93695fc45874ac2e8b5513f77756b830db086c448`。
+- T031許可対象SHA-256：`docs/src/content/docs/ja/developer/design/line-diff-display.md` `5549e6dc4b7d53b59fc8bee65ebd71921f878fff3dab25d8e39fb42cf5ec407b`、`docs/src/content/docs/ja/developer/specs/line-diff-display.md` `ea16791be4c33a68144e25e5277a4b2185c781f08787706251b5763fd1e9d28e`、`specs/004-sidebar-diff-filter/spec.md` `681840d155ce0120d7292472a97510a2a4b0af45b8a102d529a576e146dd468f`、`specs/004-sidebar-diff-filter/plan.md` `fb1e63bfae1b826236c7e70db69986648414d1b61fb521cf17a47907e0100ff6`、`specs/004-sidebar-diff-filter/tasks.md` `13ecb3f26aa9d8f8306420a3dd7e8e3c6eda48796658fd1a5efeb5508b125167`。
+- 凍結文書：`docs/src/content/docs/ja/developer/design/display-mode-switch.md` `730d3bcf5f9aec838ee912d0491074ac63f0b8dd0c9b3032c65b2ec48397c134`、`docs/src/content/docs/ja/developer/specs/display-mode-switch.md` `32728c55399ccee1ab6e91b93695fc45874ac2e8b5513f77756b830db086c448`。
 - 凍結コード現行版SHA-256：`src/git.ts` `d41240d1fde13cee78cbed7703ca029d3c8a01b038ab1092af22e8e605f235b5`、`src/prepare-diffs.ts` `a335a2e0398dab72909b8b8abb39f9a0e02c42ecbeeaf6e55166ba55425c2a00`、`src/index.ts` `7e3eac4f0bd065bed2a5615c168eb01d7efedf67cde02b541cd07a8d13000306`、`src/sidebar.ts` `04ebe0e0761eee9ea30e49a7a4384e03120d6add1b4fb8a831a0ace5fbe04720`、`src/components/sidebar-diff.css` `1c8bfbcdc4bc6acf4ecc216734791084162fa7fc0399aff4aaa90710c004ea77`。
 - 凍結テストSHA-256：`src/git.test.ts` `17b9101e66385e41d40bd63c13e886297422d6a023b1a9f3b87eef5d25b9fa8e`、`src/prepare-diffs.test.ts` `e56d9e6ef6e224fc101acae5c56cc6af79b6dbf8b79d82bc42d312934f5d6a26`、`tests/line-diff.spec.ts` `dec325d3dc3a657b63178457b90ef6c5494b9dc9e7ccf4c186fd99fc8a3138f5`、`tests/sidebar-filter.spec.ts` `651d5e3b4fbe8199462923dd06f5fa9439b29e215f7774a032898edd5dfc626e`、`tests/deleted-directory.spec.ts` `de03d7e864e13223fb676c1381ab7465089f6d2278b7820f9b31e9dca5297288`。
 - 凍結fixture・設定SHA-256：`tests/diff-fixture.ts` `2844906a299fb064e6bc5d4250c525897ab2ed1652c778056b40b4ffb6c320c3`、`vitest.config.ts` `4ae7005e22b2dfec278980c902d204f27e34965f1ef785e6ae4df59e001fe6aa`、`playwright.config.ts` `33f4c837cf51426549525ecbd25987488598c9116b94ab75f129ddc51eb82415`、ルート `package.json` `41f5150258a26e78d323b2ffd686b39092d13b65b0ece5c96948dceb3061d578`。この回のレビューでは製品コード・テストは変更せず、現行のユーザー編集版を凍結する。
@@ -208,8 +208,8 @@
 
 - 人間判断：「続行して」。第5回で止まった設計課題を直して続行する明示承認として記録。既存のFR-008同位置置換を維持し、今回だけの独立設計レビュー枠を1回追加（004-DES-01 第6回／計6回）。この後の自動追加枠はない。
 - T034の設計判断：default loader IDをtruthy frontmatter slugの文字列値、またはpath segmentごとの `github-slugger` と拡張子・末尾index処理で再現し、検証基準をAstro 7.4.13／Starlight 0.43.2に固定。最低対応版・更新後版でfixtureを検証し、仕様差を明示エラーで検出する。route候補は完全な解決結果かエラーとし、解決エラーはfallbackに流さない。正常解決後に現在localeのsidebarに一致リンクがない場合だけfallbackを使う。
-- T034許可対象SHA-256：`docs/src/content/docs/ja/design/line-diff-display.md` `06f43a60cbb2e731d98c51a4612c65e81eac2974bdcee26ac549653012b7925f`、`docs/src/content/docs/ja/specs/line-diff-display.md` `5413d7fc4f1a5511fcbbe518a653ddea976d643347f90882c9f84678df3474da`、`specs/004-sidebar-diff-filter/spec.md` `4dbd22e2dade0e899be48d2895479c5c3a86e2d023fff78e94bd60baa4318662`、`specs/004-sidebar-diff-filter/plan.md` `fd9f23520078842b11778c7569de7c007b2d43fba200530d6afc5aa7ab082add`、`specs/004-sidebar-diff-filter/tasks.md` `ad2b77adcf426a64f0f4df307491d211f3a20eca6d11507c5ced72b65ab6374c`。
-- 凍結文書：`docs/src/content/docs/ja/design/display-mode-switch.md` `730d3bcf5f9aec838ee912d0491074ac63f0b8dd0c9b3032c65b2ec48397c134`、`docs/src/content/docs/ja/specs/display-mode-switch.md` `32728c55399ccee1ab6e91b93695fc45874ac2e8b5513f77756b830db086c448`。
+- T034許可対象SHA-256：`docs/src/content/docs/ja/developer/design/line-diff-display.md` `06f43a60cbb2e731d98c51a4612c65e81eac2974bdcee26ac549653012b7925f`、`docs/src/content/docs/ja/developer/specs/line-diff-display.md` `5413d7fc4f1a5511fcbbe518a653ddea976d643347f90882c9f84678df3474da`、`specs/004-sidebar-diff-filter/spec.md` `4dbd22e2dade0e899be48d2895479c5c3a86e2d023fff78e94bd60baa4318662`、`specs/004-sidebar-diff-filter/plan.md` `fd9f23520078842b11778c7569de7c007b2d43fba200530d6afc5aa7ab082add`、`specs/004-sidebar-diff-filter/tasks.md` `ad2b77adcf426a64f0f4df307491d211f3a20eca6d11507c5ced72b65ab6374c`。
+- 凍結文書：`docs/src/content/docs/ja/developer/design/display-mode-switch.md` `730d3bcf5f9aec838ee912d0491074ac63f0b8dd0c9b3032c65b2ec48397c134`、`docs/src/content/docs/ja/developer/specs/display-mode-switch.md` `32728c55399ccee1ab6e91b93695fc45874ac2e8b5513f77756b830db086c448`。
 - 凍結コード・テスト・fixture・設定は第5回記録と同一SHA（第5回の直前基準）。今回は文書・計画のみを変更。レビュアーがhashを照合できない場合、親が直後に再計算し承認前に照合する。
 - T034検証：`node .specify/scripts/validate-task-plan.mjs specs/004-sidebar-diff-filter/tasks.md` は35タスクで成功、`git diff --check`成功。設計文書のみのためランタイム検証は非適用。
 

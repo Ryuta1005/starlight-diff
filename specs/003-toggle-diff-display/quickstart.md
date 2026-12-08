@@ -1,8 +1,8 @@
 # 差分表示切り替えの検証ガイド
 
-実装後の検証手順を示す。計画作成時点の実施結果ではない。期待結果は[マスタ仕様の受け入れ条件](../../docs/src/content/docs/ja/specs/display-mode-switch.md#差分表示の切り替え-1)、設計は[マスタ設計](../../docs/src/content/docs/ja/design/display-mode-switch.md#表示モードの切り替え)を参照する。
+実装後の検証手順を示す。計画作成時点の実施結果ではない。期待結果は[マスタ仕様の受け入れ条件](../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#差分表示の切り替え-1)、設計は[マスタ設計](../../docs/src/content/docs/ja/developer/design/display-mode-switch.md)を参照する。
 
-設定名・型・既定値は[設定マスタ仕様](../../docs/src/content/docs/ja/specs/plugin-configuration.md#設定項目)を参照する。基本17件のうち初期状態の3件は[設定仕様の受け入れ条件](../../docs/src/content/docs/ja/specs/plugin-configuration.md#本文内差分の初期表示-1)、残る14件は機能仕様にある。これに[カスタムヘッダーと併用の補助条件3件](../../docs/src/content/docs/ja/specs/display-mode-switch.md#カスタムヘッダーと併用の補助条件)を加える。
+設定名・型・既定値は[設定マスタ仕様](../../docs/src/content/docs/ja/developer/specs/plugin-configuration.md#設定項目)を参照する。基本17件のうち初期状態の3件は[設定仕様の受け入れ条件](../../docs/src/content/docs/ja/developer/specs/plugin-configuration.md#本文内差分の初期表示-1)、残る14件は機能仕様にある。これに[カスタムヘッダーと併用の補助条件3件](../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#カスタムヘッダーと併用の補助条件)を加える。
 
 ## 前提と準備
 
@@ -33,15 +33,15 @@ E2Eは既存のdocs複製fixtureを拡張する。具体的な新しいテスト
 | 既存機能との境界     | 1    | サイドバーと削除ページの本文・目次                                                       |
 | 異常系               | 1    | 初期OFFでも基準ブランチ不在でビルド失敗                                                  |
 
-配置の補助3件は両モードで実行する。T004の検証コピーで拡張ポイントを使うカスタムヘッダー、他プラグインとの併用、独自テーマ操作と手動組み込みのヘッダーを切り替える。期待結果は[補助条件の正本](../../docs/src/content/docs/ja/specs/display-mode-switch.md#カスタムヘッダーと併用の補助条件)を参照し、T010で検証する。
+配置の補助3件は両モードで実行する。T004の検証コピーで拡張ポイントを使うカスタムヘッダー、他プラグインとの併用、独自テーマ操作と手動組み込みのヘッダーを切り替える。期待結果は[補助条件の正本](../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#カスタムヘッダーと併用の補助条件)を参照し、T010で検証する。
 
-併用の補助1件では、[検証設計](../../docs/src/content/docs/ja/design/display-mode-switch.md#切り替えの検証設計)に従って検証用プラグインを差分プラグインより先行・後続の両方で登録する。先行時は差分プラグインの登録時点の上書きが保持される構成、後続時は差分ボタンを含む組み込みを保持してUIを追加する構成を使う。両構成とも広い画面と狭い画面で、既存UI（追加したUIとテーマ操作を含む）の維持と、ヘッダーに自動配置された差分ボタンで切り替えられることを確認する。追加UIがあるため厳密な直左・順序は合否条件にしない。
+併用の補助1件では、[検証設計](../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)に従って検証用プラグインを差分プラグインより先行・後続の両方で登録する。先行時は差分プラグインの登録時点の上書きが保持される構成、後続時は差分ボタンを含む組み込みを保持してUIを追加する構成を使う。両構成とも広い画面と狭い画面で、既存UI（追加したUIとテーマ操作を含む）の維持と、ヘッダーに自動配置された差分ボタンで切り替えられることを確認する。追加UIがあるため厳密な直左・順序は合否条件にしない。
 
-併用の対応範囲と後続置換の保証除外は[FR-009](../../docs/src/content/docs/ja/specs/display-mode-switch.md#ヘッダーの配置と操作)に従う。基本17件＋補助3件を維持し、保証外の置換によるボタン欠落を許容する成功ケースは追加しない。破棄するプラグイン向けの手動対応や特定の登録順序を新しい導入要件にはしない。
+併用の対応範囲と後続置換の保証除外は[FR-009](../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#ヘッダーの配置と操作)に従う。基本17件＋補助3件を維持し、保証外の置換によるボタン欠落を許容する成功ケースは追加しない。破棄するプラグイン向けの手動対応や特定の登録順序を新しい導入要件にはしない。
 
-本文の3往復（T009）は、両モードで各OFFの旧内容の非表示・読み上げ除外と、各ONの削除・置き換え前の差分復元を判定する。各ON・OFFで重複0件と既存要素の動作を確認し、OFFの構造・番号・余白などは[検証設計](../../docs/src/content/docs/ja/design/display-mode-switch.md#切り替えの検証設計)に従い比較無効の通常本文と照合する。
+本文の3往復（T009）は、両モードで各OFFの旧内容の非表示・読み上げ除外と、各ONの削除・置き換え前の差分復元を判定する。各ON・OFFで重複0件と既存要素の動作を確認し、OFFの構造・番号・余白などは[検証設計](../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)に従い比較無効の通常本文と照合する。
 
-条件件数に加算しないその他の補助検証も、[検証設計](../../docs/src/content/docs/ja/design/display-mode-switch.md#切り替えの検証設計)に従う。
+条件件数に加算しないその他の補助検証も、[検証設計](../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)に従う。
 
 - **比較基準なしの手動 import（T010）**：検証コピーにプラグイン設定とカスタムヘッダーの公開 import・手動組み込みを残し、`baseBranch` だけを省略する。ビルド成功と開発時のページ表示、ボタンの DOM とクライアントでの切り替え動作がないことを確認する。標準構成の比較基準なし、および比較有効時の手動組み込みとは分けて確認する。
 - **実 bfcache 復帰（T011）**：ClientRouter を使わず、bfcache を無効にする起動設定を外す。本文を OFF にして同一オリジンの別ページへ通常遷移し、そこで保存値を ON に変えて履歴で戻る。`pageshow.persisted === true`、同一 DOM での旧内容の復元とボタンの ON、次の操作で一度だけ反転することを確認する。再読み込み・擬似イベントでは代替しない。
@@ -69,7 +69,7 @@ npm run build --workspace docs
 ASTRO_PREVIEW_BACKGROUND=0 npm exec --workspace docs -- astro preview --host 127.0.0.1 --port 4321
 ```
 
-`http://127.0.0.1:4321/ja/` を開き、同じケースを確認する。保存不可ケースはPlaywrightの `addInitScript` でlocalStorageの読み書きを失敗させ、各ページで切り替え可能かつ移動・再読み込み後は初期値へ戻ることを確認する。テーマ設定のキーと差分表示のキーが独立していることも確認する。
+`http://127.0.0.1:4321/ja/developer/` を開き、同じケースを確認する。保存不可ケースはPlaywrightの `addInitScript` でlocalStorageの読み書きを失敗させ、各ページで切り替え可能かつ移動・再読み込み後は初期値へ戻ることを確認する。テーマ設定のキーと差分表示のキーが独立していることも確認する。
 
 ## 後片付けと記録
 

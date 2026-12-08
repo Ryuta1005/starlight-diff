@@ -2,7 +2,7 @@
 
 **Purpose**: 仕様の完全性と品質を確認し、計画へ進む前に不足を特定する
 **Created**: 2026-12-01
-**Feature**: [spec.md](../spec.md)／[差分表示の仕様](../../../docs/src/content/docs/ja/specs/line-diff-display.md#サイドメニューの追加修正削除表示)／[表示モードの仕様](../../../docs/src/content/docs/ja/specs/display-mode-switch.md#サイドメニューの絞り込み)
+**Feature**: [spec.md](../spec.md)／[差分表示の仕様](../../../docs/src/content/docs/ja/developer/specs/line-diff-display.md#サイドメニューの追加修正削除表示)／[表示モードの仕様](../../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#サイドメニューの絞り込み)
 
 ## Content Quality
 

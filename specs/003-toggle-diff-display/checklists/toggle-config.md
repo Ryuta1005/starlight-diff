@@ -1,6 +1,6 @@
 # 設定品質チェックリスト：差分表示切り替え
 
-**対象**：[設定仕様](../../../docs/src/content/docs/ja/specs/plugin-configuration.md)
+**対象**：[設定仕様](../../../docs/src/content/docs/ja/developer/specs/plugin-configuration.md)
 **目的**：公開設定の契約に固有の不足を確認する。機能全体の要件チェックは[requirements.md](requirements.md)を使う。
 
 ## 確認

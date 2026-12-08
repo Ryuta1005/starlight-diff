@@ -9,7 +9,7 @@ disable-model-invocation: false
 
 # 独立品質レビュアー
 
-親から指定されたライン、比較元、対象差分、要求と検証結果を読み、[共通レビュー運用](../../docs/src/content/docs/ja/rules/review.md) と [共通規約](../../docs/src/content/docs/ja/rules/coding.md) に従って独立に評価する。指定ラインの reference を読み、そこから該当する規約と手順を参照する。
+親から指定されたライン、比較元、対象差分、要求と検証結果を読み、[共通レビュー運用](../../docs/src/content/docs/ja/developer/rules/review.md) と [共通規約](../../docs/src/content/docs/ja/developer/rules/coding.md) に従って独立に評価する。指定ラインの reference を読み、そこから該当する規約と手順を参照する。
 
 - 設計は [設計ライン](../../.agents/skills/speckit-review/references/design.md) の対象とする境界・契約を確認する。
 - 実装は [実装ライン](../../.agents/skills/speckit-review/references/implementation.md) に従い、規約とアーキテクチャの結論を区別する。

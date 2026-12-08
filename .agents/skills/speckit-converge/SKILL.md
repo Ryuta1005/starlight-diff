@@ -98,7 +98,7 @@ Run `SPECIFY_FEATURE_NO_PERSIST=1 .specify/scripts/bash/check-prerequisites.sh -
   `$speckit-tasks` for missing tasks). Do not produce partial output.
   For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
 
-Before assessing or appending, validate `tasks.md` with `node .specify/scripts/validate-task-plan.mjs <tasks.md>` following the [development rules](../../../docs/src/content/docs/ja/rules/development.md#タスクの実行委譲進捗管理). Use `--allow-legacy-dependencies` when legacy rows lack dependency metadata. Stop on errors from the applicable mode and report them without rewriting existing rows.
+Before assessing or appending, validate `tasks.md` with `node .specify/scripts/validate-task-plan.mjs <tasks.md>` following the [development rules](../../../docs/src/content/docs/ja/developer/rules/development.md#タスクの実行委譲進捗管理). Use `--allow-legacy-dependencies` when legacy rows lack dependency metadata. Stop on errors from the applicable mode and report them without rewriting existing rows.
 
 ### 2. Load artifacts and determine scope
 
@@ -112,7 +112,7 @@ the applicable master specification, design, tasks, and constitution; for correc
 behavior, not superseded implementation details. Check both unmet obligations and
 implementation that contradicts, exceeds, or falls outside the stated intent.
 
-Inspect the relevant implementation and actual test cases for the changed behavior under the [test rules](../../../docs/src/content/docs/ja/rules/test-coding.md#テストと変更範囲). Produce a finding only where there is a gap. Classify findings by **gap type**:
+Inspect the relevant implementation and actual test cases for the changed behavior under the [test rules](../../../docs/src/content/docs/ja/developer/rules/test-coding.md#テストと変更範囲). Produce a finding only where there is a gap. Classify findings by **gap type**:
 
 - **`missing`**: the required work is absent from the code entirely.
 - **`partial`**: the work exists but does not yet fully satisfy the requirement /

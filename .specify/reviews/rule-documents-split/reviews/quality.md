@@ -1,7 +1,7 @@
 # 品質確認：規約・レビュー文書の分離
 
 対象は利用者が承認した文書分離のみ。製品実装・テストのレビューではない。
-[共通運用](../../../../docs/src/content/docs/ja/rules/review.md) と [品質票](../../../../.agents/skills/speckit-tasks/assets/quality-review-template.md) のIDを参照する。
+[共通運用](../../../../docs/src/content/docs/ja/developer/rules/review.md) と [品質票](../../../../.agents/skills/speckit-tasks/assets/quality-review-template.md) のIDを参照する。
 
 - [x] REV001 分離範囲と文書責務を確認する。
 - [x] REV002 共通入口とライン別参照・契約を確認する。

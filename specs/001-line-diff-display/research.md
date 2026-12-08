@@ -4,10 +4,10 @@
 
 | 調査項目 | 判断 | 根拠と比較した案 |
 | --- | --- | --- |
-| 比較する Git データ | [比較基準の確定と作業ツリーの取得](../../docs/src/content/docs/ja/design/line-diff-display.md#比較基準の確定と作業ツリーの取得) | 一時リポジトリで、ステージした削除の後に同じパスを作り直すと、`git diff <commit>` は削除、未追跡一覧は新規ファイルを別々に報告することを確認した。基準の blob とディスク上の内容を直接比較すれば一つの差分になる。コミット間比較では未コミットの内容を取得できない。 |
-| ブランチ解決と Git の終了状態 | [比較基準の確定と作業ツリーの取得](../../docs/src/content/docs/ja/design/line-diff-display.md#比較基準の確定と作業ツリーの取得) | `rev-parse` だけでは `main~1` のようなリビジョン式も解決できる。比較コマンドの終了コード `1` は差分ありと入力ファイルを開けない場合の両方で再現した。simple-git 4.1.0 では既定のエラー判定だけに任せると、標準エラーが空の非ゼロ終了を取りこぼす。 |
-| ページと原本の対応 | [Astro と Starlight への組み込み](../../docs/src/content/docs/ja/design/line-diff-display.md#astro-と-starlight-への組み込み) | Starlight のルートは、翻訳フォールバックでも実際に使うコレクションのエントリーを保持する。URL からパスを逆算する案は、カスタムスラッグや `index` で誤対応する。 |
-| パッチの解析と表示 | [行データと表示](../../docs/src/content/docs/ja/design/line-diff-display.md#行データと表示) | diff2html 3.4.61 の単独 CR による欠落と、保護処理での復元を下記で確認した。Chromium ではどちらのレイアウトでも置換前後の全文と空の追加行を取得できた。行内のマークアップは、全文を読めるという仕様に適合する。 |
+| 比較する Git データ | [比較基準の確定と作業ツリーの取得](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#比較基準の確定と作業ツリーの取得) | 一時リポジトリで、ステージした削除の後に同じパスを作り直すと、`git diff <commit>` は削除、未追跡一覧は新規ファイルを別々に報告することを確認した。基準の blob とディスク上の内容を直接比較すれば一つの差分になる。コミット間比較では未コミットの内容を取得できない。 |
+| ブランチ解決と Git の終了状態 | [比較基準の確定と作業ツリーの取得](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#比較基準の確定と作業ツリーの取得) | `rev-parse` だけでは `main~1` のようなリビジョン式も解決できる。比較コマンドの終了コード `1` は差分ありと入力ファイルを開けない場合の両方で再現した。simple-git 4.1.0 では既定のエラー判定だけに任せると、標準エラーが空の非ゼロ終了を取りこぼす。 |
+| ページと原本の対応 | [Astro と Starlight への組み込み](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#astro-と-starlight-への組み込み) | Starlight のルートは、翻訳フォールバックでも実際に使うコレクションのエントリーを保持する。URL からパスを逆算する案は、カスタムスラッグや `index` で誤対応する。 |
+| パッチの解析と表示 | [行データと表示](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#行データと表示) | diff2html 3.4.61 の単独 CR による欠落と、保護処理での復元を下記で確認した。Chromium ではどちらのレイアウトでも置換前後の全文と空の追加行を取得できた。行内のマークアップは、全文を読めるという仕様に適合する。 |
 
 - Git のコマンドと終了状態。[git-show-ref](https://git-scm.com/docs/git-show-ref)・[git-ls-files](https://git-scm.com/docs/git-ls-files)・[git-diff](https://git-scm.com/docs/git-diff)
 - プラグインとビルドの接続点。[Starlight Route Data Reference](https://starlight.astro.build/reference/route-data/#entry)・[Astro Integration API](https://docs.astro.build/en/reference/integrations-reference/#astrobuildstart)

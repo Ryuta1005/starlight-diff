@@ -1,6 +1,6 @@
 # 仕様品質チェックリスト：差分表示切り替え
 
-**対象**：[仕様変更履歴](../spec.md)と[機能仕様](../../../docs/src/content/docs/ja/specs/display-mode-switch.md#差分表示の切り替え)
+**対象**：[仕様変更履歴](../spec.md)と[機能仕様](../../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#差分表示の切り替え)
 **目的**：要件の完全性・明確性・整合性を確認する。実装品質や実施済みテストは判定しない。
 
 ## 確認

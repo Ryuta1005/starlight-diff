@@ -101,7 +101,7 @@ By this point `BUG_SLUG` and `BUG_DIR` have been resolved, so a hook command run
    - If the proposed fix fails, diagnose the cause and apply the correction within the agreed scope. Record the evidence under **Deviations from Assessment**. Ask when the expected behavior or scope needs a decision.
 
 3. **Run local checks**
-   - Classify the actual in-scope diff under the [review scope](../../../docs/src/content/docs/ja/rules/review.md#目的と適用範囲).
+   - Classify the actual in-scope diff under the [review scope](../../../docs/src/content/docs/ja/developer/rules/review.md#目的と適用範囲).
      For a documentation-only fix with no applicable design review, run document validation
      instead of code regression checks.
    - If the project has obvious test commands (e.g., `pytest`, `npm test`, `cargo test`), run the tests that exercise the changed paths. Capture pass/fail and key output.

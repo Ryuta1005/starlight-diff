@@ -1,6 +1,6 @@
 # 品質レビュー：実装・テストの独立ライン
 
-**基準**：[コーディング規約](../../../../docs/src/content/docs/ja/rules/coding.md)、[独立レビューの運用](../../../../docs/src/content/docs/ja/rules/review.md)。
+**基準**：[コーディング規約](../../../../docs/src/content/docs/ja/developer/rules/coding.md)、[独立レビューの運用](../../../../docs/src/content/docs/ja/developer/rules/review.md)。
 **票の元**：[品質レビューテンプレート](../../../../.agents/skills/speckit-tasks/assets/quality-review-template.md)。以下のIDは元票に対応し、この文書・運用設計だけの限定確認に適用する。機能003の承認には使用しない。
 
 ## 項目
@@ -61,9 +61,9 @@
 - 本文集合の式：`SHA256(files.map(f => f + '\0' + readFileSync(f)).join('\0'))`。末尾NULなし。ファイル順は下記で固定する。
   1.  AGENTS.md
   2.  .specify/memory/constitution.md
-  3.  docs/src/content/docs/ja/rules/review.md
-  4.  docs/src/content/docs/ja/rules/coding.md
-  5.  docs/src/content/docs/ja/rules/development.md
+  3.  docs/src/content/docs/ja/developer/rules/review.md
+  4.  docs/src/content/docs/ja/developer/rules/coding.md
+  5.  docs/src/content/docs/ja/developer/rules/development.md
   6.  .agents/skills/speckit-review/SKILL.md
   7.  .agents/skills/speckit-review/assets/test-failure-report-template.md
   8.  .agents/skills/speckit-tasks/SKILL.md
@@ -99,7 +99,7 @@
 
 ### 3回目の返却と反復上限での停止
 
-- 新規 `quality-reviewer` が対象14文書と参照9文書のファイル別差分、および003の対象抜粋を確認した。前回の比較資料の省略はなかった。既存の **SRL-L01** は[既知失敗からの再開契約](../../../../docs/src/content/docs/ja/rules/test-review.md#再開時のベースライン)と各入口の整合、**SRL-L02** は[報告例と実行本文の境界](../../../../.agents/skills/speckit-bug-fix/SKILL.md#L142-L195)で解消を確認した。規約・運用アーキテクチャは新規指摘により要修正。
+- 新規 `quality-reviewer` が対象14文書と参照9文書のファイル別差分、および003の対象抜粋を確認した。前回の比較資料の省略はなかった。既存の **SRL-L01** は[既知失敗からの再開契約](../../../../docs/src/content/docs/ja/developer/rules/test-review.md#再開時のベースライン)と各入口の整合、**SRL-L02** は[報告例と実行本文の境界](../../../../.agents/skills/speckit-bug-fix/SKILL.md#L142-L195)で解消を確認した。規約・運用アーキテクチャは新規指摘により要修正。
 - **SRL-L03**（新規、P1、高、REV001／002／003／016）：[タスク生成手順](../../../../.agents/skills/speckit-tasks/SKILL.md#L129-L151)が実装とテストの品質観点を混在させ、別ラインの依存・修正・人間判断を生成要件として明記していない。生成手順と実装完了手順にライン別工程を明記し、新規票の既存IDを維持して必要証拠を対応付ける。
 - **SRL-L04**（新規、P1、高、REV002／003／016／017）：[品質票テンプレート](../../../../.agents/skills/speckit-tasks/assets/quality-review-template.md#L8-L16)の更新主体が親だけに限定されていない。読み取り専用のレビュアーの返却と親のチェック・進捗更新を分けて明記する。
 - **SRL-L05**（新規、P2、高、REV004／006）：[bug-fixの後処理](../../../../.agents/skills/speckit-bug-fix/SKILL.md#L203-L241)の条件・例・実行指示がMarkdownの親リストから外れている。修正を選ぶ場合は入れ子を直し、報告例のフェンス境界も検証する。

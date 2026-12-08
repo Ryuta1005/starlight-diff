@@ -2,7 +2,7 @@
 
 **Purpose**: サイドメニューの変更状態表示と表示モード連動の絞り込みについて、要件の品質を確認する
 **Created**: 2026-12-06
-**Feature**: [spec.md](../spec.md)／[差分表示の仕様](../../../docs/src/content/docs/ja/specs/line-diff-display.md#サイドメニューの追加修正削除表示)／[表示モードの仕様](../../../docs/src/content/docs/ja/specs/display-mode-switch.md#サイドメニューの絞り込み)
+**Feature**: [spec.md](../spec.md)／[差分表示の仕様](../../../docs/src/content/docs/ja/developer/specs/line-diff-display.md#サイドメニューの追加修正削除表示)／[表示モードの仕様](../../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#サイドメニューの絞り込み)
 
 **Note**: このカスタムチェックリストは、機能の要件品質を確認するために生成されたものです。
 **Review Ownership**: このチェックリストはレビュー担当者が所有する要件品質レビュー成果物です。要件品質の基準を満たすとレビュー担当者が判断した場合にのみ `[x]` を付けてください。
@@ -46,7 +46,7 @@
 
 ## Notes
 
-- 2026-12-06：独立した要件レビュー担当が CHK001〜CHK018 を承認。根拠は [FR-008 の受け入れ条件](../../../docs/src/content/docs/ja/specs/line-diff-display.md#サイドメニューの追加修正削除表示-1)、[FR-015 の受け入れ条件](../../../docs/src/content/docs/ja/specs/display-mode-switch.md#差分表示状態による絞り込み)と [変更履歴](../spec.md)。削除項目の配置・代替ラベル、入れ子と変更ゼロの場合、修正ページへの移動、開発時の再読み込みを再確認した。
+- 2026-12-06：独立した要件レビュー担当が CHK001〜CHK018 を承認。根拠は [FR-008 の受け入れ条件](../../../docs/src/content/docs/ja/developer/specs/line-diff-display.md#サイドメニューの追加修正削除表示-1)、[FR-015 の受け入れ条件](../../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#差分表示状態による絞り込み)と [変更履歴](../spec.md)。削除項目の配置・代替ラベル、入れ子と変更ゼロの場合、修正ページへの移動、開発時の再読み込みを再確認した。
 - `[x]` はレビュー担当者が要件品質の基準を満たすと判断した項目にのみ付けてください。
 - 要件の明確化・修正、またはレビュー担当者の評価が必要な項目は未チェックのままにしてください。
 - `$speckit-implement` はチェックリストのチェック状態をゲートとして参照し、マーカーを変更しません。

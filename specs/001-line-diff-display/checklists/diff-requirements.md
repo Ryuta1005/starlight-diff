@@ -2,7 +2,7 @@
 
 **目的**: 行単位の差分表示に関する要件の明確さ、完全性、検証可能性をレビューする。
 **作成日**: 2026-11-28
-**Feature**: [spec.md](../spec.md) / [マスタ仕様書](../../../docs/src/content/docs/ja/specs/line-diff-display.md)
+**Feature**: [spec.md](../spec.md) / [マスタ仕様書](../../../docs/src/content/docs/ja/developer/specs/line-diff-display.md)
 
 **Note**: このカスタムチェックリストは、機能要件と設計上の前提をもとに生成した要件品質レビュー用の成果物。
 **Review Ownership**: このチェックリストはレビュアーが所有する要件品質レビュー成果物。要件品質の基準を満たすとレビュアーが判断した場合にのみ `[x]` を付ける。

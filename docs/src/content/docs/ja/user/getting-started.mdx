@@ -1,0 +1,31 @@
+---
+title: はじめに
+description: Starlight Diff を導入して最初の差分を確認する。
+---
+
+Git で管理している Starlight プロジェクトで、プラグインをインストールします。
+
+```sh
+npm install starlight-diff
+```
+
+`astro.config.mjs` で Starlight の `plugins` に追加します。`main` は比較の基準にするローカルブランチ名に置き換えてください。
+
+```js title="astro.config.mjs"
+import starlight from '@astrojs/starlight';
+import { defineConfig } from 'astro/config';
+import starlightDiff from 'starlight-diff';
+
+export default defineConfig({
+  integrations: [
+    starlight({
+      title: 'My Docs',
+      plugins: [starlightDiff({ baseBranch: 'main' })],
+    }),
+  ],
+});
+```
+
+`src/content/docs/` のページの本文を1行書き換え、`npm run dev` でサイトを開きます。変更したページに編集前と編集後の行が表示されます。コミットする前でも確認できます。
+
+文書を別の場所に置いている場合は、[設定](/ja/user/configuration/)の `docsDir` を指定してください。

@@ -14,7 +14,7 @@ Sync Impact Report
 
 ### I. マスタ仕様書を正本とする
 
-`docs/src/content/docs/ja/specs/` 配下を、確定した製品の仕様の唯一の正本とする。
+`docs/src/content/docs/ja/developer/specs/` 配下を、確定した製品の仕様の唯一の正本とする。
 要件、利用者から見える振る舞い、受け入れ条件は、該当するマスタ仕様書に記載する。
 
 ### II. specify で正本を直接編集する
@@ -24,7 +24,7 @@ Spec Kit の `speckit-specify` で仕様を策定するときは、確定した�
 
 ### III. マスタ設計書を正本とする
 
-`docs/src/content/docs/ja/design/` 配下を、確定した設計の唯一の正本とする。
+`docs/src/content/docs/ja/developer/design/` 配下を、確定した設計の唯一の正本とする。
 設計方針、技術選定、アーキテクチャ、データモデル、インターフェースの設計は、該当するマスタ設計書に記載する。
 
 ### IV. plan でマスタ設計書を直接編集する
@@ -41,7 +41,7 @@ Spec Kit の `speckit-plan` で設計するときは、確定した内容をマ�
 
 ### VI. 規約遵守とアーキテクチャレビューを完了条件とする
 
-[コーディング規約](../../docs/src/content/docs/ja/rules/coding.md)を実装品質の確認基準の正本とする。
+[コーディング規約](../../docs/src/content/docs/ja/developer/rules/coding.md)を実装品質の確認基準の正本とする。
 設計のアーキテクチャレビューを実装前に行い、実装後は規約レビューとアーキテクチャレビューを別の確認として実施する。
 レビューの実施だけで完了とせず、対象と確認根拠を記録し、共通レビュー運用に定める回数内で必要な指摘修正と再確認を行う。
 レビューは実装・修正とは分離した新しいサブエージェントで実施し、指摘修正は別のサブエージェントに委ねる。
@@ -62,7 +62,7 @@ Spec Kit のテンプレートに仕様や設計の本文欄がある場合も�
 ## 開発・レビュー手順
 
 仕様策定、設計、タスク作成、実装、レビューに着手する前に、
-[`docs/src/content/docs/ja/rules/`](../../docs/src/content/docs/ja/rules/index.md) の開発ルールを読み、
+[`docs/src/content/docs/ja/developer/rules/`](../../docs/src/content/docs/ja/developer/rules/index.md) の開発ルールを読み、
 作業の進行・委譲・記録更新は開発ルールに従う。マスタ仕様書とマスタ設計書の正本性、および
 `spec.md` と `plan.md` に変更履歴・未決事項を記録する原則を維持する。
 `speckit-analyze` と `speckit-converge` はリンク先のマスタ文書も参照する。
@@ -72,7 +72,7 @@ Spec Kit のテンプレートに仕様や設計の本文欄がある場合も�
 - `checklists/` は要件品質の確認専用とし、`speckit-checklist` の用途と承認マーカーの所有権を維持する。
 - 実装品質のレビュー結果は各機能の品質記録に残す。実装前の要件チェックリストには含めない。
 - タスク生成時はレビューと検証を関連する実装タスクの完了条件にまとめる。指摘や確認ごとに別タスクを作らない。
-- 独立レビューは `speckit-review` skill で進行する。適用範囲、役割、優先度、完了条件は [独立レビューの運用](../../docs/src/content/docs/ja/rules/review.md) を正本とする。
+- 独立レビューは `speckit-review` skill で進行する。適用範囲、役割、優先度、完了条件は [独立レビューの運用](../../docs/src/content/docs/ja/developer/rules/review.md) を正本とする。
 - レビュー記録は対象、結論、重大な残件と根拠に絞る。仕様や検証結果を複製しない。
 - 変更後は修正箇所と影響範囲だけを再確認する。該当するレビューや必要な検証が未実施の場合、または重大な指摘が未解決の場合は完了扱いにしない。
 

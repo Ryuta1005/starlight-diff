@@ -1,0 +1,31 @@
+---
+title: Getting started
+description: Install Starlight Diff and view your first diff.
+---
+
+Install the plugin in a Starlight project managed with Git.
+
+```sh
+npm install starlight-diff
+```
+
+Add it to the `plugins` option in `astro.config.mjs`. Replace `main` with the name of the local branch to use as the base for comparison.
+
+```js title="astro.config.mjs"
+import starlight from '@astrojs/starlight';
+import { defineConfig } from 'astro/config';
+import starlightDiff from 'starlight-diff';
+
+export default defineConfig({
+  integrations: [
+    starlight({
+      title: 'My Docs',
+      plugins: [starlightDiff({ baseBranch: 'main' })],
+    }),
+  ],
+});
+```
+
+Edit a line in a page under `src/content/docs/`, then open the site with `npm run dev`. The changed page shows the lines before and after the edit. You can review changes before committing them.
+
+If your documentation lives elsewhere, set `docsDir` in the [configuration](/en/user/configuration/).

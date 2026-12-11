@@ -9,3 +9,8 @@
 - 2026-12-06：[ページ変更種別とサイドメニューの表示](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#ページ変更種別とサイドメニューの表示)でentry ID・route URL・sidebar hrefを分離し、公開設定に基づくlocale/index/base/output format/trailing slash変換をプラグイン境界に局所化する方針を定義。非公開routing helperへの依存を避け、設定組み合わせの回帰検証を追加。
 - 2026-12-06：[ページ変更種別とサイドメニューの表示](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#ページ変更種別とサイドメニューの表示)でlocale別の候補route pathnameを保持し、表示中localeの既存sidebarリンクとの一致を同位置置換の条件とした。fallbackはリンクが存在しない場合に限る。
 - 2026-12-06：[ページ変更種別とサイドメニューの表示](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#ページ変更種別とサイドメニューの表示)で標準loader既定IDの再現規則を固定し、候補route解決エラーと正常解決後のsidebarリンク不在を別状態にした。Astro 7.4.13／Starlight 0.43.2を基準fixtureとし、peer範囲更新時の最小版・更新後版検証を追加。
+- 2026-12-08：[技術構成](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#技術構成)の検証基準をAstro 7.4.14／Starlight 0.43.2へ更新し、peer dependency を現行ラインに限定。Node.js の下限をAstroの要件に合わせ、最低対応版の互換性保証は行わない。
+- 2026-12-08：Starlight 0.40.0はAstro 6.4.5以上、0.41.0はAstro 7.0.2以上を要求するため、Astro 7と共存できるpeer下限をAstro 7.0.2／Starlight 0.41.0に変更。上限はAstro 8／Starlight 0.44の破壊的変更を自動で取り込まないよう固定。
+- 2026-12-09：Starlight 0.41.0の `astro-expressive-code@0.43.1` がAstro 7をpeer対応範囲外としていたため、Astro 7と整合する最小組み合わせをAstro 7.2.10／Starlight 0.42.0に変更。Astro 8／Starlight 0.44は依然として自動で取り込まない。
+- 2026-12-09：npm advisoryの修正版を確認し、既知の脆弱性を含むAstro 7.4.13以前をサポート範囲から外す。peer下限をAstro 7.4.14／Starlight 0.42.0へ更新し、Node下限もAstro 7.4.14に合わせる。
+- 2026-12-11：[技術構成](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#技術構成)に通常のワークスペースでlockfileが解決するAstro 7.5.0と、隔離ビルドで確認した最小対応版Astro 7.4.14を区別して記載。

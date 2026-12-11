@@ -7,7 +7,7 @@ description: Git の比較基準、Starlight の原本ファイルとの対応�
 
 ## 技術構成
 
-- 実装は `packages/starlight-diff` に置く。TypeScript、Astro、Starlight とローカルの Git コマンドを使う。ワークスペースの検証基準は Astro 7.4.13、Starlight 0.43.2、Node.js 24。既存の Astro と Starlight の peer dependency 宣言は維持し、旧バージョンのルートデータの渡し方にも対応する。
+- 実装は `packages/starlight-diff` に置く。TypeScript、Astro、Starlight とローカルの Git コマンドを使う。通常のワークスペース検証では lockfile の解決版である Astro 7.5.0／Starlight 0.43.2 と Node.js 24 を使う。peer dependency は Astro `>=7.4.14 <8.0.0`、Starlight `>=0.42.0 <0.44.0` とする。最小対応組み合わせの Astro 7.4.14／Starlight 0.42.0 は隔離したワークスペースでビルドを検証済み。Node.js の実行下限は `>=22.23.4`。既知のAstro脆弱性[GHSA-r3h5-4585-7x3w](https://github.com/withastro/astro/security/advisories/GHSA-r3h5-4585-7x3w)、[GHSA-mh32-jxcr-mh9f](https://github.com/withastro/astro/security/advisories/GHSA-mh32-jxcr-mh9f)、[GHSA-r7x2-725f-h4m9](https://github.com/withastro/astro/security/advisories/GHSA-r7x2-725f-h4m9)、[GHSA-3285-4h5r-3q5x](https://github.com/withastro/astro/security/advisories/GHSA-3285-4h5r-3q5x)の修正前版をサポート対象に含めない。Starlight 0.40はAstro 6系を要求し、0.41はAstro 7対応を宣言する一方で推移依存がAstro 7を許可しないため対象外とする。旧バージョンのルートデータ取得分岐は実装に残すが、現行peer範囲外のバージョン互換性は保証しない。
 - Git コマンドの呼び出しに simple-git を使う。変更行の比較と段落内の置き換えには jsdiff を使う。Markdown の構造と原本内の行範囲を mdast-util で取得し、Starlight がレンダリングした本文に対応づける。
 - 本文差分と追加・修正・削除ページの情報を生成し、Vite 仮想モジュール経由で本文コンポーネントとサイドバー middleware に渡す。ビルド時は事前計算し、開発時はページまたはサイドバー要求時に取得する。
 - 対象範囲はローカルの `docs` コレクションが使う Markdown 系のテキスト原本。規模と実行時間に数値目標は設けない。対象ディレクトリに Git の列挙を絞り、同一パスを一度だけ比較する。

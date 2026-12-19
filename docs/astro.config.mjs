@@ -3,8 +3,26 @@ import { defineConfig } from 'astro/config';
 import astroD2 from 'astro-d2';
 import starlightDiff from 'starlight-diff';
 
+const environments = {
+	githubPages: {
+		site: 'https://ryuta1005.github.io',
+		base: '/starlight-diff',
+		baseBranch: 'demo/base',
+	},
+	local: {
+		site: undefined,
+		base: '',
+		baseBranch: 'main',
+	},
+};
+
+const config =
+	environments[process.env.BUILD_FOR_GITHUB_PAGES === 'true' ? 'githubPages' : 'local'];
+
 export default defineConfig({
-	redirects: { '/': '/en/' },
+	site: config.site,
+	base: config.base,
+	redirects: { '/': `${config.base}/en/` },
 	integrations: [
 		astroD2({ experimental: { useD2js: true } }),
 		starlight({
@@ -14,7 +32,7 @@ export default defineConfig({
 				en: { label: 'English', lang: 'en' },
 				ja: { label: '日本語', lang: 'ja' },
 			},
-			plugins: [starlightDiff({ baseBranch: 'main' })],
+			plugins: [starlightDiff({ baseBranch: config.baseBranch })],
 		}),
 	],
 });

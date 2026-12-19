@@ -99,18 +99,19 @@ const { head } = Astro.locals.starlightRoute;
 `,
 			);
 		}
-		await writeFile(
-			configPath,
-			config.replace(
+		config = config
+			.replace(
+				/const config =\s*environments\[[^\]]+\];/,
+				`const config = { ...environments.local, base: ${JSON.stringify(base?.replace(/\/$/, '') ?? '')} };`,
+			)
+			.replace(
 				'defineConfig({',
-				`defineConfig({\n\tcacheDir: './.astro/cache',\n\tvite: { cacheDir: './.astro/vite' },${base === undefined ? '' : `\n\tbase: ${JSON.stringify(base)},`}`,
-			),
-		);
-		config = await readFile(configPath, 'utf8');
-		config = config.replace(
-			/starlightDiff\(\{\s*baseBranch:\s*(['"])main\1\s*\}\)/,
-			`starlightDiff(${pluginOptionsSource})`,
-		);
+				"defineConfig({\n\tcacheDir: './.astro/cache',\n\tvite: { cacheDir: './.astro/vite' },",
+			)
+			.replace(
+				/starlightDiff\(\{\s*baseBranch:\s*config\.baseBranch\s*\}\)/,
+				`starlightDiff(${pluginOptionsSource})`,
+			);
 		const locales = {
 			ja: "defaultLocale: 'ja',\n\t\t\tlocales: { ja: { label: '日本語', lang: 'ja' } }",
 			en: "defaultLocale: 'en',\n\t\t\tlocales: { en: { label: 'English', lang: 'en' } }",

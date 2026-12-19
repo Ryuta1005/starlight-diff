@@ -8,11 +8,13 @@ const environments = {
 		site: 'https://ryuta1005.github.io',
 		base: '/starlight-diff',
 		baseBranch: 'demo/base',
+		defaultVisible: true,
 	},
 	local: {
 		site: undefined,
 		base: '',
 		baseBranch: 'main',
+		defaultVisible: true,
 	},
 };
 
@@ -32,7 +34,9 @@ export default defineConfig({
 				en: { label: 'English', lang: 'en' },
 				ja: { label: '日本語', lang: 'ja' },
 			},
-			plugins: [starlightDiff({ baseBranch: config.baseBranch })],
+			plugins: [
+				starlightDiff({ baseBranch: config.baseBranch, defaultVisible: config.defaultVisible }),
+			],
 		}),
 	],
 });

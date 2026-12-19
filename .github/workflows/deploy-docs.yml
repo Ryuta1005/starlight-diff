@@ -22,7 +22,19 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Prepare the comparison branch
-        run: git branch demo/base refs/remotes/origin/demo/base
+        run: |
+          index_dir=$(mktemp -d)
+          trap 'rm -rf "$index_dir"' EXIT
+          export GIT_INDEX_FILE="$index_dir/index"
+          git read-tree HEAD
+          git restore --source=refs/remotes/origin/demo/base --staged -- \
+            docs/src/content/docs/en/user/examples \
+            docs/src/content/docs/ja/user/examples
+          tree=$(git write-tree)
+          comparison_commit=$(git -c user.name='GitHub Actions' \
+            -c user.email='github-actions[bot]@users.noreply.github.com' \
+            commit-tree "$tree" -p HEAD -m 'Prepare docs demo comparison')
+          git branch demo/base "$comparison_commit"
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:

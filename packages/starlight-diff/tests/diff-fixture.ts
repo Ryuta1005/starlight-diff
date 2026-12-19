@@ -109,7 +109,7 @@ const { head } = Astro.locals.starlightRoute;
 				"defineConfig({\n\tcacheDir: './.astro/cache',\n\tvite: { cacheDir: './.astro/vite' },",
 			)
 			.replace(
-				/starlightDiff\(\{\s*baseBranch:\s*config\.baseBranch\s*\}\)/,
+				/starlightDiff\(\{\s*baseBranch:\s*config\.baseBranch,\s*defaultVisible:\s*config\.defaultVisible,?\s*\}\)/,
 				`starlightDiff(${pluginOptionsSource})`,
 			);
 		const locales = {

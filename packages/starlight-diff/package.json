@@ -1,21 +1,31 @@
 {
   "name": "starlight-diff",
   "version": "0.1.0",
-  "description": "Display Git branch differences in Starlight documentation",
+  "description": "A Starlight plugin to review Git diffs directly in your documentation.",
   "keywords": [
     "astro",
-    "starlight",
-    "git",
     "diff",
-    "documentation"
+    "git",
+    "plugin",
+    "spec-driven-development",
+    "starlight",
+    "documentation",
+    "git-diff",
+    "markdown",
+    "review"
   ],
-  "homepage": "https://github.com/Ryuta1005/starlight-diff#readme",
+  "homepage": "https://ryuta1005.github.io/starlight-diff/",
   "bugs": {
     "url": "https://github.com/Ryuta1005/starlight-diff/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Ryuta1005/starlight-diff.git"
+    "url": "git+https://github.com/Ryuta1005/starlight-diff.git",
+    "directory": "packages/starlight-diff"
+  },
+  "author": "Ryuta Otsuka",
+  "publishConfig": {
+    "access": "public"
   },
   "type": "module",
   "exports": {

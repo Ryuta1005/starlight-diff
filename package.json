@@ -11,6 +11,7 @@
     "format": "biome format --write .",
     "format:check": "biome format .",
     "lint": "biome lint --error-on-warnings .",
+    "lint:package": "publint --strict ./packages/starlight-diff",
     "check": "biome check --error-on-warnings . && npm run check:types",
     "check:types": "npm exec --workspace example -- astro sync && tsc --noEmit -p packages/starlight-diff/tsconfig.json",
     "test:task-plan": "node --test .specify/scripts/validate-task-plan.test.mjs",
@@ -23,6 +24,7 @@
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^5.1.2",
+    "publint": "^0.3.25",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },

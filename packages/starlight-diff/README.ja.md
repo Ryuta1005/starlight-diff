@@ -1,8 +1,24 @@
-# starlight-diff
+<div align="center">
+  <h1>Starlight Diff</h1>
+  <p>ドキュメント上で Git の差分を確認できる Starlight プラグインです。</p>
+  <p>
+    <a href="https://github.com/Ryuta1005/starlight-diff/blob/main/assets/starlight-diff-preview.png" title="Starlight Diff のスクリーンショット">
+      <img alt="Starlight Diff で本文の追加・削除とサイドバーのページ変更マークを表示した例" src="https://raw.githubusercontent.com/Ryuta1005/starlight-diff/main/assets/starlight-diff-preview.png" width="760" />
+    </a>
+  </p>
+  <p>
+    <a href="https://www.npmjs.com/package/starlight-diff"><img alt="npm バージョン" src="https://img.shields.io/npm/v/starlight-diff.svg" /></a>
+    <a href="https://www.npmjs.com/package/starlight-diff"><img alt="npm 週間ダウンロード数" src="https://img.shields.io/npm/dw/starlight-diff.svg" /></a>
+    <a href="./LICENSE"><img alt="ライセンス" src="https://img.shields.io/github/license/Ryuta1005/starlight-diff.svg" /></a>
+  </p>
+  <p>
+    <a href="https://ryuta1005.github.io/starlight-diff/ja/user/getting-started/">ドキュメント</a> ·
+    <a href="https://ryuta1005.github.io/starlight-diff/ja/user/examples/menu/">デモ</a> ·
+    <a href="./README.md">English</a>
+  </p>
+</div>
 
-Git ブランチ間の差分を Starlight サイトで表示する Astro インテグレーションです。ベースブランチから現在の作業ツリーへ変更された Markdown / MDX の本文を行単位で表示し、サイドバーにも追加・変更・削除ページを反映します。
-
-[English README](./README.md)
+ベースブランチから現在の作業ツリーへ変更された Markdown / MDX の本文を行単位で表示し、サイドバーにも追加・変更・削除ページを反映します。
 
 ## インストール
 

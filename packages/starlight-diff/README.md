@@ -1,8 +1,24 @@
-# starlight-diff
+<div align="center">
+  <h1>Starlight Diff</h1>
+  <p>A Starlight plugin to review Git diffs directly in your documentation.</p>
+  <p>
+    <a href="https://github.com/Ryuta1005/starlight-diff/blob/main/assets/starlight-diff-preview.png" title="Screenshot of Starlight Diff">
+      <img alt="Starlight Diff showing inline additions and deletions and sidebar page change markers" src="https://raw.githubusercontent.com/Ryuta1005/starlight-diff/main/assets/starlight-diff-preview.png" width="760" />
+    </a>
+  </p>
+  <p>
+    <a href="https://www.npmjs.com/package/starlight-diff"><img alt="npm version" src="https://img.shields.io/npm/v/starlight-diff.svg" /></a>
+    <a href="https://www.npmjs.com/package/starlight-diff"><img alt="Weekly npm downloads" src="https://img.shields.io/npm/dw/starlight-diff.svg" /></a>
+    <a href="./LICENSE"><img alt="License" src="https://img.shields.io/github/license/Ryuta1005/starlight-diff.svg" /></a>
+  </p>
+  <p>
+    <a href="https://ryuta1005.github.io/starlight-diff/en/user/getting-started/">Documentation</a> ·
+    <a href="https://ryuta1005.github.io/starlight-diff/en/user/examples/menu/">Live Demo</a> ·
+    <a href="./README.ja.md">日本語</a>
+  </p>
+</div>
 
-An Astro integration that displays Git branch differences in a Starlight website. It compares Markdown and MDX content with a base branch and shows line-level changes in page bodies and added, modified, or deleted pages in the sidebar.
-
-[日本語版 README](./README.ja.md)
+An Astro integration that compares Markdown and MDX content with a base branch and shows line-level changes in page bodies and added, modified, or deleted pages in the sidebar.
 
 ## Installation
 

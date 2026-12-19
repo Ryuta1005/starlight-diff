@@ -1,6 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { Page } from '@playwright/test';
 import { expect, test } from './diff-fixture.js';
 
 const diffSelector =
@@ -130,51 +131,45 @@ test('uses the matching collection entry for fallback and the legacy props shape
 	diffFixture,
 	page,
 }) => {
-	const fixture = await diffFixture(async (root) => {
-		const astroConfig = join(root, 'astro.config.mjs');
-		const setup = await readFile(astroConfig, 'utf8');
-		await writeFile(
-			astroConfig,
-			setup.replace(
-				/locales:\s*\{\s*ja:\s*\{[^}]*\}\s*\}/,
-				"locales: { ja: { label: '日本語', lang: 'ja' }, en: { label: 'English', lang: 'en' } }",
-			),
-		);
-		await write(root, `${sources}/primary.md`, document('title: Primary', 'original primary'));
-		await write(root, `${sources}/other.md`, document('title: Other', 'original other'));
-		await write(
-			root,
-			`${sources}/synthetic.md`,
-			document(
-				'title: Source used by a docs route\nslug: ja/synthetic-source',
-				'original synthetic',
-			),
-		);
-		await write(
-			root,
-			'src/pages/ja/synthetic.astro',
-			`---
+	const fixture = await diffFixture(
+		async (root) => {
+			await write(root, `${sources}/primary.md`, document('title: Primary', 'original primary'));
+			await write(root, `${sources}/other.md`, document('title: Other', 'original other'));
+			await write(
+				root,
+				`${sources}/synthetic.md`,
+				document(
+					'title: Source used by a docs route\nslug: ja/synthetic-source',
+					'original synthetic',
+				),
+			);
+			await write(
+				root,
+				'src/pages/ja/synthetic.astro',
+				`---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 ---
 <StarlightPage frontmatter={{ title: 'Synthetic page' }}><p>Synthetic body</p></StarlightPage>
 `,
-		);
-		const component = fileURLToPath(
-			new URL('../src/components/MarkdownContent.astro', import.meta.url),
-		);
-		// Exercise Astro.props.entry with the installed Starlight version.
-		await write(
-			root,
-			'src/pages/legacy-diff.astro',
-			`---
+			);
+			const component = fileURLToPath(
+				new URL('../src/components/MarkdownContent.astro', import.meta.url),
+			);
+			// Exercise Astro.props.entry with the installed Starlight version.
+			await write(
+				root,
+				'src/pages/legacy-diff.astro',
+				`---
 import { getEntry } from 'astro:content';
 import MarkdownContent from ${JSON.stringify(component)};
 const entry = await getEntry('docs', 'ja/primary');
 ---
 <html lang="ja"><body><MarkdownContent entry={entry}><p>updated primary</p></MarkdownContent></body></html>
 `,
-		);
-	});
+			);
+		},
+		{ language: 'ja-en' },
+	);
 	await write(
 		fixture.siteRoot,
 		`${sources}/primary.md`,
@@ -364,45 +359,16 @@ for (const mode of ['build', 'dev'] as const) {
 					'README.md',
 					document('title: Excluded viewer README', 'Non-document baseline body.'),
 				);
-				await write(
-					root,
-					'docs-pattern.mjs',
-					`export const docsPattern = ['**/*.md', '!viewer/**/*.md'];\n`,
-				);
-				await writeFile(
-					join(root, 'src/content.config.ts'),
-					`import { defineCollection } from 'astro:content';
-import { glob } from 'astro/loaders';
-import { docsSchema } from '@astrojs/starlight/schema';
-import { docsPattern } from '../docs-pattern.mjs';
-
-export const collections = {
-	docs: defineCollection({
-    loader: glob({ base: '..', pattern: docsPattern }),
-		schema: docsSchema(),
-	}),
-};
-`,
-				);
-				await writeFile(
-					join(root, 'astro.config.mjs'),
-					`import starlight from '@astrojs/starlight';
-import { defineConfig } from 'astro/config';
-import starlightDiff from 'starlight-diff';
-import { docsPattern } from './docs-pattern.mjs';
-
-export default defineConfig({
-  integrations: [starlight({ title: 'External docs', plugins: [starlightDiff({ baseBranch: 'diff-base', docsDir: '..', docsPattern })] })],
-});
-`,
-				);
 			},
-			{ sitePath: 'docs/viewer' },
+			{
+				sitePath: 'docs/viewer',
+				externalDocs: { docsDir: '..', docsPattern: ['**/*.md', '!viewer/**/*.md'] },
+			},
 		);
 		let origin = '';
 		if (mode === 'dev') {
 			origin = await fixture.dev();
-			await page.goto(`${origin}/example/`);
+			await openLivePage(page, `${origin}/example/`);
 			await expect(page.locator('main .sl-markdown-content')).toHaveText(
 				'Before external content.',
 			);
@@ -434,14 +400,8 @@ export default defineConfig({
 			.locator('a[data-starlight-diff="deleted"]')
 			.filter({ hasText: 'Retired page' });
 
-		await expect
-			.poll(async () => {
-				await page.reload().catch((error: unknown) => {
-					if (!(error instanceof Error) || !error.message.includes('ERR_ABORTED')) throw error;
-				});
-				return added.allTextContents();
-			})
-			.toEqual(['After']);
+		await expect(added).toHaveCount(1);
+		await expect(added).toHaveJSProperty('textContent', 'After');
 		await expect(added).toHaveText('After');
 		await expect(removed).toHaveText('Before');
 		await expect(addedLink).toHaveCount(1);
@@ -464,6 +424,42 @@ export default defineConfig({
 	});
 }
 
+function isViteConnected(payload: string | Buffer) {
+	if (typeof payload !== 'string') return false;
+	let message: unknown;
+	try {
+		message = JSON.parse(payload);
+	} catch {
+		return false;
+	}
+	return (
+		typeof message === 'object' &&
+		message !== null &&
+		'type' in message &&
+		message.type === 'connected'
+	);
+}
+
+// Page load can finish before Vite is ready to deliver the first file change.
+async function openLivePage(page: Page, url: string) {
+	const { host } = new URL(url);
+	const connected = page
+		.waitForEvent('websocket', (socket) => {
+			const endpoint = new URL(socket.url());
+			return (
+				endpoint.protocol === 'ws:' &&
+				endpoint.host === host &&
+				endpoint.pathname === '/' &&
+				Boolean(endpoint.searchParams.get('token'))
+			);
+		})
+		.then((socket) =>
+			socket.waitForEvent('framereceived', ({ payload }) => isViteConnected(payload)),
+		);
+	const [response] = await Promise.all([page.goto(url), connected]);
+	return response;
+}
+
 test('shows current source differences without rebuilding in the dev server', async ({
 	diffFixture,
 	page,
@@ -472,7 +468,7 @@ test('shows current source differences without rebuilding in the dev server', as
 	const baseline = document('title: Live diff', 'Use Node.js 22 for local preview.');
 	const fixture = await diffFixture((root) => write(root, path, baseline));
 	const origin = await fixture.dev();
-	const response = await page.goto(`${origin}/ja/live-diff/`);
+	const response = await openLivePage(page, `${origin}/ja/live-diff/`);
 	expect(response?.status()).toBe(200);
 	await expect(page.locator('.sl-markdown-content')).toHaveText(
 		'Use Node.js 22 for local preview.',
@@ -498,20 +494,27 @@ test('refreshes sidebar file changes while the dev server is running', async ({
 	const baseline = document('title: Retired page', '## Details\n\nEarlier content.');
 	const fixture = await diffFixture((root) => write(root, path, baseline));
 	const origin = await fixture.dev();
-	await page.goto(`${origin}/ja/developer/rules/`);
+	await openLivePage(page, `${origin}/ja/developer/rules/`);
 	const sidebar = page.locator('#starlight__sidebar');
 	await expect(sidebar.locator('a[data-starlight-diff]')).toHaveCount(0);
 
-	await write(fixture.siteRoot, `${sources}/live-new.md`, document('title: New page', 'New.'));
-	await rm(join(fixture.siteRoot, path));
 	const addedLink = sidebar
 		.locator('a[data-starlight-diff="added"]')
 		.filter({ hasText: 'New page' });
 	const deletedLink = sidebar
 		.locator('a[data-starlight-diff="deleted"]')
 		.filter({ hasText: 'Retired page' });
-	await expect(addedLink).toHaveCount(1);
+
+	await write(fixture.siteRoot, `${sources}/live-solo.md`, document('title: Solo page', 'Solo.'));
+	const soloLink = sidebar
+		.locator('a[data-starlight-diff="added"]')
+		.filter({ hasText: 'Solo page' });
+	await expect(soloLink).toHaveCount(1);
+
+	await write(fixture.siteRoot, `${sources}/live-new.md`, document('title: New page', 'New.'));
+	await rm(join(fixture.siteRoot, path));
 	await expect(deletedLink).toHaveCount(1);
+	await expect(addedLink).toHaveCount(1);
 	await expect(addedLink).toHaveAttribute('href', '/ja/live-new/');
 	await deletedLink.click();
 	await expect(page.locator('main h1')).toHaveText('Retired page');

@@ -1,130 +1,83 @@
-import { execFile } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { execFile, fork } from 'node:child_process';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { devNull } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { test as base } from '@playwright/test';
-import { dev as astroDev, preview as astroPreview } from 'astro';
+import { createFixtureSite, type DiffFixtureOptions, defaultBase } from './fixture-site.js';
 
 const run = promisify(execFile);
 const workspace = fileURLToPath(new URL('../../../', import.meta.url));
-const docs = join(workspace, 'docs');
 const nodeModules = join(workspace, 'node_modules');
 const astroCli = join(nodeModules, 'astro/bin/astro.mjs');
-const defaultBase = 'diff-base';
 // Vite ignores test-results when watching for content edits.
 const fixtureDir = join(workspace, '.starlight-diff-tests');
 
 type Prepare = (siteRoot: string) => Promise<void>;
 
-interface DiffFixtureOptions {
-	sitePath?: string;
-	base?: string;
-	baseBranch?: string | null;
-	defaultVisible?: unknown;
-	language?: 'ja' | 'en' | 'ja-en';
-	componentOverrides?: Partial<Record<'Header' | 'ThemeSelect', string>>;
-	clientRouter?: boolean;
+function startServer(root: string, mode: 'dev' | 'preview', env: NodeJS.ProcessEnv) {
+	const child = fork(new URL('./fixture-server.mjs', import.meta.url), [mode], {
+		cwd: root,
+		env: { ...env, ASTRO_TELEMETRY_DISABLED: '1' },
+		execArgv: [],
+	});
+	const exited = new Promise<number | NodeJS.Signals | null>((resolve) => {
+		child.once('exit', (code, signal) => resolve(signal ?? code));
+	});
+	const origin = new Promise<string>((resolve, reject) => {
+		child.once('error', reject);
+		child.once('message', (port: unknown) => {
+			if (typeof port !== 'number' || port <= 0) return reject(new Error(`Invalid ${mode} port`));
+			resolve(`http://127.0.0.1:${port}`);
+		});
+		child.once('exit', (code) => reject(new Error(`Astro ${mode} exited before ready: ${code}`)));
+	});
+	return {
+		origin,
+		async stop() {
+			// A failed spawn rejects origin but has no process to disconnect or await.
+			if (child.pid === undefined) return;
+			if (child.connected) child.disconnect();
+			let forced = false;
+			const deadline = setTimeout(() => {
+				forced = true;
+				child.kill('SIGKILL');
+			}, 5_000);
+			const result = await exited;
+			clearTimeout(deadline);
+			if (forced) throw new Error(`Astro ${mode} shutdown timed out; exit: ${result}`);
+			if (result !== 0) throw new Error(`Astro ${mode} exited unexpectedly: ${result}`);
+		},
+	};
 }
 
-async function createDiffFixture(
-	prepare?: Prepare,
-	{
-		sitePath = 'docs',
-		base,
-		baseBranch,
-		defaultVisible,
-		language = 'ja',
-		componentOverrides = {},
-		clientRouter = false,
-	}: DiffFixtureOptions = {},
-) {
+async function createDiffFixture(prepare?: Prepare, options: DiffFixtureOptions = {}) {
 	// Keep Astro's compiled modules and workspace dependencies under the same root.
 	await mkdir(fixtureDir, { recursive: true });
 	const repoRoot = await mkdtemp(join(fixtureDir, 'starlight-diff-e2e-'));
-	const siteRoot = join(repoRoot, sitePath);
+	const siteRoot = join(repoRoot, options.sitePath ?? 'docs');
 	const gitEnv = { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1' };
 	const git = async (...args: string[]) =>
 		(await run('git', args, { cwd: repoRoot, env: gitEnv })).stdout;
-	let server: Awaited<ReturnType<typeof astroPreview>> | undefined;
-	let devServer: Awaited<ReturnType<typeof astroDev>> | undefined;
+	let server: ReturnType<typeof startServer> | undefined;
+	let devServer: ReturnType<typeof startServer> | undefined;
 
 	async function dispose() {
 		try {
-			await Promise.all([server?.stop(), devServer?.stop()]);
-			if (devServer) await new Promise((resolve) => setTimeout(resolve, 600));
+			const results = await Promise.allSettled([server?.stop(), devServer?.stop()]);
+			for (const result of results) {
+				if (result.status === 'rejected') throw result.reason;
+			}
 		} finally {
 			await rm(repoRoot, { recursive: true, force: true });
 		}
 	}
 
+	let buildArgs: Awaited<ReturnType<typeof createFixtureSite>>;
 	try {
-		await cp(docs, siteRoot, {
-			recursive: true,
-			filter: (path) =>
-				path === docs || !['.astro', 'dist', 'node_modules'].includes(path.slice(docs.length + 1)),
-		});
+		buildArgs = await createFixtureSite(siteRoot, options);
 		await writeFile(join(repoRoot, '.gitignore'), '.astro/\ndist/\n');
-		const configPath = join(siteRoot, 'astro.config.mjs');
-		let config = await readFile(configPath, 'utf8');
-		const branch =
-			baseBranch === null
-				? undefined
-				: `baseBranch: process.env.STARLIGHT_DIFF_TEST_BRANCH ?? ${JSON.stringify(baseBranch ?? defaultBase)}`;
-		const pluginOptions = [
-			branch,
-			defaultVisible === undefined
-				? undefined
-				: `defaultVisible: ${JSON.stringify(defaultVisible)}`,
-		]
-			.filter((option) => option !== undefined)
-			.join(', ');
-		const pluginOptionsSource = pluginOptions ? `{ ${pluginOptions} }` : '{}';
-		const components = {
-			...componentOverrides,
-			...(clientRouter ? { Head: './src/components/ClientRouterHead.astro' } : {}),
-		};
-		if (clientRouter) {
-			const headPath = join(siteRoot, 'src/components/ClientRouterHead.astro');
-			await mkdir(dirname(headPath), { recursive: true });
-			await writeFile(
-				headPath,
-				`---
-import { ClientRouter } from 'astro:transitions';
-const { head } = Astro.locals.starlightRoute;
----
-{head.map(({ tag: Tag, attrs, content }) => <Tag {...attrs} set:html={content} />)}
-<ClientRouter />
-`,
-			);
-		}
-		config = config
-			.replace(
-				/const config =\s*environments\[[^\]]+\];/,
-				`const config = { ...environments.local, base: ${JSON.stringify(base?.replace(/\/$/, '') ?? '')} };`,
-			)
-			.replace(
-				'defineConfig({',
-				"defineConfig({\n\tcacheDir: './.astro/cache',\n\tvite: { cacheDir: './.astro/vite' },",
-			)
-			.replace(
-				/starlightDiff\(\{\s*baseBranch:\s*config\.baseBranch,\s*defaultVisible:\s*config\.defaultVisible,?\s*\}\)/,
-				`starlightDiff(${pluginOptionsSource})`,
-			);
-		const locales = {
-			ja: "defaultLocale: 'ja',\n\t\t\tlocales: { ja: { label: '日本語', lang: 'ja' } }",
-			en: "defaultLocale: 'en',\n\t\t\tlocales: { en: { label: 'English', lang: 'en' } }",
-			'ja-en':
-				"defaultLocale: 'ja',\n\t\t\tlocales: { ja: { label: '日本語', lang: 'ja' }, en: { label: 'English', lang: 'en' } }",
-		};
-		config = config
-			.replace(/defaultLocale: 'ja',\s*locales: \{(?:.|\n)*?\}\s*\},/, `${locales[language]},`)
-			.replace(
-				"title: 'Starlight Diff',",
-				`title: 'Starlight Diff',${Object.keys(components).length === 0 ? '' : `\n\t\t\tcomponents: ${JSON.stringify(components)},`}`,
-			);
-		await writeFile(configPath, config);
 		await prepare?.(siteRoot);
 		await git('init', '--initial-branch', defaultBase);
 		await git('config', 'user.name', 'Starlight Diff Tests');
@@ -141,11 +94,12 @@ const { head } = Astro.locals.starlightRoute;
 		repoRoot,
 		siteRoot,
 		git,
-		async build(baseBranch = defaultBase) {
+		async build(baseBranch?: string) {
+			const args = [astroCli, 'build', ...(await buildArgs(baseBranch))];
 			try {
-				const { stdout, stderr } = await run(process.execPath, [astroCli, 'build'], {
+				const { stdout, stderr } = await run(process.execPath, args, {
 					cwd: siteRoot,
-					env: { ...gitEnv, ASTRO_TELEMETRY_DISABLED: '1', STARLIGHT_DIFF_TEST_BRANCH: baseBranch },
+					env: { ...gitEnv, ASTRO_TELEMETRY_DISABLED: '1' },
 					timeout: 45_000,
 					maxBuffer: 4 * 1024 * 1024,
 				});
@@ -157,20 +111,12 @@ const { head } = Astro.locals.starlightRoute;
 			}
 		},
 		async preview() {
-			server ??= await astroPreview({
-				root: siteRoot,
-				server: { host: '127.0.0.1', port: 0 },
-				logLevel: 'silent',
-			});
-			return `http://127.0.0.1:${server.port}`;
+			server ??= startServer(siteRoot, 'preview', gitEnv);
+			return server.origin;
 		},
 		async dev() {
-			devServer ??= await astroDev({
-				root: siteRoot,
-				server: { host: '127.0.0.1', port: 0 },
-				logLevel: 'silent',
-			});
-			return `http://127.0.0.1:${devServer.address.port}`;
+			devServer ??= startServer(siteRoot, 'dev', gitEnv);
+			return devServer.origin;
 		},
 		dispose,
 	};

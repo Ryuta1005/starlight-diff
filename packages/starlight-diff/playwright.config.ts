@@ -11,7 +11,8 @@ export default defineConfig({
 		baseURL: `http://127.0.0.1:${previewPort}`,
 	},
 	webServer: {
-		command: `npm run preview --workspace example -- --host 127.0.0.1 --port ${previewPort}`,
+		// Keep the preview in the foreground without taking over a developer's Astro lock.
+		command: `npm run preview --workspace example -- --ignore-lock --host 127.0.0.1 --port ${previewPort}`,
 		url: `http://127.0.0.1:${previewPort}`,
 		reuseExistingServer: !process.env.CI,
 		timeout: 30_000,

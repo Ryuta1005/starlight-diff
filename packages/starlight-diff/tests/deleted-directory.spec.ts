@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { expect, test } from './diff-fixture.js';
 
@@ -8,7 +8,7 @@ for (const layout of ['default', 'configured'] as const) {
 			diffFixture,
 			page,
 		}) => {
-			const fixture = await diffFixture(async (root) => {
+			async function prepare(root: string) {
 				const path = join(root, 'src/content/docs/ja/developer/rules/nested/retired.mdx');
 				await mkdir(dirname(path), { recursive: true });
 				await writeFile(path, '---\ntitle: Nested retired\n---\nArchived nested body.\n');
@@ -21,21 +21,15 @@ export async function GET() {
 }
 `,
 				);
-				if (layout === 'configured') {
-					const config = join(root, 'astro.config.mjs');
-					await writeFile(
-						config,
-						(await readFile(config, 'utf8')).replace(
-							/title: (['"])Starlight Diff\1,/,
-							`title: 'Starlight Diff',
-						sidebar: [
-							{ label: 'Home', link: '/' },
-							{ label: 'Custom rules', items: [{ autogenerate: { directory: 'developer/rules' } }] },
-						],`,
-						),
-					);
-				}
-			});
+			}
+			const sidebars = {
+				default: undefined,
+				configured: [
+					{ label: 'Home', link: '/' },
+					{ label: 'Custom rules', items: [{ autogenerate: { directory: 'developer/rules' } }] },
+				],
+			};
+			const fixture = await diffFixture(prepare, { sidebar: sidebars[layout] });
 			let origin = '';
 			if (mode === 'dev') {
 				origin = await fixture.dev();
@@ -107,22 +101,21 @@ for (const mode of ['build', 'dev'] as const) {
 		page,
 	}) => {
 		const source = 'src/content/docs/ja/developer/rules/retired-custom.mdx';
-		const fixture = await diffFixture(async (root) => {
+		async function prepare(root: string) {
 			const path = join(root, source);
 			await mkdir(dirname(path), { recursive: true });
 			await writeFile(
 				path,
 				'---\ntitle: Retired custom page\nslug: ja/retired-custom-route\n---\nHistorical custom route body.\n',
 			);
-			const config = join(root, 'astro.config.mjs');
-			await writeFile(
-				config,
-				(await readFile(config, 'utf8')).replace(
-					/title: (['"])Starlight Diff\1,/,
-					`title: 'Starlight Diff',
-					sidebar: [{ label: 'Archived pages', items: [{ label: 'Retired custom page', link: '/retired-custom-route/' }] }],`,
-				),
-			);
+		}
+		const fixture = await diffFixture(prepare, {
+			sidebar: [
+				{
+					label: 'Archived pages',
+					items: [{ label: 'Retired custom page', link: '/retired-custom-route/' }],
+				},
+			],
 		});
 		await fixture.git('rm', `docs/${source}`);
 

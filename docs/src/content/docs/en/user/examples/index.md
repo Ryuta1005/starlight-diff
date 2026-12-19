@@ -7,7 +7,7 @@ Sample Café serves pour-over coffee and espresso drinks. Drop in for a cup or t
 
 ## Opening hours
 
-- Weekdays 9:00 am–6:00 pm
+- Weekdays 8:00 am–6:00 pm
 - Weekends and public holidays 10:00 am–5:00 pm
 
 [View the menu](./menu/)

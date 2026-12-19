@@ -1,8 +1,28 @@
-# Starlight Diff
+<div align="center">
+  <h1>Starlight Diff</h1>
+  <p>A Starlight plugin to review Git diffs directly in your documentation.</p>
+  <p>
+    <a href="./assets/starlight-diff-preview.png" title="Screenshot of Starlight Diff">
+      <img alt="Starlight Diff showing inline additions and deletions and sidebar page change markers" src="./assets/starlight-diff-preview.png" width="760" />
+    </a>
+  </p>
+  <p>
+    <a href="https://www.npmjs.com/package/starlight-diff"><img alt="npm version" src="https://img.shields.io/npm/v/starlight-diff.svg" /></a>
+    <a href="https://www.npmjs.com/package/starlight-diff"><img alt="Weekly npm downloads" src="https://img.shields.io/npm/dw/starlight-diff.svg" /></a>
+    <a href="./LICENSE"><img alt="License" src="https://img.shields.io/github/license/Ryuta1005/starlight-diff.svg" /></a>
+  </p>
+  <p>
+    <a href="https://ryuta1005.github.io/starlight-diff/en/user/getting-started/">Documentation</a> ·
+    <a href="https://ryuta1005.github.io/starlight-diff/en/user/examples/menu/">Live Demo</a> ·
+    <a href="./README.ja.md">日本語</a>
+  </p>
+</div>
 
-Starlight Diff is a plugin that shows line-by-line changes to Markdown and MDX against a local Git branch, and marks added, modified, and deleted pages in the sidebar.
+## Features
 
-[日本語](./README.ja.md)
+- Show line-by-line changes to Markdown and MDX against a local Git branch.
+- Identify added, modified, and deleted pages in the sidebar.
+- Toggle diff display directly from the Starlight header.
 
 ## Quick Start
 

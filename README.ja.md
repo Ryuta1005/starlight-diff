@@ -1,8 +1,28 @@
-# Starlight Diff
+<div align="center">
+  <h1>Starlight Diff</h1>
+  <p>ドキュメント上で Git の差分を確認できる Starlight プラグインです。</p>
+  <p>
+    <a href="./assets/starlight-diff-preview.png" title="Starlight Diff のスクリーンショット">
+      <img alt="Starlight Diff で本文の追加・削除とサイドバーのページ変更マークを表示した例" src="./assets/starlight-diff-preview.png" width="760" />
+    </a>
+  </p>
+  <p>
+    <a href="https://www.npmjs.com/package/starlight-diff"><img alt="npm バージョン" src="https://img.shields.io/npm/v/starlight-diff.svg" /></a>
+    <a href="https://www.npmjs.com/package/starlight-diff"><img alt="npm 週間ダウンロード数" src="https://img.shields.io/npm/dw/starlight-diff.svg" /></a>
+    <a href="./LICENSE"><img alt="ライセンス" src="https://img.shields.io/github/license/Ryuta1005/starlight-diff.svg" /></a>
+  </p>
+  <p>
+    <a href="https://ryuta1005.github.io/starlight-diff/ja/user/getting-started/">ドキュメント</a> ·
+    <a href="https://ryuta1005.github.io/starlight-diff/ja/user/examples/menu/">デモ</a> ·
+    <a href="./README.md">English</a>
+  </p>
+</div>
 
-Starlight Diff は、Git のローカルブランチを基準に Markdown・MDX の差分を本文中に行単位で表示し、追加・変更・削除されたページをサイドバーに示す Starlight プラグインです。
+## 特徴
 
-[English](./README.md)
+- Git のローカルブランチを基準に Markdown・MDX の差分を本文中に行単位で表示。
+- 追加・変更・削除されたページをサイドバーに表示。
+- Starlight のヘッダーから差分表示を切り替え。
 
 ## 使い方
 

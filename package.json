@@ -20,7 +20,7 @@
     "build:example": "npm run build --workspace example"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.11",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^5.1.2",

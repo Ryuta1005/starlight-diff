@@ -29,6 +29,21 @@ export default defineConfig({
 		astroD2({ experimental: { useD2js: true } }),
 		starlight({
 			title: 'Starlight Diff',
+			social: [
+				{
+					icon: 'github',
+					label: 'GitHub',
+					href: 'https://github.com/Ryuta1005/starlight-diff',
+				},
+				{
+					icon: 'npm',
+					label: 'npm',
+					href: 'https://www.npmjs.com/package/starlight-diff',
+				},
+			],
+			editLink: {
+				baseUrl: 'https://github.com/Ryuta1005/starlight-diff/edit/main/docs/',
+			},
 			defaultLocale: 'en',
 			locales: {
 				en: { label: 'English', lang: 'en' },

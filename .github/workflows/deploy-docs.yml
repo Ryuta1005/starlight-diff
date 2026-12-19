@@ -36,7 +36,7 @@ jobs:
             commit-tree "$tree" -p HEAD -m 'Prepare docs demo comparison')
           git branch demo/base "$comparison_commit"
       - name: Set up Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm

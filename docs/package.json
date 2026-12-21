@@ -9,7 +9,7 @@
   "dependencies": {
     "@astrojs/starlight": "^0.43.2",
     "astro": "^7.4.14",
-    "astro-d2": "^0.14.1",
+    "astro-d2": "^0.15.0",
     "starlight-diff": "*"
   }
 }

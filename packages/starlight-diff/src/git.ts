@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +27,7 @@ export function createGit(baseDir: string) {
 async function runOperation<T>(
 	baseBranch: string,
 	operation: string,
-	run: () => Promise<T>,
+	run: () => T | Promise<T>,
 	path?: string,
 ): Promise<T> {
 	try {
@@ -100,6 +101,15 @@ function isBinary(source: Buffer) {
 	return source.subarray(0, 8_000).includes(0);
 }
 
+function blobHashAlgorithm(blobId: string) {
+	if (/^[a-f0-9]{40}$/.test(blobId)) return 'sha1';
+	if (/^[a-f0-9]{64}$/.test(blobId)) return 'sha256';
+}
+
+function gitBlobId(source: Buffer, algorithm: 'sha1' | 'sha256') {
+	return createHash(algorithm).update(`blob ${source.length}\0`).update(source).digest('hex');
+}
+
 function isMarkdown(path: string) {
 	const extension = extname(path).toLowerCase();
 	return extension === '.md' || extension === '.mdx';
@@ -162,9 +172,13 @@ export async function collectChangedSources(
 	);
 	const baselineBlobs = new Map<string, string>();
 	for (const entry of tree.split('\0')) {
-		const blob = entry.match(/^100[0-7]{3} blob ([a-f0-9]+)\t([\s\S]*)$/);
+		const blob = entry.match(/^100[0-7]{3} blob ([^\t]+)\t([\s\S]*)$/);
 		if (blob && isDocsSource(blob[2])) baselineBlobs.set(blob[2], blob[1]);
 	}
+	const replacementRefs = await runOperation(base.name, 'list replacement refs', () =>
+		git.raw(['replace', '--list']),
+	);
+	const canCompareBlobIds = replacementRefs.trim().length === 0;
 
 	const changes: SourceChange[] = [];
 	for (const repoPath of new Set([...sources, ...baselineBlobs.keys()])) {
@@ -188,6 +202,16 @@ export async function collectChangedSources(
 			repoPath,
 		);
 		if (current === 'skip' || (!current && (!blobId || requestedSource !== undefined))) continue;
+		const algorithm = blobId ? blobHashAlgorithm(blobId) : undefined;
+		if (current && blobId && canCompareBlobIds && algorithm) {
+			const currentBlobId = await runOperation(
+				base.name,
+				'calculate worktree blob ID',
+				() => gitBlobId(current, algorithm),
+				repoPath,
+			);
+			if (currentBlobId === blobId) continue;
+		}
 		const baseline = blobId
 			? await runOperation<Buffer>(
 					base.name,

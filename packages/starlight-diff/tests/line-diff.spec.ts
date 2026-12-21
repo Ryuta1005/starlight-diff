@@ -486,6 +486,39 @@ test('shows current source differences without rebuilding in the dev server', as
 	await expect(page.locator(diffSelector)).toHaveCount(0);
 });
 
+test('refreshes current source diffs on reload when only the comparison branch advances in the dev server', async ({
+	diffFixture,
+	page,
+}) => {
+	const path = `${sources}/moving-base.md`;
+	const originalBase = document('title: Moving base', 'Use Node.js 22 for local preview.');
+	const currentSource = document('title: Moving base', 'Use Node.js 24 for local preview.');
+	const advancedBase = document('title: Moving base', 'Use Node.js 20 for local preview.');
+	const fixture = await diffFixture((root) => write(root, path, originalBase));
+	await write(fixture.siteRoot, path, currentSource);
+	await fixture.git('add', `docs/${path}`);
+	await fixture.git('commit', '-qm', 'Commit current source');
+	await fixture.git('switch', '--quiet', '-c', 'diff-base-advanced', 'diff-base');
+	await write(fixture.siteRoot, path, advancedBase);
+	await fixture.git('add', `docs/${path}`);
+	await fixture.git('commit', '-qm', 'Advance comparison base');
+	const advancedBaseCommit = (await fixture.git('rev-parse', 'HEAD')).trim();
+	await fixture.git('switch', '--quiet', 'diff-work');
+
+	const origin = await fixture.dev();
+	await openLivePage(page, `${origin}/ja/moving-base/`);
+	expect(await readFile(join(fixture.siteRoot, path), 'utf8')).toBe(currentSource);
+	await expect(page.locator('.starlight-diff-inline-added')).toHaveText('24');
+	await expect(page.locator('.starlight-diff-inline-removed')).toHaveText('22');
+
+	await fixture.git('update-ref', 'refs/heads/diff-base', advancedBaseCommit);
+
+	await page.reload();
+	expect(await readFile(join(fixture.siteRoot, path), 'utf8')).toBe(currentSource);
+	await expect(page.locator('.starlight-diff-inline-added')).toHaveText('24');
+	await expect(page.locator('.starlight-diff-inline-removed')).toHaveText('20');
+});
+
 test('refreshes sidebar file changes while the dev server is running', async ({
 	diffFixture,
 	page,

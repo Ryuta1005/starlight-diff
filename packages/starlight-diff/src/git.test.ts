@@ -1,14 +1,43 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { devNull, tmpdir } from 'node:os';
 import { delimiter, dirname, join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import type { SimpleGit, SimpleGitOptions } from 'simple-git';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { collectChangedSources, createDocsMatcher, createGit, openComparison } from './git.js';
+
+vi.mock('node:crypto', async (importOriginal) => {
+	const crypto = await importOriginal<typeof import('node:crypto')>();
+	return { ...crypto, createHash: vi.fn(crypto.createHash) };
+});
 
 vi.mock('node:fs/promises', async (importOriginal) => {
 	const fs = await importOriginal<typeof import('node:fs/promises')>();
 	return { ...fs, readFile: vi.fn(fs.readFile) };
+});
+
+// Observe the Git operations while delegating to the real repository.
+const gitCommands = vi.hoisted(() => ({
+	raw: vi.fn((client: SimpleGit, commands: string[]): Promise<string> => client.raw(commands)),
+	catFile: vi.fn(
+		(client: SimpleGit, commands: string[]): Promise<Buffer> => client.binaryCatFile(commands),
+	),
+}));
+
+vi.mock('simple-git', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('simple-git')>();
+	return {
+		...actual,
+		simpleGit(options: Partial<SimpleGitOptions>) {
+			const client = actual.simpleGit(options);
+			return {
+				raw: (commands: string[]) => gitCommands.raw(client, commands),
+				binaryCatFile: (commands: string[]) => gitCommands.catFile(client, commands),
+			};
+		},
+	};
 });
 
 let repoRoot: string;
@@ -19,6 +48,38 @@ function git(...args: string[]): string {
 	return execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' }).trimEnd();
 }
 
+function gitAt(directory: string, ...args: string[]): string {
+	return execFileSync('git', ['-C', directory, ...args], { encoding: 'utf8' }).trimEnd();
+}
+
+async function createObjectFormatFixture(objectFormat: 'sha1' | 'sha256', bytes: Buffer) {
+	const fixtureRoot = join(repoRoot, `object-format-${objectFormat}`);
+	const sourcePath = 'site/src/content/docs/document.md';
+	const sourceFile = join(fixtureRoot, sourcePath);
+	await mkdir(fixtureRoot, { recursive: true });
+	gitAt(fixtureRoot, 'init', `--object-format=${objectFormat}`, '-b', 'baseline', '--quiet');
+	gitAt(fixtureRoot, 'config', 'user.name', 'Diff Test');
+	gitAt(fixtureRoot, 'config', 'user.email', 'diff-test@example.invalid');
+	gitAt(fixtureRoot, 'config', 'commit.gpgSign', 'false');
+	await mkdir(dirname(sourceFile), { recursive: true });
+	await writeFile(sourceFile, bytes);
+	gitAt(fixtureRoot, 'add', sourcePath);
+	gitAt(fixtureRoot, 'commit', '-qm', 'Byte sequence baseline');
+	const expectedBlobId = gitAt(fixtureRoot, 'rev-parse', `baseline:${sourcePath}`);
+	const computedBlobId = execFileSync(
+		'git',
+		['-C', fixtureRoot, 'hash-object', '--stdin', '--no-filters'],
+		{ encoding: 'utf8', input: bytes },
+	).trimEnd();
+	gitAt(fixtureRoot, 'switch', '-qc', 'work');
+	await writeFile(sourceFile, bytes);
+	return {
+		fixtureProject: join(fixtureRoot, 'site'),
+		expectedBlobId,
+		computedBlobId,
+	};
+}
+
 async function write(repoPath: string, content: string | Buffer): Promise<void> {
 	const path = join(repoRoot, repoPath);
 	await mkdir(dirname(path), { recursive: true });
@@ -26,7 +87,11 @@ async function write(repoPath: string, content: string | Buffer): Promise<void> 
 }
 
 function siteConfig() {
-	const root = pathToFileURL(projectRoot + sep);
+	return siteConfigAt(projectRoot);
+}
+
+function siteConfigAt(path: string) {
+	const root = pathToFileURL(path + sep);
 	return { root, srcDir: new URL('src/', root) };
 }
 
@@ -48,7 +113,10 @@ beforeEach(async () => {
 
 afterEach(async () => {
 	vi.unstubAllEnvs();
+	vi.mocked(createHash).mockReset();
 	vi.mocked(readFile).mockReset();
+	gitCommands.raw.mockReset();
+	gitCommands.catFile.mockReset();
 	await rm(repoRoot, { recursive: true, force: true });
 });
 
@@ -230,6 +298,145 @@ describe('tracked Markdown diffs', () => {
 		expect(git('ls-files', '--stage')).toBe(index);
 	});
 
+	it.each(['sha1', 'sha256'] as const)(
+		'skips baseline reads when the current byte sequence has the same %s blob ID',
+		async (objectFormat) => {
+			const bytes = Buffer.from([0x61, 0x0d, 0x0a, 0x00, 0xff]);
+			const fixture = await createObjectFormatFixture(objectFormat, bytes);
+
+			const config = siteConfigAt(fixture.fixtureProject);
+			expect(fixture.computedBlobId).toBe(fixture.expectedBlobId);
+			expect(await collectChangedSources(config, 'baseline')).toEqual([]);
+			expect(gitCommands.catFile).not.toHaveBeenCalled();
+		},
+	);
+
+	it('reads only the baseline blobs needed for modified and deleted sources', async () => {
+		const docs = 'site/src/content/docs';
+		await write(`${docs}/modified.md`, 'before\n');
+		await write(`${docs}/deleted.md`, 'removed\n');
+		await write(`${docs}/unchanged.md`, 'same\n');
+		git('add', docs);
+		git('commit', '-qm', 'Prepare selective blob reads');
+		git('update-ref', 'refs/heads/baseline', git('rev-parse', 'HEAD'));
+		await write(`${docs}/modified.md`, 'after\n');
+		await rm(join(repoRoot, `${docs}/deleted.md`));
+
+		const changes = await collectChangedSources(siteConfig(), 'baseline');
+		expect(changes.map(({ repoPath }) => repoPath).sort()).toEqual([
+			`${docs}/deleted.md`,
+			`${docs}/modified.md`,
+		]);
+		expect(gitCommands.catFile.mock.calls.map(([, commands]) => commands[1]).sort()).toEqual(
+			[
+				git('rev-parse', `baseline:${docs}/deleted.md`),
+				git('rev-parse', `baseline:${docs}/modified.md`),
+			].sort(),
+		);
+	});
+
+	it.each([
+		{
+			contents: 'the original blob',
+			current: 'baseline\n',
+			expectedChanges: [
+				{
+					repoPath: 'site/src/content/docs/document.md',
+					sourcePath: 'src/content/docs/document.md',
+					before: 'replacement\n',
+					after: 'baseline\n',
+				},
+			],
+		},
+		{ contents: 'the replacement blob', current: 'replacement\n', expectedChanges: [] },
+	])(
+		'compares the replacement blob with a worktree containing $contents',
+		async ({ current, expectedChanges }) => {
+			const repoPath = 'site/src/content/docs/document.md';
+			const originalBlobId = git('rev-parse', `baseline:${repoPath}`);
+			await write('replacement.txt', 'replacement\n');
+			const replacementBlobId = git('hash-object', '-w', 'replacement.txt');
+			git('replace', originalBlobId, replacementBlobId);
+			await write(repoPath, current);
+
+			expect(await collectChangedSources(siteConfig(), 'baseline')).toEqual(expectedChanges);
+			expect(gitCommands.catFile.mock.calls.map(([, commands]) => commands)).toEqual([
+				['blob', originalBlobId],
+			]);
+			expect(vi.mocked(createHash)).not.toHaveBeenCalled();
+		},
+	);
+
+	describe('unrecognized baseline blob IDs', () => {
+		const repoPath = 'site/src/content/docs/document.md';
+		const cases = [
+			{
+				condition: 'the source has changed',
+				current: 'after\n',
+				expectedChanges: [
+					{
+						repoPath,
+						sourcePath: 'src/content/docs/document.md',
+						before: 'baseline\n',
+						after: 'after\n',
+					},
+				],
+			},
+			{ condition: 'the source is unchanged', current: 'baseline\n', expectedChanges: [] },
+		];
+
+		it.each(cases)(
+			'falls back to byte comparison for a 12-digit blob ID when $condition',
+			async ({ current, expectedChanges }) => {
+				const abbreviatedBlobId = git('rev-parse', '--short=12', `baseline:${repoPath}`);
+				await write(repoPath, current);
+				mockRawCommand(['--literal-pathspecs', 'ls-tree'], (client, commands) =>
+					client.raw([...commands.slice(0, 2), '--abbrev=12', ...commands.slice(2)]),
+				);
+
+				expect(await collectChangedSources(siteConfig(), 'baseline')).toEqual(expectedChanges);
+				expect(abbreviatedBlobId).toMatch(/^[a-f0-9]{12}$/);
+				expect(gitCommands.catFile.mock.calls.map(([, commands]) => commands)).toEqual([
+					['blob', abbreviatedBlobId],
+				]);
+				expect(vi.mocked(createHash)).not.toHaveBeenCalled();
+			},
+		);
+
+		it.each(cases)(
+			'falls back to byte comparison for a non-hexadecimal blob ID when $condition',
+			async ({ current, expectedChanges }) => {
+				const originalBlobId = git('rev-parse', `baseline:${repoPath}`);
+				const aliasBlobId = `z${originalBlobId.slice(1)}`;
+				await write(repoPath, current);
+				mockRawCommand(
+					['--literal-pathspecs', 'ls-tree'],
+					async () => `100644 blob ${aliasBlobId}\t${repoPath}\0`,
+				);
+				gitCommands.catFile.mockImplementation((client) =>
+					client.binaryCatFile(['blob', originalBlobId]),
+				);
+
+				expect(await collectChangedSources(siteConfig(), 'baseline')).toEqual(expectedChanges);
+				expect(gitCommands.catFile.mock.calls.map(([, commands]) => commands)).toEqual([
+					['blob', aliasBlobId],
+				]);
+				expect(vi.mocked(createHash)).not.toHaveBeenCalled();
+			},
+		);
+	});
+
+	it('reports a failure to enumerate replacement refs', async () => {
+		await write('site/src/content/docs/document.md', 'changed\n');
+		mockRawCommand(['replace', '--list'], async () => {
+			throw new Error('simulated replacement list failure');
+		});
+
+		await expect(collectChangedSources(siteConfig(), 'baseline')).rejects.toThrow(
+			/baseline.*list replacement refs.*simulated replacement list failure/,
+		);
+	});
+
 	it('maps a project-root-relative external docsDir to collection file paths', async () => {
 		const docsRoot = 'docs';
 		const siteRoot = join(repoRoot, docsRoot, 'viewer');
@@ -366,6 +573,16 @@ describe('working tree sources', () => {
 	});
 });
 
+function mockRawCommand(
+	prefix: string[],
+	run: (client: SimpleGit, commands: string[]) => Promise<string>,
+) {
+	gitCommands.raw.mockImplementation((client, commands) => {
+		if (prefix.every((part, index) => commands[index] === part)) return run(client, commands);
+		return client.raw(commands);
+	});
+}
+
 async function stubGit(script: string) {
 	const bin = join(repoRoot, 'test-bin');
 	const realGit = execFileSync('which', ['git'], { encoding: 'utf8' }).trimEnd();
@@ -399,9 +616,23 @@ describe('Git failures', () => {
 		);
 	});
 
+	it('identifies a worktree blob ID that cannot be calculated and retains its cause', async () => {
+		const cause = new Error('simulated hash calculation failure');
+		vi.mocked(createHash).mockImplementationOnce(() => {
+			throw cause;
+		});
+
+		const comparison = collectChangedSources(siteConfig(), 'baseline');
+		await expect(comparison).rejects.toThrow(
+			/baseline.*calculate worktree blob ID.*site\/src\/content\/docs\/document\.md.*simulated hash calculation failure/,
+		);
+		await expect(comparison.catch((error: Error) => error.cause)).resolves.toBe(cause);
+	});
+
 	it.skipIf(process.platform === 'win32')(
 		'identifies a baseline blob that cannot be read',
 		async () => {
+			await write('site/src/content/docs/document.md', 'changed from baseline\n');
 			await stubGit(
 				`if [ "$1" = cat-file ]; then printf 'simulated blob read failure\\n' >&2; exit 128; fi`,
 			);

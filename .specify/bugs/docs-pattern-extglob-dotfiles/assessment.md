@@ -8,7 +8,7 @@
 
 ## 再評価
 
-`!(private).md` に `.draft.md` が一致する挙動は、同じパターンの Astro `glob()` で確認した挙動と一致する。標準の `docsLoader()` でも、通常のディレクトリにある `.draft.md` は登録される。標準ローダーが登録しないドットディレクトリ配下の原本が削除ページになる問題は、別の記録で扱う。 [004-FR-002](../../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md#原本のディレクトリと対象パターン) · [標準ローダーとの不一致](../docs-pattern-dotfile-matching/assessment.md)
+`!(private).md` に `.draft.md` が一致する挙動は、同じパターンの Astro `glob()` で確認した挙動と一致する。標準の `docsLoader()` でも、通常のディレクトリにある `.draft.md` は登録される。標準ローダーが登録しないドットディレクトリ配下の原本が削除ページになる問題は、別の記録で扱う。 [004-FR-002](../../../docs/src/content/docs/ja/developer/specs/005_document-comparison.md#fr-002比較対象) · [標準ローダーとの不一致](../docs-pattern-dotfile-matching/assessment.md)
 
 ## 概要
 

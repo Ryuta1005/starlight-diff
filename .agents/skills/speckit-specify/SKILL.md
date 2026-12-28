@@ -117,7 +117,7 @@ Given that feature description, do this:
    - The spec directory name and the git branch name are independent — they may be the same but that is the user's choice
    - The spec directory and file are always created by this command, never by the hook
 
-4. Compare the request with the master specification. Update the affected master sections with the confirmed changes to behavior, requirements and acceptance criteria, following the [specification writing rules](../../../docs/src/content/docs/ja/developer/rules/spec-writing.md) for structure, requirement IDs and acceptance criteria. Create a master page only if no relevant page exists. Record material unresolved questions in `spec.md`. Ask about up to three decisions needed to proceed and keep unanswered items open for `$speckit-clarify`.
+4. Compare the request with the master specification. Update the affected master sections with the confirmed changes to behavior, requirements and acceptance criteria, following the specification [structure](../../../docs/src/content/docs/ja/developer/rules/spec/structure.md) and [writing](../../../docs/src/content/docs/ja/developer/rules/spec/writing.md) rules. Create a master page only if no relevant page exists. Record material unresolved questions in `spec.md`. Ask about up to three decisions needed to proceed and keep unanswered items open for `$speckit-clarify`.
 5. Record the purpose and scope as concise change-history bullets in `spec.md`, each linking to the affected master section. Assess readiness on the linked requirement and acceptance-criteria text. Follow the standard in [Requirements quality](#requirements-quality).
 
 ## Requirements quality

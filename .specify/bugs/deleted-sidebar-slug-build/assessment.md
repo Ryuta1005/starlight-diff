@@ -1,0 +1,37 @@
+# 明示サイドバー項目の `slug` が参照する原本を削除するとビルドが失敗する
+
+- **Slug** `deleted-sidebar-slug-build`
+- **Created** 2026-12-29
+- **Source** 設計ラインの独立レビュー
+- **Verdict** valid
+- **Severity** high
+- **確認** `6ebd2c5` の日本語の隔離サイト（Astro 7.5.2、Starlight 0.43.4）で、削除前のビルド成功と削除後の終了コード `1` を確認
+
+## 概要
+
+Starlight の明示サイドバー項目に残った `slug` が削除済みの原本を参照すると、ルートデータの組み立てで例外が発生し、サイト全体のビルドが失敗する。
+
+## 再現手順
+
+1. Git 管理下の Starlight サイトで日本語ロケール `ja` を設定し、プラグインの `baseBranch` に基準ブランチを指定する。
+2. `src/content/docs/ja/guides/old.md` と別の日本語ページを用意し、Starlight のサイドバーに `{ slug: 'guides/old' }` を追加する。原本と設定を基準ブランチにコミットする。
+3. 基準と同じ状態で `astro build` を実行し、成功を確認する。
+4. サイドバー設定を維持したまま、作業ツリーの `src/content/docs/ja/guides/old.md` を削除して再び `astro build` を実行する。
+
+## 実際の結果
+
+Starlight が次のエラーを出し、プラグインの middleware に到達する前にビルドが終了コード `1` で失敗する。
+
+```text
+The slug `"guides/old"` specified in the Starlight sidebar config does not exist.
+```
+
+## 期待値
+
+ビルドが成功し、サイドバーの元の位置に `D` が付いた削除項目が表示される。その項目から、基準ブランチの本文と目次を表示する削除ページを開ける。 [002-FR-001](../../../docs/src/content/docs/ja/developer/specs/002_sidebar.md#fr-001追加修正削除ページの識別と移動)
+
+## 関連箇所
+
+Starlight は `node_modules/@astrojs/starlight/dist/utils/navigation.js` の 34–37 行と 78–85 行で設定の `slug` をルートに解決し、ルートが見つからなければ例外を送出する。`utils/routing/middleware.js` の 9–11 行で実行される middleware は、組み立て済みのルートデータを受け取る。 [プラグインの middleware](../../../packages/starlight-diff/src/sidebar.ts#L33) · [サイドバー設計](../../../docs/src/content/docs/ja/developer/design/sidebar-diff-display.md#リンクと原本の対応付け)
+
+明示 `link` の URL を削除原本と照合する際のスラッグ正規化については、別の記録に再現手順がある。 [削除原本の元のリンクを置き換えられない](../deleted-page-original-slug/assessment.md)

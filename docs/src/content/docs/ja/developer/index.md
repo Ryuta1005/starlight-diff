@@ -9,10 +9,15 @@ Starlight のドキュメント上で Git の差分を可視化し、ページ�
 
 ## 仕様と設計
 
-- [プラグイン設定の仕様](./specs/plugin-configuration/)
-- [行単位の差分表示の仕様](./specs/line-diff-display/)
-- [表示モードの切り替えの仕様](./specs/display-mode-switch/)
-- [行単位の差分表示の設計](./design/line-diff-display/)
+- [コンテンツページの仕様](./specs/001_content-page/)
+- [サイドバーの仕様](./specs/002_sidebar/)
+- [切り替え表示の仕様](./specs/003_display-mode-switch/)
+- [プラグイン設定の仕様](./specs/004_plugin-configuration/)
+- [要件一覧](./specs/requirements/)
+- [全体アーキテクチャ](./design/architecture/)
+- [Git比較と変更データの設計](./design/git-comparison/)
+- [本文差分の生成と描画の設計](./design/line-diff-display/)
+- [サイドバーと削除ページの設計](./design/sidebar-diff-display/)
 - [表示モードの切り替えの設計](./design/display-mode-switch/)
 
 開発手順と規約は[開発ルール一覧](./rules/)を参照する。

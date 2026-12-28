@@ -2,7 +2,7 @@
 
 ## 調査範囲
 
-[仕様変更履歴](spec.md)から[マスタ仕様の切り替え要件](../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#差分表示の切り替え)を読み、現在の実装とインストール済み Astro 7.4.13／Starlight 0.43.2 を調査した。確定した設計はマスタ設計書へ反映し、この文書には判断先と理由・比較した案だけを記録する。
+[仕様変更履歴](spec.md)から[マスタ仕様の切り替え要件](../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#差分表示の切り替え)を読み、現在の実装とインストール済み Astro 7.4.13／Starlight 0.43.2 を調査した。確定した設計はマスタ設計書へ反映し、この文書には判断先と理由・比較した案だけを記録する。
 
 ## 判断と根拠
 
@@ -14,8 +14,8 @@
 
 - 2026-11-30：自動配置とカスタムUIの互換性を追加調査した。[Starlight公式の再利用ガイド](https://starlight.astro.build/guides/overriding-components/#reuse-a-built-in-component)は、既存コンポーネントを再利用して追加UIを並べる方法を案内している。
 - **Rationale**：[Versionsの配置](https://github.com/HiDeoo/starlight-versions/blob/6d93cb19d9dedcb576431773c62104e814fbf99a/packages/starlight-versions/overrides/ThemeSelect.astro)と[競合処理](https://github.com/HiDeoo/starlight-versions/blob/6d93cb19d9dedcb576431773c62104e814fbf99a/packages/starlight-versions/libs/plugin.ts)、[View Modesの上書き対応](https://starlight-view-modes.netlify.app/getting-started/#component-overrides)、[公式DocSearchの競合処理](https://github.com/withastro/starlight/blob/a1a9a184440b3c1efcc482e407c7c63b6763e6cf/packages/docsearch/src/index.ts#L112-L130)は、通常時の自動登録と、既存上書きを強制的に破棄しない対応を分けている。任意の独自ヘッダーでの厳密な隣接を保証する根拠にはならない。
-- **Decision**：利用者向けの保証は[FR-009](../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#ヘッダーの配置と操作)、実現方法は[ヘッダー設計](../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#ヘッダーへの組み込み)、判定は[配置の補助条件](../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#カスタムヘッダーと併用の補助条件)へ反映した。
-- 2026-11-30：人間判断Aによる後続置換の保証境界は[FR-009と明確化の記録](../../docs/src/content/docs/ja/developer/specs/line-diff-display.md#明確化の記録)を参照する。外部プラグインの事例から無制限の後発上書き対応を導かず、保持する併用の検証を同じ仕様境界に揃える。
+- **Decision**：利用者向けの標準配置は[FR-009](../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#ヘッダーの配置と操作)、カスタム構成との互換性保証は[NFR-002（当時のFR-009）](../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#互換性)、実現方法は[ヘッダー設計](../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#ヘッダーへの組み込み)、判定は[配置の補助条件](../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#カスタムヘッダーと併用の補助条件)へ反映した。
+- 2026-11-30：人間判断Aによる後続置換の保証境界は[NFR-002（当時のFR-009）と明確化の記録](../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#明確化の記録)を参照する。外部プラグインの事例から無制限の後発上書き対応を導かず、保持する併用の検証を同じ仕様境界に揃える。
 - **Alternatives considered**：標準構成まで手動組み込みを要求する案は導入負担が大きい。任意の独自テーマ操作をDOMから推測して配置する案は、利用者のUIを壊す危険がある。常に直左を強制する案は、同じ拡張点へUIを追加する他プラグインとの合成を妨げる。
 
 ### 本文の通常表示への復帰

@@ -2,7 +2,7 @@
 
 ## 変更履歴
 
-- 2026-12-29 要件IDを仕様書ごとの番号に改め、[コンテンツページ](../../docs/src/content/docs/ja/developer/specs/001_content-page.md#機能要件)の機能要件を本文の並び順に採番し直した。要件の内容は変更しない。これより前の記録のIDは[旧要件IDとの対応](../../docs/src/content/docs/ja/developer/specs/requirements.mdx#旧要件idとの対応)で読み替える。
+- 2026-12-29 要件IDを仕様書ごとの番号に改め、[コンテンツページ](../../docs/src/content/docs/ja/developer/specs/001_content-page.md#機能要件)の機能要件を本文の並び順に採番し直した。要件の内容は変更しない。これより前の記録のIDは当時の番号である。
 
 - 2026-12-28 成功基準を廃止し、[コンテンツページ](../../docs/src/content/docs/ja/developer/specs/001_content-page.md#機能要件)の各要件の直下に置いた受け入れ条件へ統合。
 

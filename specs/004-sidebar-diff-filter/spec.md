@@ -2,7 +2,7 @@
 
 ## 変更履歴
 
-- 2026-12-29：要件IDを仕様書ごとの番号に改めた。[サイドバー](../../docs/src/content/docs/ja/developer/specs/002_sidebar.md#機能要件)のFR-008・NFR-006と、[切り替え表示](../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#サイドメニューの絞り込み)のFR-015を改番した。要件の内容は変更しない。これより前の記録のIDは[旧要件IDとの対応](../../docs/src/content/docs/ja/developer/specs/requirements.mdx#旧要件idとの対応)で読み替える。
+- 2026-12-29：要件IDを仕様書ごとの番号に改めた。[サイドバー](../../docs/src/content/docs/ja/developer/specs/002_sidebar.md#機能要件)のFR-008・NFR-006と、[切り替え表示](../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#サイドメニューの絞り込み)のFR-015を改番し、長い要件文を箇条書きに分けた。要件の内容は変更しない。これより前の記録のIDは当時の番号である。
 - 2026-12-28：成功基準を廃止し、[サイドバーの識別](../../docs/src/content/docs/ja/developer/specs/002_sidebar.md#追加修正削除ページの表示と移動)と[絞り込み](../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#差分表示状態による絞り込み)の受け入れ条件へ統合した。
 - 2026-12-27：サイドバーの要件FR-008を[サイドバー](../../docs/src/content/docs/ja/developer/specs/002_sidebar.md)へ移し、色だけに依存しない状態の識別をアクセシビリティ要件NFR-006として分けた。
 

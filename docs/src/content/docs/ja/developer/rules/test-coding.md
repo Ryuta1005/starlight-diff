@@ -64,6 +64,51 @@ title: テスト規約
 
 **適用上の注意**：すべてを E2E テストにする必要はない。送信内容を検証するテストは「送信する」、表示結果を検証するテストは「表示する」と、その層の観測対象に合わせる。
 
+### E2E テストのシナリオと要件の対応
+
+E2E テストのケースは Given／When／Then の流れで構成する。一連の操作を扱うケースでは、`test.step` などで段階を明示し、失敗した段階が分かる名前を付ける。
+
+- **Given** で原本、設定、保存状態などの前提を用意し、操作を始める時点の状態を確認する。
+- **When** で利用者が行う操作を実行する。
+- **Then** で操作後に利用者が観測できる結果をアサートする。
+
+E2E のケース本体では、原則として `if` などで前提、操作、実行するアサーション、期待値を切り替えない。前提によって操作や確認内容が変わるときは、独立したケースに分ける。たとえばビルド前に原本を削除する場合と、開発サーバーの起動後に削除する場合は、削除する時点と確認手順をそれぞれのケースに書く。同じ操作と検証を入力違いで繰り返す場合は、入力と期待値を明示して個別のケースとして登録できる。ヘルパーにも検証を選択・省略する分岐を置かない。
+
+マスタ仕様書の受け入れ条件を観測するケースには、[完全修飾要件 ID](../../specs/#番号の見方) を Playwright のタグで付ける。タグは `@003-FR-004` や `@003-NFR-002` の形式とし、観測している要件が複数あればタグを併記する。ひとつの要件を複数ケースや複数のテスト層で検証できる。対応する現行要件がないスモークテストや互換性テストは、振る舞いが分かる名前で管理する。
+
+次の例は、変更がないサイトで差分表示をオフにすると、通常のサイドバー項目が戻ることを確認する。
+
+```ts
+import { expect, test } from '../diff-fixture.js';
+
+test('差分表示をオフにすると変更なしの項目がサイドバーに戻る', {
+	tag: '@003-FR-004',
+}, async ({ diffFixture, page }) => {
+	const toggle = page.getByRole('button', { name: '本文の差分表示' });
+	const unchangedLink = page.locator('#starlight__sidebar').getByRole('link', {
+		name: '開発ルール',
+		exact: true,
+	});
+
+	await test.step('Given 変更がないサイトを差分表示オンで開く', async () => {
+		const fixture = await diffFixture(undefined, { defaultVisible: true });
+		const result = await fixture.build();
+		expect(result.code, result.stdout + result.stderr).toBe(0);
+		await page.goto(`${await fixture.preview()}/ja/developer/rules/`);
+		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+		await expect(unchangedLink).toHaveCount(0);
+	});
+
+	await test.step('When 差分表示をオフにする', async () => {
+		await toggle.click();
+	});
+
+	await test.step('Then 変更なしの項目がサイドバーに戻る', async () => {
+		await expect(unchangedLink).toBeVisible();
+	});
+});
+```
+
 ### 変更箇所のカバレッジを確認する
 
 **原則**：変更した実装のカバレッジを確認する。全体の割合だけでなく、追加・変更した処理と分岐の未実行箇所を見る。
@@ -88,6 +133,7 @@ title: テスト規約
 - テストの入力と期待結果が明確で、`describe` によって関心が分離されているか。
 - テストケース本体が実行経路や期待値を分岐させず、ヘルパーも失敗や検証を隠していないか。
 - 追加・変更したテストごとに、名前が約束する結果を観測するアサーションがあるか。
+- E2E テストは Given／When／Then が追え、アサーションがタグの受け入れ条件を観測しているか。
 - 変更箇所のカバレッジを確認し、未実行・未計測箇所への対応または対象外の理由が記録されているか。
 - 一時環境・状態の隔離と後始末、影響する実行経路の選定理由が明確か。
 

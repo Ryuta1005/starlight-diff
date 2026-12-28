@@ -1,13 +1,12 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { expect, test } from './diff-fixture.js';
+import { expect, test } from '../diff-fixture.js';
 
 for (const layout of ['default', 'configured'] as const) {
 	for (const mode of ['build', 'dev'] as const) {
-		test(`keeps deleted-only directories in their sidebar hierarchy (${layout}, ${mode})`, async ({
-			diffFixture,
-			page,
-		}) => {
+		test(`keeps deleted-only directories in their sidebar hierarchy (${layout}, ${mode})`, {
+			tag: ['@002-FR-001', '@002-FR-002'],
+		}, async ({ diffFixture, page }) => {
 			async function prepare(root: string) {
 				const path = join(root, 'src/content/docs/ja/developer/rules/nested/retired.mdx');
 				await mkdir(dirname(path), { recursive: true });
@@ -96,10 +95,9 @@ export async function GET() {
 }
 
 for (const mode of ['build', 'dev'] as const) {
-	test(`replaces a deleted custom-slug sidebar entry in place (${mode})`, async ({
-		diffFixture,
-		page,
-	}) => {
+	test(`replaces a deleted custom-slug sidebar entry in place (${mode})`, {
+		tag: ['@002-FR-001', '@002-FR-002'],
+	}, async ({ diffFixture, page }) => {
 		const source = 'src/content/docs/ja/developer/rules/retired-custom.mdx';
 		async function prepare(root: string) {
 			const path = join(root, source);

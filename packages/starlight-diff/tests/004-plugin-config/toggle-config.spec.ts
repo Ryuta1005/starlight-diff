@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { expect, test } from './diff-fixture.js';
+import { expect, test } from '../diff-fixture.js';
 
 const sourcePath = 'src/content/docs/ja/config-toggle.md';
 const diffSelector =
@@ -23,7 +23,10 @@ function testInitialState(
 	oldTextCount: number,
 	diffCount: number,
 ) {
-	test(`uses defaultVisible=${label} on the first rendered page`, async ({ diffFixture, page }) => {
+	test(`uses defaultVisible=${label} on the first rendered page`, { tag: '@004-FR-003' }, async ({
+		diffFixture,
+		page,
+	}) => {
 		const fixture = await diffFixture(
 			async (root) => {
 				await write(root, sourcePath, document());
@@ -52,10 +55,9 @@ for (const { saved, defaultVisible, transform } of [
 	{ saved: 'off', defaultVisible: true, transform: 'none' },
 	{ saved: 'on', defaultVisible: false, transform: 'matrix(1, 0, 0, 1, 16, 0)' },
 ]) {
-	test(`shows the saved ${saved} switch position before the client controller loads`, async ({
-		diffFixture,
-		page,
-	}) => {
+	test(`shows the saved ${saved} switch position before the client controller loads`, {
+		tag: ['@003-FR-002', '@003-FR-005'],
+	}, async ({ diffFixture, page }) => {
 		const fixture = await diffFixture(
 			async (root) => {
 				await write(root, sourcePath, document());
@@ -93,7 +95,9 @@ for (const { saved, defaultVisible, transform } of [
 	});
 }
 
-test('does not register the toggle when comparison is disabled', async ({ diffFixture, page }) => {
+test('does not register the toggle when comparison is disabled', {
+	tag: ['@003-FR-001', '@004-FR-001'],
+}, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture(
 		async (root) => {
 			await write(root, sourcePath, document());
@@ -110,7 +114,9 @@ test('does not register the toggle when comparison is disabled', async ({ diffFi
 	await expect(page.locator('main .sl-markdown-content')).toContainText('After text.');
 });
 
-test('fails the build when defaultVisible is not a boolean', async ({ diffFixture }) => {
+test('fails the build when defaultVisible is not a boolean', { tag: '@004-FR-003' }, async ({
+	diffFixture,
+}) => {
 	const fixture = await diffFixture(
 		async (root) => {
 			await write(root, sourcePath, document());

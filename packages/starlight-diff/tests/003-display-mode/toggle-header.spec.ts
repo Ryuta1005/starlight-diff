@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { expect, test } from './diff-fixture.js';
+import { expect, test } from '../diff-fixture.js';
 
 const sourcePath = 'src/content/docs/ja/header-test.md';
 
@@ -14,10 +14,9 @@ function document() {
 	return '---\ntitle: Header test\n---\n\nBefore text.\n';
 }
 
-test('keeps the standard header toggle operable by keyboard and on narrow screens', async ({
-	diffFixture,
-	page,
-}) => {
+test('keeps the standard header toggle operable by keyboard and on narrow screens', {
+	tag: ['@003-FR-001', '@003-NFR-002', '@003-NFR-003'],
+}, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture(async (root) => {
 		await write(root, sourcePath, document());
 	});
@@ -48,10 +47,9 @@ test('keeps the standard header toggle operable by keyboard and on narrow screen
 	await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('preserves custom Header and ThemeSelect content while adding the automatic toggle', async ({
-	diffFixture,
-	page,
-}) => {
+test('preserves custom Header and ThemeSelect content while adding the automatic toggle', {
+	tag: '@003-NFR-001',
+}, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture(
 		async (root) => {
 			await write(root, sourcePath, document());
@@ -87,10 +85,9 @@ import BuiltInHeader from '@astrojs/starlight/components/Header.astro';
 	await expect(page.getByRole('button', { name: '本文の差分表示' })).toBeVisible();
 });
 
-test('uses a manually embedded toggle in a custom header without duplicating it', async ({
-	diffFixture,
-	page,
-}) => {
+test('uses a manually embedded toggle in a custom header without duplicating it', {
+	tag: ['@003-NFR-001', '@003-NFR-003'],
+}, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture(
 		async (root) => {
 			await write(root, sourcePath, document());
@@ -119,7 +116,10 @@ import DiffToggle from 'starlight-diff/components/DiffToggle.astro';
 	await expect(toggles).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('does not render a toggle on the generated 404 page', async ({ diffFixture, page }) => {
+test('does not render a toggle on the generated 404 page', { tag: '@003-FR-001' }, async ({
+	diffFixture,
+	page,
+}) => {
 	const fixture = await diffFixture(async (root) => {
 		await write(root, sourcePath, document());
 	});
@@ -131,10 +131,9 @@ test('does not render a toggle on the generated 404 page', async ({ diffFixture,
 	await expect(page.getByRole('button', { name: '本文の差分表示' })).toHaveCount(0);
 });
 
-test('uses the English accessible label and state text for an English locale', async ({
-	diffFixture,
-	page,
-}) => {
+test('uses the English accessible label and state text for an English locale', {
+	tag: '@003-NFR-002',
+}, async ({ diffFixture, page }) => {
 	const englishPath = 'src/content/docs/en/header-test.md';
 	const fixture = await diffFixture(
 		async (root) => {

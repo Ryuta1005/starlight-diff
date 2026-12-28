@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { expect, test } from './diff-fixture.js';
+import { expect, test } from '../diff-fixture.js';
 
 const sourceDir = 'src/content/docs/ja';
 type IncomingDiffState = {
@@ -20,10 +20,9 @@ function document(title: string, body: string) {
 	return `---\ntitle: ${title}\n---\n${body}\n`;
 }
 
-test('restores a saved selection across page navigation, reload, and browser history', async ({
-	diffFixture,
-	page,
-}) => {
+test('restores a saved selection across page navigation, reload, and browser history', {
+	tag: '@003-FR-005',
+}, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture(
 		async (root) => {
 			await write(root, `${sourceDir}/first.md`, document('First page', 'Before first.'));
@@ -62,10 +61,9 @@ test('restores a saved selection across page navigation, reload, and browser his
 	await expect(secondToggle).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('uses the configured default when the stored selection is invalid', async ({
-	diffFixture,
-	page,
-}) => {
+test('uses the configured default when the stored selection is invalid', {
+	tag: '@003-FR-005',
+}, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture(
 		async (root) => {
 			await write(root, `${sourceDir}/invalid.md`, document('Invalid preference', 'Before.'));
@@ -92,10 +90,9 @@ test('uses the configured default when the stored selection is invalid', async (
 	await expect(page.locator('main .sl-markdown-content')).not.toContainText('Before.');
 });
 
-test('keeps the current page interactive when browser storage is unavailable', async ({
-	diffFixture,
-	page,
-}) => {
+test('keeps the current page interactive when browser storage is unavailable', {
+	tag: '@003-NFR-004',
+}, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture(
 		async (root) => {
 			await write(
@@ -136,10 +133,9 @@ test('keeps the current page interactive when browser storage is unavailable', a
 	);
 });
 
-test('synchronizes the preference after Astro ClientRouter page swaps', async ({
-	diffFixture,
-	page,
-}) => {
+test('synchronizes the preference after Astro ClientRouter page swaps', {
+	tag: '@003-FR-005',
+}, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture(
 		async (root) => {
 			await write(
@@ -188,10 +184,9 @@ test('synchronizes the preference after Astro ClientRouter page swaps', async ({
 	await expect(page.locator('main .sl-markdown-content')).toContainText('After first.');
 });
 
-test('applies the saved selection to the incoming page before Astro swaps it in', async ({
-	diffFixture,
-	page,
-}) => {
+test('applies the saved selection to the incoming page before Astro swaps it in', {
+	tag: '@003-FR-005',
+}, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture(
 		async (root) => {
 			await write(

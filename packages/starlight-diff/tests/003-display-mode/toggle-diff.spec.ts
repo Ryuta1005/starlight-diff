@@ -1,6 +1,6 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { expect, test } from './diff-fixture.js';
+import { expect, test } from '../diff-fixture.js';
 
 const sourceDir = 'src/content/docs/ja';
 const diffSelector =
@@ -16,10 +16,9 @@ function document(title: string, body: string) {
 	return `---\ntitle: ${title}\n---\n${body}\n`;
 }
 
-test('toggles added, removed, and inline changes reversibly without duplicating content', async ({
-	diffFixture,
-	page,
-}) => {
+test('toggles added, removed, and inline changes reversibly without duplicating content', {
+	tag: ['@003-FR-001', '@003-FR-002', '@003-FR-003', '@003-FR-006'],
+}, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture(async (root) => {
 		await write(
 			root,
@@ -125,10 +124,9 @@ test('toggles added, removed, and inline changes reversibly without duplicating 
 	await expect(page.locator(`main .sl-markdown-content ${diffSelector}`)).toHaveCount(0);
 });
 
-test('preserves an explicit value on an added ordered-list item when toggling diff decoration', async ({
-	diffFixture,
-	page,
-}) => {
+test('preserves an explicit value on an added ordered-list item when toggling diff decoration', {
+	tag: '@003-FR-003',
+}, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture(async (root) => {
 		await write(root, `${sourceDir}/ordered-list.md`, document('Ordered list', '1. Existing item'));
 	});

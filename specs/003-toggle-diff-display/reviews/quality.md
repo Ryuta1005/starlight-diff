@@ -5,6 +5,31 @@
 **運用の正本**: [独立レビューの運用](../../../docs/src/content/docs/ja/developer/rules/review.md)。`speckit-review` で新しいレビュアーと別の修正担当を起動する。
 **適用範囲**: [実装タスク](../tasks.md)のコード・テスト・設計と変更に関係する既存部分。実行時に対象ファイル・比較基準・対象版を記録する。
 
+## 現在の判定（2026-12-28）
+
+003の実装は、最終統合の独立レビュー（実装・テストとも P0・P1・P2 なし）と回帰に合格している。MVPゲート（T042）と最終ゲート（T047）は、下記の例外を利用者が承認したため完了とする。残件なし。
+
+- **照合元**：コミット `498eea0` の本書とタスク。次のコミット `3bd573f` で、MVP段階の記録と完了チェックが失われていた。今回は当時の記録との照合であり、新しい独立レビューではない。REVのチェックは `498eea0` の003の変更に対するもので、以後の変更は[004](../../004-sidebar-diff-filter/reviews/quality.md)・[006](../../006-diff-performance/reviews/quality.md)などの記録で扱う。
+- **対象版**：最終レビューに記録された `DiffToggle.astro` とE2E 4ファイル、T066・T067の記録にある `toggle-controller.ts`・`toggle-body.ts` のSHA-256は、`498eea0` の内容と一致した。
+- **現在の回帰**：`npm test` 92/92、`ASTRO_PREVIEW_BACKGROUND=0 npm run test:e2e -- --workers=1` 42/42 成功。
+
+| 対象                           | `498eea0` で確認した根拠                                                                                | 判定             |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------- | ---------------- |
+| T038                           | US1の変更ファイル別カバレッジと未計測経路の記録。US2の実装を含む版で計測しており、US1単独の値ではない。 | 完了             |
+| T039・T040・T061（当時）       | 実装レビュー4回。3回目に残ったIMP-001は、利用者の承認「A」による追加1回で解消。                         | 完了             |
+| T041                           | 実装ラインのP2は0件。                                                                                   | 完了             |
+| T055・T050・T062               | テストレビュー1回目のTST-001（P1）を、利用者の判断「B」に従って修正し、2回目で解消。                    | 完了             |
+| T051・T063                     | TST-002〜004（P2）は利用者が「不要」と判断。自動テストは追加していない。                                | 完了             |
+| REV004〜REV015・REV019・REV020 | 最終統合の実装レビュー2回目、テストレビュー1回目と修正後の回帰。                                        | 適合             |
+| T042                           | MVPレビューの時点でUS2の実装とテストが既に含まれ、「通過までUS2を開始しない」条件を満たしていない。     | 例外を承認し完了 |
+| T047・REV016〜REV018           | 書式検査の失敗で停止した2回（T065、IMP-FINAL-001）について、再開を承認した記録がない。                  | 例外を承認し完了 |
+
+**承認された例外**（2026-12-28、利用者の回答「A」）
+
+- **理由**：US2の開始順序と、停止した2回の再開承認は、後から実施し直せない手順上の条件である。2回の停止の原因は書式検査の失敗だった。
+- **影響**：手順の記録に限られ、確認された製品の不具合はない。当時の再開承認があったとは扱わない。
+- **代替の根拠**：US1・US2を含む最終統合の独立レビューと、修正後および現在の回帰の成功。
+
 ## 状態と所有権
 
 - 生成時は全項目を未チェックとし、結果・承認・実行証拠を事前入力しない。
@@ -30,32 +55,32 @@
 
 ## 実装ライン：コーディング規約レビュー
 
-- [ ] REV004 自動検査の結果と対象範囲、検査対象外の確認方法と結果を記録したか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#自動検査)
-- [ ] REV005 変更したファイルの責務と変更理由を確認し、独立した判断の混在や機械的な分割がないと判断できる根拠があるか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#責務と依存関係)
-- [ ] REV006 命名が値の意味を表しているか。不自然な変数名について、名前だけでなく中間表現・変換・変数の必要性を確認したか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#命名と可読性)
-- [ ] REV007 型がドメインの関心と意味の所有者に沿って分離され、技術固有の型が境界に置かれているか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#型とモジュール)
-- [ ] REV008 エラーと正常状態の区別、副作用と後始末、不要な抽象化・検査抑制・無関係な変更を確認した根拠があるか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#レビューの確認基準)
+- [x] REV004 自動検査の結果と対象範囲、検査対象外の確認方法と結果を記録したか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#自動検査)
+- [x] REV005 変更したファイルの責務と変更理由を確認し、独立した判断の混在や機械的な分割がないと判断できる根拠があるか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#責務と依存関係)
+- [x] REV006 命名が値の意味を表しているか。不自然な変数名について、名前だけでなく中間表現・変換・変数の必要性を確認したか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#命名と可読性)
+- [x] REV007 型がドメインの関心と意味の所有者に沿って分離され、技術固有の型が境界に置かれているか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#型とモジュール)
+- [x] REV008 エラーと正常状態の区別、副作用と後始末、不要な抽象化・検査抑制・無関係な変更を確認した根拠があるか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#レビューの確認基準)
 
 ## テストライン：テスト品質とカバレッジ
 
-- [ ] REV009 追加・変更したケースの前提、入力・操作、期待する出力・観測結果が明確で、期待値を対象と同じ計算で作っていないか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#テストと変更範囲)
-- [ ] REV010 `describe` で対象と振る舞いを構造化し、異なる関心を分離しているか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#テストと変更範囲)
-- [ ] REV011 ケース本体に実行経路・検証・期待値を切り替える分岐やフォールバックがなく、ヘルパーも検証を隠したり失敗を正常値へ置き換えたりしていないか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#テストと変更範囲)
-- [ ] REV012 追加・変更したテストごとに、名前が約束する結果と、その結果を観測するアサーションの対応を記録・確認したか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#テストと変更範囲)
-- [ ] REV013 変更した処理・分岐のカバレッジの対象範囲と結果を確認し、未実行・未計測箇所への対応または対象外の理由と代替検証を記録したか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#テストと変更範囲)
+- [x] REV009 追加・変更したケースの前提、入力・操作、期待する出力・観測結果が明確で、期待値を対象と同じ計算で作っていないか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#テストと変更範囲)
+- [x] REV010 `describe` で対象と振る舞いを構造化し、異なる関心を分離しているか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#テストと変更範囲)
+- [x] REV011 ケース本体に実行経路・検証・期待値を切り替える分岐やフォールバックがなく、ヘルパーも検証を隠したり失敗を正常値へ置き換えたりしていないか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#テストと変更範囲)
+- [x] REV012 追加・変更したテストごとに、名前が約束する結果と、その結果を観測するアサーションの対応を記録・確認したか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#テストと変更範囲)
+- [x] REV013 変更した処理・分岐のカバレッジの対象範囲と結果を確認し、未実行・未計測箇所への対応または対象外の理由と代替検証を記録したか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#テストと変更範囲)
 
 ## 実装ライン：アーキテクチャレビュー
 
-- [ ] REV014 最新の実装をマスタ設計と照合し、責務・依存方向・公開境界・データの流れ・状態管理が設計を守り、不要な抽象化や重複を増やしていないと判断できる根拠があるか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#アーキテクチャレビュー)
-- [ ] REV015 設計からの変更に根拠と検証手段があり、確定した判断がマスタ設計書と変更履歴へ反映されているか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#アーキテクチャレビュー)
+- [x] REV014 最新の実装をマスタ設計と照合し、責務・依存方向・公開境界・データの流れ・状態管理が設計を守り、不要な抽象化や重複を増やしていないと判断できる根拠があるか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#アーキテクチャレビュー)
+- [x] REV015 設計からの変更に根拠と検証手段があり、確定した判断がマスタ設計書と変更履歴へ反映されているか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#アーキテクチャレビュー)
 
 ## 完了ゲート
 
-- [ ] REV016 全項目に現在の対象・差分に対する確認根拠と判断があり、指摘を修正・再確認したか。例外の承認、先送りの追跡先と解消条件を確認し、未処理・未承認が残っていないか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#指摘と例外の扱い)
-- [ ] REV017 新しいレビュアーと別の修正担当による独立レビューの履歴、対象版、呼び出し前の回数記録、停止・再開条件の遵守を確認できるか。[運用](../../../docs/src/content/docs/ja/developer/rules/review.md#役割とコンテキストの分離)
-- [ ] REV018 P0／P1 が解消・再確認され、P2 の人間判断と選択された修正の再確認、先送りの追跡先・解消条件が揃い、判断待ちや停止中の作業を完了扱いにしていないか。[運用](../../../docs/src/content/docs/ja/developer/rules/review.md#p2-と完了条件)
-- [ ] REV019 実装ラインでテスト品質をレビューせず、テストコード・ヘルパー・fixture・スナップショット・テスト設定の不変を照合し、修正後のユニット／E2E回帰が成功した根拠があるか。失敗をテスト変更で隠していないか。[運用](../../../docs/src/content/docs/ja/developer/rules/review.md#実装ラインとテストライン)
-- [ ] REV020 テストラインで実装・実行時設定の不変と修正前後の検証を確認したか。修正後の失敗は原因候補・根拠・推奨をレポートにまとめ、人間判断・再開と必要な再確認が済んでおり、判断前に勝手な修正をしていないか。[運用](../../../docs/src/content/docs/ja/developer/rules/review.md#テスト修正後の失敗と人間判断)
+- [x] REV016 全項目に現在の対象・差分に対する確認根拠と判断があり、指摘を修正・再確認したか。例外の承認、先送りの追跡先と解消条件を確認し、未処理・未承認が残っていないか。[基準](../../../docs/src/content/docs/ja/developer/rules/coding.md#指摘と例外の扱い)
+- [x] REV017 新しいレビュアーと別の修正担当による独立レビューの履歴、対象版、呼び出し前の回数記録、停止・再開条件の遵守を確認できるか。[運用](../../../docs/src/content/docs/ja/developer/rules/review.md#役割とコンテキストの分離)
+- [x] REV018 P0／P1 が解消・再確認され、P2 の人間判断と選択された修正の再確認、先送りの追跡先・解消条件が揃い、判断待ちや停止中の作業を完了扱いにしていないか。[運用](../../../docs/src/content/docs/ja/developer/rules/review.md#p2-と完了条件)
+- [x] REV019 実装ラインでテスト品質をレビューせず、テストコード・ヘルパー・fixture・スナップショット・テスト設定の不変を照合し、修正後のユニット／E2E回帰が成功した根拠があるか。失敗をテスト変更で隠していないか。[運用](../../../docs/src/content/docs/ja/developer/rules/review.md#実装ラインとテストライン)
+- [x] REV020 テストラインで実装・実行時設定の不変と修正前後の検証を確認したか。修正後の失敗は原因候補・根拠・推奨をレポートにまとめ、人間判断・再開と必要な再確認が済んでおり、判断前に勝手な修正をしていないか。[運用](../../../docs/src/content/docs/ja/developer/rules/review.md#テスト修正後の失敗と人間判断)
 
 ## 確認記録
 
@@ -84,22 +109,22 @@
 - 回数枠：初回込み最大3回。呼び出し前の今回の回数：1/3。レビュアー：新規 `quality-reviewer`。停止履歴なし。以下は呼び出し前の版識別であり、レビュー結果・承認ではない。
 - 実行済み検証：`npm run check`（Biome 60ファイル・Astro sync・TypeScript成功）、`git diff --check`成功。親の読み取り検証で相対リンク先の存在、末尾の明確化記録の一意性、補助3件、既存チェックリスト不変、タスクID重複なし、未完了状態の維持、対象文書へのローカル絶対パス混入なしを確認した。文書のみの変更につきランタイムE2E・カバレッジは未実施。サーバー起動なし。
 
-| 対象（ワークスペース相対）                                                      | SHA-256                                                            |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| [仕様正本](../../../docs/src/content/docs/ja/developer/specs/line-diff-display.md)        | `ae914c67dc27054ba66c0416a42b624ea9ac78e63f85466a273545e72b6172e7` |
-| [設定仕様正本](../../../docs/src/content/docs/ja/developer/specs/plugin-configuration.md) | `c560290d69e523c5bde3d21c2e7eb5b9dc9bb89e23acf8839eb00bfc21809a5d` |
-| [設計正本](../../../docs/src/content/docs/ja/developer/design/line-diff-display.md)       | `8c350e0b3776583c393f1df9f0c8bdc1de5fbe0f928bffbdc6c52fa24b6284ef` |
-| [仕様履歴](../spec.md)                                                          | `b6bebe4bc39fb9541fbd027dc6cb37afc971e8f7a3cd55f0ca98f3a011fe7ea1` |
-| [設計履歴](../plan.md)                                                          | `62e31da09ea9813ca6ae92e2e1f6b47a7a07c20b88094798f30acc3dcb56737e` |
-| [タスク](../tasks.md)                                                           | `4ef3804de0052421f9ff77ea0ff334bda3a361a6dd18aaa140267f156b4e606f` |
-| [検証手順](../quickstart.md)                                                    | `eb1eaecebeae08a1d11d80239b5bce508c40504c4f60da72302870f4b86577b4` |
-| [調査記録](../research.md)                                                      | `a2e0378fbef9c9c9dfa1bdb060e5a8e71e82e0572c176e6951071208c5831de5` |
-| [契約参照](../contracts/toggle-display.md)                                      | `781725fcee6cef5c9450a2982f4ff618054fabc5a1c175bca1e5a1cf5b6fa65d` |
+| 対象（ワークスペース相対）                                                                    | SHA-256                                                            |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| [仕様正本](../../../docs/src/content/docs/ja/developer/specs/001_content-page.md)             | `ae914c67dc27054ba66c0416a42b624ea9ac78e63f85466a273545e72b6172e7` |
+| [設定仕様正本](../../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md) | `c560290d69e523c5bde3d21c2e7eb5b9dc9bb89e23acf8839eb00bfc21809a5d` |
+| [設計正本](../../../docs/src/content/docs/ja/developer/design/line-diff-display.md)           | `8c350e0b3776583c393f1df9f0c8bdc1de5fbe0f928bffbdc6c52fa24b6284ef` |
+| [仕様履歴](../spec.md)                                                                        | `b6bebe4bc39fb9541fbd027dc6cb37afc971e8f7a3cd55f0ca98f3a011fe7ea1` |
+| [設計履歴](../plan.md)                                                                        | `62e31da09ea9813ca6ae92e2e1f6b47a7a07c20b88094798f30acc3dcb56737e` |
+| [タスク](../tasks.md)                                                                         | `4ef3804de0052421f9ff77ea0ff334bda3a361a6dd18aaa140267f156b4e606f` |
+| [検証手順](../quickstart.md)                                                                  | `eb1eaecebeae08a1d11d80239b5bce508c40504c4f60da72302870f4b86577b4` |
+| [調査記録](../research.md)                                                                    | `a2e0378fbef9c9c9dfa1bdb060e5a8e71e82e0572c176e6951071208c5831de5` |
+| [契約参照](../contracts/toggle-display.md)                                                    | `781725fcee6cef5c9450a2982f4ff618054fabc5a1c175bca1e5a1cf5b6fa65d` |
 
 #### 1回目の返却と停止
 
 - 新規 `quality-reviewer` の独立確認を実施。規約は正本参照・限定範囲・公開exportの追跡を確認、保証範囲の不整合に要対応。アーキテクチャは元コンポーネント保持、共通状態・手動ボタン重複防止、標準構成のみの直左、基本17件＋補助3件とT004・T010・T031〜T033の追跡を確認。ランタイム動作は未確認。
-- REV001の限定根拠：[FR-009](../../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#ヘッダーの配置と操作)と[ヘッダー設計](../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#ヘッダーへの組み込み)。REV002の限定根拠：同設計の公開コンポーネント・状態共有・重複防止とT015・T019。REV003の限定根拠：[配置の補助条件](../../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#カスタムヘッダーと併用の補助条件)と[検証設計](../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)。指摘未処理につきチェックしない。
+- REV001の限定根拠：[FR-009](../../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#ヘッダーの配置と操作)と[ヘッダー設計](../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#ヘッダーへの組み込み)。REV002の限定根拠：同設計の公開コンポーネント・状態共有・重複防止とT015・T019。REV003の限定根拠：[配置の補助条件](../../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#カスタムヘッダーと併用の補助条件)と[検証設計](../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)。指摘未処理につきチェックしない。
 - 永続指摘 **C1-L01**（新規、P1、確信度高、REV003／関連REV001・REV002）：[検証設計](../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)だけが「任意の後続プラグインが元コンポーネントを破棄する構成」を保証から除外している。FR-009は独自テーマ直埋込みの例外と厳密な隣接の制限を定義しているが、この保証除外は定義していない。後発上書きでボタンを失う構成について仕様・設計の合否境界が異なる。仕様判断を得て正本と設計・検証を整合させる必要がある。任意の後発上書き対応を勝手に追加することも、保証を勝手に縮小することも行わない。
 - 返却時の件数：P0＝0、P1＝1、P2＝0。修正担当は未起動。未決の仕様判断につき自動修正前に停止する。T048・全体ゲートは未完了。初回消費1/3を保持する。
 - レビュアーの証拠限界：比較元の完全本文・差分とステージ済み補助比較元が未提供のため差分網羅性は未確認。記録SHA-256の独立再計算なし。外部URL原文、ランタイム、公開import実動作、E2E・カバレッジは未確認。比較証拠を補完してから再確認する。
@@ -117,7 +142,7 @@
 
 #### T049の修正適用と対象版変化による停止
 
-- 新規 `quality-remediator` が設計ラインでC1-L01の承認済み修正を適用した。[FR-009](../../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#ヘッダーの配置と操作)に保持する併用と破棄する後続置換の境界を明記し、補助3件、設計の保持方式・検証範囲、関連タスク、導入・検証・契約の参照、仕様・設計履歴と末尾の明確化記録を整合させた。独自テーマ直埋込み以外への手動対応や強制再配置は追加していない。
+- 新規 `quality-remediator` が設計ラインでC1-L01の承認済み修正を適用した。[FR-009](../../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#ヘッダーの配置と操作)に保持する併用と破棄する後続置換の境界を明記し、補助3件、設計の保持方式・検証範囲、関連タスク、導入・検証・契約の参照、仕様・設計履歴と末尾の明確化記録を整合させた。独自テーマ直埋込み以外への手動対応や強制再配置は追加していない。
 - 修正前検証：`npm run check`は変更禁止のレビュー運用文書の表整形で終了1。`git diff --check`は終了0。修正後：`npm run check`は終了0（Biome 60ファイル、Astro sync、TypeScript成功）、`git diff --check`は終了0。修正担当は背景の整形違反を修正していない。Node.js 24.15.0、npm 11.12.1、macOS。
 - 修正担当の読み取り検証：238リンク・アンカー有効、基本17件＋補助3件維持、末尾の明確化記録と既存記録維持、ローカル絶対パス混入なし。凍結29ファイルの集合SHA-256は修正前後とも再開記録と一致。実装・テスト・チェックリストを変更していない。サーバー起動なし。
 - **停止**：初回照合後、タスクの修正前スナップショットが `b6326848f2586babb08521e7625b10b142ad1022a201628e763e07717dd85132` から `c4ab4540eae7931ba2d94ef34d46584be091fb28cb68fbb29e27dc5f474dccc3` に外部変更されていた。検出が編集後となり、指定版から全IDを不変として扱う条件を満たせなかった。背景の規約・skill・ステージにも並行変更を検出。現在タスクのT048・T049は保持、全件未チェック、他セッションのT050〜T055追加を保持した。外部変更の上書き・巻き戻し・ステージ操作はしていない。
@@ -126,8 +151,8 @@
 
 修正適用後の対象版（親の照合済み）：
 
-- [仕様正本](../../../docs/src/content/docs/ja/developer/specs/line-diff-display.md)：`0931833a12664070d31ac7a6fd7e23c214cf8d2749ecc3d3380dc546c741fb90`
-- [設定仕様正本](../../../docs/src/content/docs/ja/developer/specs/plugin-configuration.md)：`184ed7f0215a70859203aa3ba9aa12074003929d8c48b9f8a157c55b64a45c9f`
+- [仕様正本](../../../docs/src/content/docs/ja/developer/specs/001_content-page.md)：`0931833a12664070d31ac7a6fd7e23c214cf8d2749ecc3d3380dc546c741fb90`
+- [設定仕様正本](../../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md)：`184ed7f0215a70859203aa3ba9aa12074003929d8c48b9f8a157c55b64a45c9f`
 - [設計正本](../../../docs/src/content/docs/ja/developer/design/line-diff-display.md)：`70b5d9949a7e3f340057526b087d58ddf898e35672d28b2301e02e24ee9c0617`
 - [仕様履歴](../spec.md)：`e95ebb423d7850d50c56db4f1e39782686dca433d93cc82fdd3520c70f549f19`
 - [設計履歴](../plan.md)：`5995cca092db115d48d67725bfc278de942424fa58c4e7879eb2c45f94a0fcd2`
@@ -144,7 +169,7 @@
 
 #### 2回目の返却：P2の人間判断待ち
 
-- 新規 `quality-reviewer` が対象9文書の比較資料を確認。**C1-L01（旧P1）は解消**。REV001は[ヘッダー設計](../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#ヘッダーへの組み込み)の元コンポーネント保持と依存境界、REV002は公開手動コンポーネントと共通制御・重複防止、REV003は[FR-009](../../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#ヘッダーの配置と操作)と[検証設計](../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)の保証境界および基本17件＋補助3件を照合した。文書限定の確認で、公開importの実動作、E2E、カバレッジは未確認。
+- 新規 `quality-reviewer` が対象9文書の比較資料を確認。**C1-L01（旧P1）は解消**。REV001は[ヘッダー設計](../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#ヘッダーへの組み込み)の元コンポーネント保持と依存境界、REV002は公開手動コンポーネントと共通制御・重複防止、REV003は[FR-009](../../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#ヘッダーの配置と操作)と[検証設計](../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)の保証境界および基本17件＋補助3件を照合した。文書限定の確認で、公開importの実動作、E2E、カバレッジは未確認。
 - **C1-R2-01**（新規、P2、高、REV003）：[検証設計](../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)・[T004／T010](../tasks.md)・[検証ガイド](../quickstart.md)が、保持する併用の先行・後続両構成を必ず検証するとは明記していない。片側の回帰を見落とせるため、製品の登録順を制約せず、併用の補助1件に両構成を検証バリエーションとして明記することを推奨。基本17件＋補助3件は維持する。
 - 返却後に対象9文書・凍結29ファイルの作業ツリー内容は一致。インデックス全体には変化があり、現在のステージ状態は承認対象にしない。ステージ操作は行っていない。
 - 残存件数：P0＝0、P1＝0、P2＝1。2/3を消費し、残り1回。P2の修正／先送り／不採用が決まるまで限定ゲートを閉じず、T048・T049と機能全体のREVは未チェックを維持する。方針Aの再決定は不要。

@@ -1,8 +1,8 @@
 # 差分表示切り替えの検証ガイド
 
-実装後の検証手順を示す。計画作成時点の実施結果ではない。期待結果は[マスタ仕様の受け入れ条件](../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#差分表示の切り替え-1)、設計は[マスタ設計](../../docs/src/content/docs/ja/developer/design/display-mode-switch.md)を参照する。
+実装後の検証手順を示す。計画作成時点の実施結果ではない。期待結果は[マスタ仕様の受け入れ条件](../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#差分表示の切り替え-1)、設計は[マスタ設計](../../docs/src/content/docs/ja/developer/design/display-mode-switch.md)を参照する。
 
-設定名・型・既定値は[設定マスタ仕様](../../docs/src/content/docs/ja/developer/specs/plugin-configuration.md#設定項目)を参照する。基本17件のうち初期状態の3件は[設定仕様の受け入れ条件](../../docs/src/content/docs/ja/developer/specs/plugin-configuration.md#本文内差分の初期表示-1)、残る14件は機能仕様にある。これに[カスタムヘッダーと併用の補助条件3件](../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#カスタムヘッダーと併用の補助条件)を加える。
+設定名・型・既定値は[設定マスタ仕様](../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md#設定項目)を参照する。基本17件のうち初期状態の3件は[設定仕様の受け入れ条件](../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md#本文内差分の初期表示-1)、残る14件は機能仕様にある。これに[カスタムヘッダーと併用の補助条件3件](../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#カスタムヘッダーと併用の補助条件)を加える。
 
 ## 前提と準備
 
@@ -33,11 +33,11 @@ E2Eは既存のdocs複製fixtureを拡張する。具体的な新しいテスト
 | 既存機能との境界     | 1    | サイドバーと削除ページの本文・目次                                                       |
 | 異常系               | 1    | 初期OFFでも基準ブランチ不在でビルド失敗                                                  |
 
-配置の補助3件は両モードで実行する。T004の検証コピーで拡張ポイントを使うカスタムヘッダー、他プラグインとの併用、独自テーマ操作と手動組み込みのヘッダーを切り替える。期待結果は[補助条件の正本](../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#カスタムヘッダーと併用の補助条件)を参照し、T010で検証する。
+配置の補助3件は両モードで実行する。T004の検証コピーで拡張ポイントを使うカスタムヘッダー、他プラグインとの併用、独自テーマ操作と手動組み込みのヘッダーを切り替える。期待結果は[補助条件の正本](../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#カスタムヘッダーと併用の補助条件)を参照し、T010で検証する。
 
 併用の補助1件では、[検証設計](../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)に従って検証用プラグインを差分プラグインより先行・後続の両方で登録する。先行時は差分プラグインの登録時点の上書きが保持される構成、後続時は差分ボタンを含む組み込みを保持してUIを追加する構成を使う。両構成とも広い画面と狭い画面で、既存UI（追加したUIとテーマ操作を含む）の維持と、ヘッダーに自動配置された差分ボタンで切り替えられることを確認する。追加UIがあるため厳密な直左・順序は合否条件にしない。
 
-併用の対応範囲と後続置換の保証除外は[FR-009](../../docs/src/content/docs/ja/developer/specs/display-mode-switch.md#ヘッダーの配置と操作)に従う。基本17件＋補助3件を維持し、保証外の置換によるボタン欠落を許容する成功ケースは追加しない。破棄するプラグイン向けの手動対応や特定の登録順序を新しい導入要件にはしない。
+併用の対応範囲と後続置換の保証除外は[NFR-002](../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#互換性)、狭い画面での操作は[NFR-004](../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#アクセシビリティ)に従う。基本17件＋補助3件を維持し、保証外の置換によるボタン欠落を許容する成功ケースは追加しない。破棄するプラグイン向けの手動対応や特定の登録順序を新しい導入要件にはしない。
 
 本文の3往復（T009）は、両モードで各OFFの旧内容の非表示・読み上げ除外と、各ONの削除・置き換え前の差分復元を判定する。各ON・OFFで重複0件と既存要素の動作を確認し、OFFの構造・番号・余白などは[検証設計](../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)に従い比較無効の通常本文と照合する。
 
@@ -48,7 +48,7 @@ E2Eは既存のdocs複製fixtureを拡張する。具体的な新しいテスト
 - **ClientRouter の交換（T011）**：別の検証構成で OFF の本文から実際に DOM を交換する。旧本文の記録・監視の解放、新 DOM への保存値の適用と登録、繰り返し移動後も一度だけ反転することを確認する。
 - コードコピー、入れ子リスト、保存値不正・書き込みだけ失敗も確認する。
 
-SC-004〜SC-007と既存テストが成立することを合格条件とする。
+マスタ仕様の受け入れ条件（基本17件・配置の補助3件）と既存テストが成立することを合格条件とする。
 
 ## docsでのブラウザー確認
 

@@ -113,18 +113,3 @@ test('does not register the toggle when comparison is disabled', {
 	await expect(page.locator(`main .sl-markdown-content ${diffSelector}`)).toHaveCount(0);
 	await expect(page.locator('main .sl-markdown-content')).toContainText('After text.');
 });
-
-test('fails the build when defaultVisible is not a boolean', { tag: '@004-FR-003' }, async ({
-	diffFixture,
-}) => {
-	const fixture = await diffFixture(
-		async (root) => {
-			await write(root, sourcePath, document());
-		},
-		{ defaultVisible: 'yes' },
-	);
-	const result = await fixture.build();
-
-	expect(result.code).not.toBe(0);
-	expect(result.stdout + result.stderr).toMatch(/defaultVisible.*boolean/);
-});

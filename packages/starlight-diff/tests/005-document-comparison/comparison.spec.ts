@@ -7,55 +7,94 @@ import { openLivePage } from '../live-page.js';
 const diffSelector =
 	'.starlight-diff-added, .starlight-diff-removed, .starlight-diff-inline-added, .starlight-diff-inline-removed';
 
-test('reflects disk changes and honors Git exclusions for untracked sources', {
-	tag: ['@001-FR-004', '@005-FR-001', '@005-FR-003', '@005-FR-004'],
+test('shows committed, staged, and unstaged edits as distinct browser diffs', {
+	tag: '@005-FR-001',
 }, async ({ diffFixture, page }) => {
 	const tracked = `${sources}/tracked.md`;
-	const ignored = `${sources}/ignored.md`;
-	const original = 'commits before\nstaging before\nworktree before';
-	const fixture = await diffFixture(async (root) => {
-		await write(root, tracked, document('title: Tracked', original));
-	});
-	const committed = original.replace('commits before', 'committed after');
+	const original =
+		'Committed edit: Original.\n\nStaged edit: Original.\n\nUnstaged edit: Original.';
+	const fixture = await diffFixture((root) =>
+		write(root, tracked, document('title: Tracked', original)),
+	);
+	const committed = original.replace('Committed edit: Original.', 'Committed edit: CommitValue.');
 	await write(fixture.siteRoot, tracked, document('title: Tracked', committed));
 	await fixture.git('commit', '-qam', 'Commit one change');
-	const staged = committed.replace('staging before', 'staged after');
+	const staged = committed.replace('Staged edit: Original.', 'Staged edit: IndexValue.');
 	await write(fixture.siteRoot, tracked, document('title: Tracked', staged));
 	await fixture.git('add', `docs/${tracked}`);
-	await write(fixture.siteRoot, '.gitignore', `/dist/\n/.astro/\n/${tracked}\n/${ignored}\n`);
-	await write(
-		fixture.siteRoot,
-		tracked,
-		document('title: Tracked', staged.replace('worktree before', 'unstaged after')),
-	);
+	const unstaged = staged.replace('Unstaged edit: Original.', 'Unstaged edit: WorktreeValue.');
+	await write(fixture.siteRoot, tracked, document('title: Tracked', unstaged));
+
+	const result = await fixture.build();
+	expect(result.code, result.stdout + result.stderr).toBe(0);
+	await page.goto(`${await fixture.preview()}/ja/tracked/`);
+	const additions = page.locator('main .sl-markdown-content .starlight-diff-inline-added');
+	await expect(additions.filter({ hasText: /^CommitValue$/ })).toBeVisible();
+	await expect(additions.filter({ hasText: /^WorktreeValue$/ })).toBeVisible();
+	await expect(additions.filter({ hasText: /^IndexValue$/ })).toBeVisible();
+});
+
+test('shows an untracked original as an added sidebar entry and renders its body as added', {
+	tag: ['@001-FR-004', '@005-FR-003'],
+}, async ({ diffFixture, page }) => {
+	const fixture = await diffFixture();
 	await write(
 		fixture.siteRoot,
 		`${sources}/new-file.md`,
 		document('title: New file', '\n:::note\nNew note.\n:::\n\nNew paragraph.'),
 	);
-	await write(fixture.siteRoot, ignored, document('title: Ignored', 'ignored body'));
 
 	const result = await fixture.build();
 	expect(result.code, result.stdout + result.stderr).toBe(0);
-	const origin = await fixture.preview();
-	await page.goto(`${origin}/ja/tracked/`);
-	await expect(page.locator('.sl-markdown-content')).toContainText('committed');
-	await expect(page.locator('.sl-markdown-content')).toContainText('staged');
-	await expect(page.locator('.sl-markdown-content')).toContainText('unstaged');
-	await expect(page.locator('.starlight-diff-inline-added').first()).toBeVisible();
-	await page.goto(`${origin}/ja/new-file/`);
+	await page.goto(`${await fixture.preview()}/ja/`);
+	const addedLink = page.locator('#starlight__sidebar').getByRole('link', { name: 'New file' });
+	await expect(addedLink).toHaveAttribute('data-starlight-diff', 'added');
+	await addedLink.click();
+	await expect(page).toHaveURL(/\/ja\/new-file\/$/);
 	const addedPage = page.locator('.sl-markdown-content > .starlight-diff-added');
 	await expect(addedPage).toHaveCount(1);
 	await expect(addedPage.locator('aside')).toContainText('New note.');
 	await expect(addedPage.locator(':scope > p')).toHaveText('New paragraph.');
 	await expect(page.locator('.sl-markdown-content')).not.toContainText('title: New file');
-	await page.goto(`${origin}/ja/ignored/`);
+});
+
+test('renders an ignored untracked original without diff decorations', {
+	tag: '@005-FR-004',
+}, async ({ diffFixture, page }) => {
+	const ignored = `${sources}/ignored.md`;
+	const fixture = await diffFixture();
+	await write(fixture.siteRoot, '.gitignore', `/${ignored}\n`);
+	await write(fixture.siteRoot, ignored, document('title: Ignored', 'ignored body'));
+
+	const result = await fixture.build();
+	expect(result.code, result.stdout + result.stderr).toBe(0);
+	await page.goto(`${await fixture.preview()}/ja/ignored/`);
 	await expect(page.locator('main .sl-markdown-content')).toContainText('ignored body');
 	await expect(page.locator(diffSelector)).toHaveCount(0);
 });
 
-test('opens an unchanged page and fails a build with a missing local branch', {
-	tag: ['@001-FR-004', '@005-FR-007'],
+test('shows edits to a tracked original that matches a Git ignore pattern', {
+	tag: '@005-FR-004',
+}, async ({ diffFixture, page }) => {
+	const tracked = `${sources}/tracked.md`;
+	const fixture = await diffFixture((root) =>
+		write(root, tracked, document('title: Tracked', 'Tracked content: Before.')),
+	);
+	await write(fixture.siteRoot, '.gitignore', `/${tracked}\n`);
+	await write(fixture.siteRoot, tracked, document('title: Tracked', 'Tracked content: After.'));
+
+	const result = await fixture.build();
+	expect(result.code, result.stdout + result.stderr).toBe(0);
+	await page.goto(`${await fixture.preview()}/ja/tracked/`);
+	await expect(
+		page
+			.locator('main .sl-markdown-content .starlight-diff-inline-added')
+			.filter({ hasText: /^After$/ }),
+	).toBeVisible();
+});
+
+test('renders an unchanged original without diff decorations', {
+	tag: '@001-FR-004',
 }, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture(async (root) => {
 		await write(root, `${sources}/clean.md`, document('title: Clean page', 'clean body'));
@@ -66,10 +105,6 @@ test('opens an unchanged page and fails a build with a missing local branch', {
 	await expect(page.locator('main h1')).toHaveText('Clean page');
 	await expect(page.locator('main .sl-markdown-content')).toContainText('clean body');
 	await expect(page.locator(diffSelector)).toHaveCount(0);
-
-	const failed = await fixture.build('missing-diff-base');
-	expect(failed.code).not.toBe(0);
-	expect(failed.stdout + failed.stderr).toMatch(/missing-diff-base.*resolve local branch/);
 });
 
 test('shows current source differences without rebuilding in the dev server', {

@@ -1,11 +1,10 @@
 import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { AstroConfig } from 'astro';
 import { type BodyDiff, planBodyDiff } from './body-diff.js';
-import { collectChangedSources, resolveDocsPath, type SourceOptions } from './git.js';
+import { collectChangedSources } from './git.js';
 import { markdownSlug, markdownTitle } from './markdown.js';
 
-type Project = Pick<AstroConfig, 'root' | 'srcDir'>;
+import type { SourceSelection } from './source-selection.js';
 
 export interface DeletedDocument {
 	id: string;
@@ -24,23 +23,23 @@ export interface FileChanges {
 }
 
 export async function prepareDiffs(
-	config: Project,
+	root: URL,
 	baseBranch: string,
-	options: SourceOptions & { locales?: string[] } = {},
+	selection: SourceSelection,
+	options: { sourcePath?: string; filesOnly?: boolean; locales?: string[] } = {},
 ) {
 	if (typeof baseBranch !== 'string' || baseBranch.trim() === '') {
 		const value = typeof baseBranch === 'string' ? JSON.stringify(baseBranch) : typeof baseBranch;
 		throw new Error(`starlight-diff: baseBranch ${value} must be a non-empty local branch name`);
 	}
-	const sources = await collectChangedSources(config, baseBranch, options);
+	const sources = await collectChangedSources(root, baseBranch, selection, options.sourcePath);
 	const diffs = new Map<string, BodyDiff>();
 	const files: FileChanges = { added: [], modified: [], deleted: [] };
-	const docsDir = resolveDocsPath(config, options.docsDir);
-	const projectDir = fileURLToPath(config.root);
+	const projectDir = fileURLToPath(root);
 	for (const { repoPath, sourcePath, before, after } of sources) {
 		try {
 			if (after === undefined) {
-				const parts = relative(docsDir, resolve(projectDir, sourcePath)).split(sep);
+				const parts = relative(selection.directory, resolve(projectDir, sourcePath)).split(sep);
 				const directory = parts[0];
 				const path = parts.join('/');
 				const defaultRoute = path.replace(/\.mdx?$/i, '').replace(/(^|\/)index$/, '');

@@ -1,12 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { devNull, tmpdir } from 'node:os';
 import { delimiter, dirname, join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { SimpleGit, SimpleGitOptions } from 'simple-git';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { collectChangedSources, createDocsMatcher, createGit, openComparison } from './git.js';
+import { collectChangedSources as collect, createGit, openComparison } from './git.js';
+import { resolveSourceSelection, type SourceConfig } from './source-selection.js';
 
 vi.mock('node:crypto', async (importOriginal) => {
 	const crypto = await importOriginal<typeof import('node:crypto')>();
@@ -95,6 +96,15 @@ function siteConfigAt(path: string) {
 	return { root, srcDir: new URL('src/', root) };
 }
 
+function collectChangedSources(
+	config: ReturnType<typeof siteConfig>,
+	branch: string,
+	source?: SourceConfig,
+	sourcePath?: string,
+) {
+	return collect(config.root, branch, resolveSourceSelection(config, source), sourcePath);
+}
+
 beforeEach(async () => {
 	vi.stubEnv('GIT_CONFIG_GLOBAL', devNull);
 	vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1');
@@ -180,29 +190,6 @@ exit "$1"
 });
 
 describe('tracked Markdown diffs', () => {
-	it.each([
-		[undefined, '.hidden/page.MDX', true],
-		['**/*.md', 'nested/page.md', true],
-		['**/*.md', 'nested/page.mdx', false],
-		['**/*.md', 'nested/page.MD', false],
-		['**/*.md', '.hidden/page.md', false],
-		['**/*.md', 'notes/.hidden.md', false],
-		[['**/*.{md,mdx}', '!viewer/**/*.md'], 'viewer/README.md', false],
-		[['!viewer/**/*.md', '**/*.{md,mdx}'], 'viewer/README.md', false],
-		[['**/*.{md,mdx}', '!viewer/**/*.md'], 'guides/page.mdx', true],
-		[['**/*.md', '!viewer'], 'viewer/nested/page.md', false],
-		[['**/*.md', '!viewer'], 'viewer-other/page.md', true],
-		['!(viewer)/**/*.md', 'guides/page.md', true],
-		['!(viewer)/**/*.md', 'viewer/page.md', false],
-		[[], 'page.md', false],
-		[['!viewer/**/*.md'], 'page.md', false],
-		['**/*', 'page.txt', false],
-	] as const)('matches docsPattern %j against %s as %s', (pattern, path, expected) => {
-		const docsPattern =
-			pattern === undefined || typeof pattern === 'string' ? pattern : [...pattern];
-		expect(createDocsMatcher(docsPattern)(path)).toBe(expected);
-	});
-
 	it('filters both baseline and worktree before reading excluded sources', async () => {
 		const siteRoot = join(repoRoot, 'docs/viewer');
 		await mkdir(join(siteRoot, 'src'), { recursive: true });
@@ -222,7 +209,7 @@ describe('tracked Markdown diffs', () => {
 		await write('docs/viewer/modified.md', 'excluded new body\n');
 		await write('docs/viewer/new.md', 'excluded addition\n');
 		await write('docs/new.md', 'new document\n');
-		const options = { docsDir: '..', docsPattern: ['**/*.md', '!viewer/**/*.md'] };
+		const options = { base: '..', pattern: ['**/*.md', '!viewer/'] };
 		if (process.platform !== 'win32') {
 			await stubGit(
 				`if [ "$1" = cat-file ] && { [ "$3" = ${excludedBlobs[0]} ] || [ "$3" = ${excludedBlobs[1]} ]; }; then echo 'Excluded blob must not be read' >&2; exit 1; fi`,
@@ -237,26 +224,21 @@ describe('tracked Markdown diffs', () => {
 		expect(vi.mocked(readFile).mock.calls.map(([path]) => String(path))).not.toContain(
 			join(siteRoot, 'modified.md'),
 		);
-		expect(
-			await collectChangedSources(config, 'baseline', { ...options, filesOnly: true }),
-		).toEqual(changes);
-		expect(
-			await collectChangedSources(config, 'baseline', { ...options, sourcePath: 'modified.md' }),
-		).toEqual([]);
-		expect(
-			await collectChangedSources(config, 'baseline', { ...options, sourcePath: '../new.md' }),
-		).toMatchObject([{ sourcePath: '../new.md', after: 'new document\n' }]);
+		expect(await collectChangedSources(config, 'baseline', options, 'modified.md')).toEqual([]);
+		expect(await collectChangedSources(config, 'baseline', options, '../new.md')).toMatchObject([
+			{ sourcePath: '../new.md', after: 'new document\n' },
+		]);
 	});
 
-	it('retains all Markdown and MDX when docsDir is supplied without docsPattern', async () => {
+	it('uses the project root when an explicit source omits base', async () => {
 		await write('site/README.md', 'baseline readme\n');
 		git('add', 'site/README.md');
 		git('commit', '-qm', 'README baseline');
 		git('update-ref', 'refs/heads/baseline', git('rev-parse', 'HEAD'));
 		await rm(join(projectRoot, 'README.md'));
-		expect(await collectChangedSources(siteConfig(), 'baseline', { docsDir: '.' })).toMatchObject([
-			{ sourcePath: 'README.md', before: 'baseline readme\n', after: undefined },
-		]);
+		expect(
+			await collectChangedSources(siteConfig(), 'baseline', { pattern: '**/*.{md,mdx}' }),
+		).toMatchObject([{ sourcePath: 'README.md', before: 'baseline readme\n', after: undefined }]);
 	});
 
 	it('compares each matching worktree file with its own baseline blob', async () => {
@@ -437,7 +419,7 @@ describe('tracked Markdown diffs', () => {
 		);
 	});
 
-	it('maps a project-root-relative external docsDir to collection file paths', async () => {
+	it('maps a project-root-relative external source to collection file paths', async () => {
 		const docsRoot = 'docs';
 		const siteRoot = join(repoRoot, docsRoot, 'viewer');
 		await mkdir(join(siteRoot, 'src'), { recursive: true });
@@ -453,7 +435,10 @@ describe('tracked Markdown diffs', () => {
 		await write(`${docsRoot}/new.md`, 'new external content\n');
 		await rm(join(repoRoot, docsRoot, 'retired.md'));
 
-		const changes = await collectChangedSources(config, 'baseline', { docsDir: '..' });
+		const changes = await collectChangedSources(config, 'baseline', {
+			base: '..',
+			pattern: '**/*.md',
+		});
 		expect(changes.map(({ repoPath }) => repoPath).sort()).toEqual([
 			'docs/example.md',
 			'docs/new.md',
@@ -475,7 +460,12 @@ describe('tracked Markdown diffs', () => {
 			after: undefined,
 		});
 		await expect(
-			collectChangedSources(config, 'baseline', { docsDir: '..', sourcePath: '../example.md' }),
+			collectChangedSources(
+				config,
+				'baseline',
+				{ base: '..', pattern: '**/*.md' },
+				'../example.md',
+			),
 		).resolves.toMatchObject([{ repoPath: 'docs/example.md', sourcePath: '../example.md' }]);
 	});
 });
@@ -511,14 +501,6 @@ describe('working tree sources', () => {
 		expect(changes.find((change) => change.repoPath === `${docs}/new.md`)).toMatchObject({
 			before: undefined,
 			after: 'untracked original\n\n',
-		});
-		const fileChanges = await collectChangedSources(siteConfig(), 'baseline', { filesOnly: true });
-		expect(fileChanges.map((change) => change.repoPath).sort()).toEqual(
-			[`${docs}/document.md`, `${docs}/new.md`].sort(),
-		);
-		expect(fileChanges.find((change) => change.repoPath === path)).toMatchObject({
-			before: original,
-			after: 'committed after\nstaged after\nunstaged after\n',
 		});
 	});
 
@@ -559,10 +541,80 @@ describe('working tree sources', () => {
 		});
 	});
 
-	it('finds baseline files after the entire docs directory was removed', async () => {
+	it('does not turn an existing original ignored after tracking removal into an archive', async () => {
+		const original = 'site/src/content/docs/document.md';
+		git('rm', '--cached', original);
+		await write('.gitignore', `/${original}\n`);
+		await write(original, 'Still on disk.\n');
+		expect(await collectChangedSources(siteConfig(), 'baseline')).toEqual([]);
+	});
+
+	it('does not compare a source directory outside the repository', async () => {
+		const directory = await mkdtemp(join(tmpdir(), 'outside-diff-repo-'));
+		try {
+			await writeFile(join(directory, 'guide.md'), 'Outside original.\n');
+			expect(
+				await collectChangedSources(siteConfig(), 'baseline', {
+					base: pathToFileURL(directory),
+					pattern: '**/*.md',
+				}),
+			).toEqual([]);
+			expect(readFile).not.toHaveBeenCalled();
+		} finally {
+			await rm(directory, { recursive: true, force: true });
+		}
+	});
+
+	it.each([
+		{ before: 'guide.md/old.md', after: 'guide.md' },
+		{ before: 'guide.md', after: 'guide.md/new.md' },
+	])('compares a new $after replacing a tracked $before', async ({ before, after }) => {
 		const docs = 'site/src/content/docs';
+		await write(`${docs}/${before}`, 'Old original.\n');
+		git('add', docs);
+		git('commit', '-qm', 'Track replaced original');
+		git('update-ref', 'refs/heads/baseline', git('rev-parse', 'HEAD'));
+		await rm(join(repoRoot, docs, 'guide.md'), { recursive: true });
+		await write(`${docs}/${after}`, 'New original.\n');
+
+		expect(await collectChangedSources(siteConfig(), 'baseline')).toMatchObject([
+			{ repoPath: `${docs}/${after}`, before: undefined, after: 'New original.\n' },
+			{ repoPath: `${docs}/${before}`, before: 'Old original.\n', after: undefined },
+		]);
+	});
+
+	it.skipIf(process.platform === 'win32')(
+		'compares selected originals despite an excluded symlink conflict',
+		async () => {
+			const docs = 'site/src/content/docs';
+			await write(`${docs}/loop.md/old.md`, 'Old original.\n');
+			git('add', docs);
+			git('commit', '-qm', 'Track original under replaced directory');
+			git('update-ref', 'refs/heads/baseline', git('rev-parse', 'HEAD'));
+			await rm(join(repoRoot, docs, 'loop.md'), { recursive: true });
+			await symlink('loop.md', join(repoRoot, docs, 'loop.md'));
+			await write(`${docs}/document.md`, 'Modified.\n');
+
+			expect(
+				await collectChangedSources(siteConfig(), 'baseline', {
+					base: 'src/content/docs',
+					pattern: 'document.md',
+				}),
+			).toMatchObject([
+				{ repoPath: `${docs}/document.md`, before: 'baseline\n', after: 'Modified.\n' },
+			]);
+		},
+	);
+
+	it('finds only selected baseline files after the entire docs directory was removed', async () => {
+		const docs = 'site/src/content/docs';
+		await write(`${docs}/_private.md`, 'Excluded.\n');
+		await write(`${docs}/.internal/guide.md`, 'Hidden.\n');
+		git('add', docs);
+		git('commit', '-qm', 'Add excluded originals');
+		git('update-ref', 'refs/heads/baseline', git('rev-parse', 'HEAD'));
 		await rm(join(repoRoot, docs), { recursive: true });
-		expect(await collectChangedSources(siteConfig(), 'baseline', { filesOnly: true })).toEqual([
+		expect(await collectChangedSources(siteConfig(), 'baseline')).toEqual([
 			{
 				repoPath: `${docs}/document.md`,
 				sourcePath: 'src/content/docs/document.md',

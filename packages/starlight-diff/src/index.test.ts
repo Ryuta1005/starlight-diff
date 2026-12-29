@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import type { AstroConfig, AstroIntegration } from 'astro';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { planBodyDiff } from './body-diff.js';
@@ -248,7 +249,15 @@ describe('starlightDiff', () => {
 		const otherSite = setupAstro({ baseBranch: 'other' });
 		expect(collect).not.toHaveBeenCalled();
 		await astro.build();
-		expect(collect).toHaveBeenCalledExactlyOnceWith(finalConfig, 'baseline', { locales: [] });
+		expect(collect).toHaveBeenCalledExactlyOnceWith(
+			finalConfig.root,
+			'baseline',
+			{
+				directory: fileURLToPath(new URL('content/docs/', finalConfig.srcDir)),
+				pattern: '**/[^_]*.{md,mdx}',
+			},
+			undefined,
+		);
 		const moduleSource = astro.moduleSource(diffsId);
 		assert.isDefined(moduleSource);
 		const diffs = JSON.parse(moduleSource.slice('export default '.length, -1));
@@ -263,7 +272,15 @@ describe('starlightDiff', () => {
 		collect.mockResolvedValue([]);
 		const astro = setupAstro({ baseBranch: 'baseline' }, command);
 		await astro.build();
-		expect(collect).toHaveBeenLastCalledWith(finalConfig, 'baseline', { locales: [] });
+		expect(collect).toHaveBeenLastCalledWith(
+			finalConfig.root,
+			'baseline',
+			{
+				directory: fileURLToPath(new URL('content/docs/', finalConfig.srcDir)),
+				pattern: '**/[^_]*.{md,mdx}',
+			},
+			undefined,
+		);
 		const moduleSource = astro.moduleSource(filesId);
 		assert.isDefined(moduleSource);
 		const serialized = '[{"directory":"","parents":[],"collapsed":false}]';
@@ -275,49 +292,60 @@ describe('starlightDiff', () => {
 		expect(sections).toEqual([{ directory: '', parents: [], collapsed: false }]);
 	});
 
-	it('passes docsDir to build and development diff modules', async () => {
-		collect.mockResolvedValue([]);
-		const build = setupAstro({ baseBranch: 'baseline', docsDir: '..' });
-		await build.build();
-		expect(collect).toHaveBeenCalledWith(finalConfig, 'baseline', {
-			docsDir: '..',
-			locales: [],
-		});
+	it.each([
+		{
+			source: undefined,
+			directory: new URL('content/docs/', finalConfig.srcDir),
+			pattern: '**/[^_]*.{md,mdx}',
+		},
+		{ source: { pattern: '**/*.md' }, directory: finalConfig.root },
+		{
+			source: { base: '..', pattern: ['**/*.md', '!viewer/'] },
+			directory: new URL('..', finalConfig.root),
+		},
+		{
+			source: { base: new URL('file:///external/'), pattern: '**/*.md' },
+			directory: new URL('file:///external/'),
+		},
+	])(
+		'uses the final Astro root or explicit URL in both comparison paths ($source)',
+		async ({ source, directory, pattern }) => {
+			collect.mockResolvedValue([]);
+			const options =
+				source === undefined ? { baseBranch: 'baseline' } : { baseBranch: 'baseline', source };
+			const expected = { directory: fileURLToPath(directory), pattern: source?.pattern ?? pattern };
+			const build = setupAstro(options);
+			await build.build();
+			expect(collect).toHaveBeenLastCalledWith(finalConfig.root, 'baseline', expected, undefined);
 
-		const dev = setupAstro({ baseBranch: 'baseline', docsDir: '..' }, 'dev');
-		await dev.build();
-		expect(collect).toHaveBeenLastCalledWith(finalConfig, 'baseline', {
-			docsDir: '..',
-			locales: [],
-		});
-		expect(dev.moduleSource(diffsId)).toContain('{ ...{"docsDir":".."}, sourcePath }');
-		expect(dev.moduleSource(filesId)).toContain(
-			'{ ...{"docsDir":".."}, filesOnly: true, locales: [] }',
-		);
-	});
+			const dev = setupAstro(options, 'dev');
+			await dev.build();
+			const serialized = JSON.stringify(expected);
+			expect(dev.moduleSource(diffsId)).toContain(`${serialized}, { sourcePath }`);
+			expect(dev.moduleSource(filesId)).toContain(`${serialized}, { filesOnly: true`);
+			expect(dev.moduleSource(configId)).not.toContain(serialized);
+		},
+	);
 
-	it('passes shared docsPattern to build and both development getters', async () => {
-		collect.mockResolvedValue([]);
-		const options = {
-			baseBranch: 'baseline',
-			docsDir: '..',
-			docsPattern: ['**/*.md', '!viewer/**/*.md'],
-		};
-		for (const command of ['build', 'dev']) {
-			const astro = setupAstro(options, command);
-			await astro.build();
-			expect(collect).toHaveBeenLastCalledWith(finalConfig, 'baseline', {
-				docsDir: '..',
-				docsPattern: options.docsPattern,
-				locales: [],
-			});
-			if (command === 'dev') {
-				const serialized = JSON.stringify({ docsDir: '..', docsPattern: options.docsPattern });
-				expect(astro.moduleSource(diffsId)).toContain(`...${serialized}, sourcePath`);
-				expect(astro.moduleSource(filesId)).toContain(`...${serialized}, filesOnly: true`);
-			}
-		}
-	});
+	it.each([
+		{ options: { docsDir: undefined }, keys: 'docsDir' },
+		{ options: { docsPattern: [] }, keys: 'docsPattern' },
+		{
+			options: {
+				baseBranch: 'baseline',
+				docsDir: '.',
+				docsPattern: [],
+				source: { pattern: '**/*.md' },
+			},
+			keys: 'docsDir, docsPattern',
+		},
+	])(
+		'reports retired keys even when their values are empty or source is present ($keys)',
+		({ options, keys }) => {
+			// These are JavaScript callers using the retired options.
+			expect(() => starlightDiff(options as StarlightDiffConfig)).toThrow(`${keys} removed`);
+		},
+	);
 
 	it('logs when initialized by Starlight', () => {
 		const { logger } = makeContext();

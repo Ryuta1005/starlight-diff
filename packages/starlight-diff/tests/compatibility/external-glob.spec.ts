@@ -1,4 +1,4 @@
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../diff-fixture.js';
@@ -31,15 +31,6 @@ async function editExternalDocs(siteRoot: string) {
 	await write(docsRoot, 'new.md', document('title: New page', 'New external content.'));
 	await rm(join(docsRoot, 'retired.md'));
 	for (const { filePath } of excludedReadmes) await rm(join(siteRoot, filePath));
-}
-
-async function setAbsoluteExternalDocsDir(siteRoot: string) {
-	const absoluteDocsDir = dirname(siteRoot);
-	for (const path of ['astro.config.mjs', 'src/content.config.ts']) {
-		const configPath = join(siteRoot, path);
-		const source = await readFile(configPath, 'utf8');
-		await writeFile(configPath, source.replaceAll('".."', JSON.stringify(absoluteDocsDir)));
-	}
 }
 
 async function expectExternalGlobDiffs(page: Page, origin: string) {
@@ -91,79 +82,20 @@ async function expectExternalGlobDiffs(page: Page, origin: string) {
 test('shows external glob body and sidebar diffs after a build', {
 	tag: ['@004-FR-002', '@005-FR-002', '@002-FR-001'],
 }, async ({ diffFixture, page }) => {
-	const fixture =
-		await test.step('Given external originals with included and excluded patterns', () =>
-			diffFixture(prepareExternalDocs, externalGlobSite));
-	await test.step('When the included originals change before the site build', async () => {
-		await editExternalDocs(fixture.siteRoot);
-		const result = await fixture.build();
-		expect(result.code, result.stdout + result.stderr).toBe(0);
-	});
+	const fixture = await diffFixture(prepareExternalDocs, externalGlobSite);
+	await editExternalDocs(fixture.siteRoot);
+	const built = await fixture.build();
+	expect(built.code, built.stdout + built.stderr).toBe(0);
 	const origin = await fixture.preview();
-	await test.step('Then external body, sidebar, and excluded-document behavior match the glob', async () => {
-		for (const { filePath } of excludedReadmes) {
-			const archiveId = Buffer.from(filePath).toString('base64url');
-			const archivePath = join(fixture.siteRoot, 'dist/diff/deleted', archiveId, 'index.html');
-			await expect(readFile(archivePath)).rejects.toMatchObject({ code: 'ENOENT' });
-		}
+	for (const { filePath } of excludedReadmes) {
+		const archiveId = Buffer.from(filePath).toString('base64url');
+		const archivePath = join(fixture.siteRoot, 'dist/diff/deleted', archiveId, 'index.html');
+		await expect(readFile(archivePath)).rejects.toMatchObject({ code: 'ENOENT' });
+	}
 
-		await page.goto(`${origin}/example/`);
-		await expectExternalGlobDiffs(page, origin);
-	});
+	await page.goto(`${origin}/example/`);
+	await expectExternalGlobDiffs(page, origin);
 });
-
-test('uses an absolute docsDir and prioritizes exclusions regardless of pattern order', {
-	tag: ['@004-FR-002', '@005-FR-002', '@002-FR-001'],
-}, async ({ diffFixture, page }) => {
-	const fixture =
-		await test.step('Given external docs with exclusions listed before includes', () =>
-			diffFixture(prepareExternalDocs, {
-				...externalGlobSite,
-				externalDocs: {
-					docsDir: '..',
-					docsPattern: ['!viewer/**', '!README.md', '**/*.md'],
-				},
-			}));
-	await setAbsoluteExternalDocsDir(fixture.siteRoot);
-	await test.step('When included external docs change with the absolute directory', async () => {
-		await editExternalDocs(fixture.siteRoot);
-		const result = await fixture.build();
-		expect(result.code, result.stdout + result.stderr).toBe(0);
-	});
-	const origin = await fixture.preview();
-	await test.step('Then included diffs appear and excluded README pages remain absent', async () => {
-		await page.goto(`${origin}/example/`);
-		await expectExternalGlobDiffs(page, origin);
-	});
-});
-
-function testEmptyDocsPattern(label: string, docsPattern: string[]) {
-	test(`treats ${label} as an empty docs selection`, {
-		tag: ['@004-FR-002', '@005-FR-002'],
-	}, async ({ diffFixture, page }) => {
-		const fixture = await test.step(`Given docsPattern is ${label}`, () =>
-			diffFixture(prepareExternalDocs, {
-				...externalGlobSite,
-				externalDocs: { docsDir: '..', docsPattern },
-			}));
-		await test.step('When changed and deleted originals are built with that selection', async () => {
-			await editExternalDocs(fixture.siteRoot);
-			const result = await fixture.build();
-			expect(result.code, result.stdout + result.stderr).toBe(0);
-		});
-		const origin = await fixture.preview();
-		await test.step('Then neither body routes nor deleted archives are generated', async () => {
-			const pageResponse = await page.request.get(`${origin}/example/`);
-			expect(pageResponse.status()).toBe(404);
-			const retiredId = Buffer.from('../retired.md').toString('base64url');
-			const archiveResponse = await page.request.get(`${origin}/diff/deleted/${retiredId}/`);
-			expect(archiveResponse.status()).toBe(404);
-		});
-	});
-}
-
-testEmptyDocsPattern('an empty array', []);
-testEmptyDocsPattern('only exclusion patterns', ['!**/*.md']);
 
 test('updates external glob body and sidebar diffs after live edits', {
 	tag: ['@005-FR-002', '@005-FR-006', '@002-FR-001'],

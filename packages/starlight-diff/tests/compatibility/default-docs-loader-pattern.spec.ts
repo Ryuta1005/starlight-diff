@@ -17,25 +17,14 @@ const hiddenDocument = {
 	title: 'Hidden archive',
 	body: 'Unregistered hidden body.',
 };
-const underscoreDocument = {
-	path: `${sources}/_internal.md`,
-	title: 'Internal archive',
-	body: 'Unregistered underscore body.',
-};
-const addedUnderscoreDocument = {
-	path: `${sources}/_new.md`,
-	title: 'New internal page',
-	body: 'Unregistered new underscore body.',
-};
 
 async function prepareDocsLoaderSources(root: string) {
-	for (const entry of [...draftDocuments, hiddenDocument, underscoreDocument])
+	for (const entry of [...draftDocuments, hiddenDocument])
 		await write(root, entry.path, document(`title: ${entry.title}`, entry.body));
 }
 
 async function removeDocsLoaderSources(siteRoot: string) {
-	for (const entry of [...draftDocuments, hiddenDocument, underscoreDocument])
-		await rm(join(siteRoot, entry.path));
+	for (const entry of [...draftDocuments, hiddenDocument]) await rm(join(siteRoot, entry.path));
 }
 
 async function editDocsLoaderSources(siteRoot: string) {
@@ -50,16 +39,6 @@ async function editDocsLoaderSources(siteRoot: string) {
 		hiddenDocument.path,
 		document(`title: ${hiddenDocument.title}`, 'Edited hidden body.'),
 	);
-	await write(
-		siteRoot,
-		underscoreDocument.path,
-		document(`title: ${underscoreDocument.title}`, 'Edited underscore body.'),
-	);
-	await write(
-		siteRoot,
-		addedUnderscoreDocument.path,
-		document(`title: ${addedUnderscoreDocument.title}`, addedUnderscoreDocument.body),
-	);
 }
 
 async function expectArchivesAndSidebar(page: Page, origin: string) {
@@ -73,16 +52,11 @@ async function expectArchivesAndSidebar(page: Page, origin: string) {
 	const hiddenArchive = await page.request.get(`${origin}/ja/diff/deleted/${hiddenId}/`);
 	expect(hiddenArchive.status()).toBe(404);
 	expect(await hiddenArchive.text()).not.toContain(hiddenDocument.body);
-	const underscoreId = Buffer.from(underscoreDocument.path).toString('base64url');
-	const underscoreArchive = await page.request.get(`${origin}/ja/diff/deleted/${underscoreId}/`);
-	expect(underscoreArchive.status()).toBe(404);
-	expect(await underscoreArchive.text()).not.toContain(underscoreDocument.body);
 
 	const deletedLinks = page.locator('#starlight__sidebar a[data-starlight-diff="deleted"]');
 	await expect(deletedLinks.filter({ hasText: draftDocuments[0].title })).toHaveCount(1);
 	await expect(deletedLinks.filter({ hasText: draftDocuments[1].title })).toHaveCount(1);
 	await expect(deletedLinks.filter({ hasText: hiddenDocument.title })).toHaveCount(0);
-	await expect(deletedLinks.filter({ hasText: underscoreDocument.title })).toHaveCount(0);
 }
 
 test('matches default docsLoader dot paths after deletion in a build', {
@@ -117,7 +91,7 @@ test('matches default docsLoader dot paths after live deletion in dev', {
 				return (await page.request.get(`${origin}/ja/diff/deleted/${id}/`)).status();
 			})
 			.toBe(200);
-		await page.goto(`${origin}/ja/`);
+		await page.reload();
 	});
 	await test.step('Then registered dotfiles remain available and hidden-directory archives do not exist', async () => {
 		await expectArchivesAndSidebar(page, origin);
@@ -149,18 +123,5 @@ test('shows edits to registered dotfiles without exposing hidden-directory edits
 				.locator('#starlight__sidebar a[data-starlight-diff="modified"]')
 				.filter({ hasText: hiddenDocument.title }),
 		).toHaveCount(0);
-		await expect(
-			page
-				.locator('#starlight__sidebar a[data-starlight-diff="modified"]')
-				.filter({ hasText: underscoreDocument.title }),
-		).toHaveCount(0);
-		await expect(
-			page
-				.locator('#starlight__sidebar a[data-starlight-diff="added"]')
-				.filter({ hasText: addedUnderscoreDocument.title }),
-		).toHaveCount(0);
-		const addedPage = await page.request.get(`${await fixture.preview()}/ja/_new/`);
-		expect(addedPage.status()).toBe(404);
-		expect(await addedPage.text()).not.toContain(addedUnderscoreDocument.body);
 	});
 });

@@ -84,15 +84,15 @@ classes: {
 
 paths: "作業ツリーのパス ∪ 基準コミットのパス"
 inside: "docsDir の\n内側？" { shape: diamond }
-ext: ".md / .mdx ？" { shape: diamond }
-pattern: "docsPattern に\n一致？" { shape: diamond }
+ext: "標準 loader の\nMarkdown／MDX拡張子？" { shape: diamond }
+pattern: "docsPattern または\n標準 loader の既定条件に一致？" { shape: diamond }
 target: "比較対象"
 skip: "対象外" { class: skip }
 
 paths -> inside
 inside -> ext: "はい"
 ext -> pattern: "はい"
-pattern -> target: "はい・省略"
+pattern -> target: "はい"
 inside -> skip: "いいえ"
 ext -> skip: "いいえ"
 pattern -> skip: "いいえ"
@@ -112,9 +112,9 @@ pattern -> skip: "いいえ"
 
 ドット付きのパスは、Starlight の標準 `docsLoader()` の選択結果に合わせる。この判定を作業ツリーと基準コミットの両方に適用し、基準側で読み込まれない原本は削除ページの候補から外す。カスタムローダーの場合は、そのローダーに合わせて指定した `docsDir` と `docsPattern` を使う。
 
-Starlight 0.43.4 の `docsLoader()` は、ファイル名の先頭が `_` ではない原本に一致する `**/[^_]*.{…}` を Astro の `glob()` に渡す。Astro 7.5.2 の初回読み込みは tinyglobby、開発時の更新監視は picomatch を使う。ビルドと開発サーバーで、通常のディレクトリにある `.draft.md` と `nested/.draft.md` は登録され、`.hidden/page.md` と `nested/.hidden/page.md` は登録されないことを確認した。
+Starlight 0.43.4 の `docsLoader()` は、ファイル名の先頭が `_` ではない原本に一致する `**/[^_]*.{…}` を Astro の `glob()` に渡す。Markdown／MDX拡張子は `.markdown`、`.mdown`、`.mkdn`、`.mkd`、`.mdwn`、`.md`、`.mdx`。Astro 7.5.2 の初回読み込みは tinyglobby、開発時の更新監視は picomatch を使う。ビルドと開発サーバーで、通常のディレクトリにある `.draft.md` と `nested/.draft.md` は登録され、`.hidden/page.md` と `nested/.hidden/page.md` は登録されないことを確認した。
 
-現行の差分収集は `docsPattern` 省略時に拡張子だけで絞り込むため、標準ローダーが読み込まないドットディレクトリの配下も削除原本に入る。明示パターンの照合では、検証した `*.md`、`!(private).md`、`.draft.md` などは、同じパターンを使った Astro の `glob()` と一致した。
+`docsPattern` を省略した場合は、上記Markdown／MDX拡張子に加えて、ファイル名が `_` で始まらず、親ディレクトリのいずれも `.` で始まらない原本を対象とする。Markdoc integration によって追加される `.mdoc` は対象外とする。これにより `.draft.md` と `nested/.draft.md` は比較対象に残り、`.hidden/page.md` と `nested/.hidden/page.md` は追加・修正・削除のどの比較候補にも入らない。明示パターンの照合では、検証した `*.md`、`!(private).md`、`.draft.md` などは、同じパターンを使った Astro の `glob()` と一致した。
 
 ### 原本比較の高速化
 

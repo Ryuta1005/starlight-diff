@@ -87,8 +87,29 @@ function isMarkdown(path: string) {
 	return extension === '.md' || extension === '.mdx';
 }
 
+const standardMarkdownExtensions = new Set([
+	'.markdown',
+	'.mdown',
+	'.mkdn',
+	'.mkd',
+	'.mdwn',
+	'.md',
+	'.mdx',
+]);
+
+function isStandardDocsLoaderSource(path: string) {
+	const segments = path.split('/');
+	const filename = segments.at(-1);
+	return (
+		standardMarkdownExtensions.has(extname(path)) &&
+		filename !== undefined &&
+		!filename.startsWith('_') &&
+		!segments.slice(0, -1).some((segment) => segment.startsWith('.'))
+	);
+}
+
 export function createDocsMatcher(pattern?: string | string[]) {
-	if (pattern === undefined) return isMarkdown;
+	if (pattern === undefined) return isStandardDocsLoaderSource;
 	const patterns = (Array.isArray(pattern) ? pattern : [pattern]).filter(Boolean);
 	const isNegation = (value: string) => value.startsWith('!') && !value.startsWith('!(');
 	const positive = patterns.filter((value) => !isNegation(value));

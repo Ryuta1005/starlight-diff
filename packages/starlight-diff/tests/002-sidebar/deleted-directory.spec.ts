@@ -84,26 +84,37 @@ async function expectDefaultDeveloperGroupOrder(page: Page) {
 }
 
 async function expectNestedArchive(page: Page, retired: Locator) {
-	const response = page.waitForResponse((response) => response.url().includes('/diff/deleted/'));
-	await retired.click();
-	expect((await response).status()).toBe(200);
 	await expect(page.locator('main h1')).toHaveText('Nested retired');
 	await expect(page.locator('main .sl-markdown-content')).toContainText('Archived nested body.');
 	await expect(retired).toHaveAttribute('aria-current', 'page');
+}
+
+async function openNestedArchive(page: Page, retired: Locator) {
+	const response = page.waitForResponse((entry) => entry.url().includes('/diff/deleted/'));
+	await retired.click();
+	expect((await response).status()).toBe(200);
 }
 
 test(
 	'keeps deleted-only directories in the default sidebar hierarchy after a build',
 	sidebarTags,
 	async ({ diffFixture, page }) => {
-		const fixture = await diffFixture(prepareDeletedDirectory);
-		await rm(join(fixture.siteRoot, rulesDirectory), { recursive: true });
-		const origin = await startBuiltPreview(fixture);
-
-		await page.goto(`${origin}/ja/`);
-		const retired = await expectDeletedRulesHierarchy(page, 'rules');
-		await expectDefaultDeveloperGroupOrder(page);
-		await expectNestedArchive(page, retired);
+		const origin =
+			await test.step('Given a deleted-only directory in the default sidebar', async () => {
+				const fixture = await diffFixture(prepareDeletedDirectory);
+				await rm(join(fixture.siteRoot, rulesDirectory), { recursive: true });
+				return startBuiltPreview(fixture);
+			});
+		await test.step('When the reader opens the sidebar', () => page.goto(`${origin}/ja/`));
+		const retired =
+			await test.step('Then its deleted directory and ancestor hierarchy remain', async () => {
+				const link = await expectDeletedRulesHierarchy(page, 'rules');
+				await expectDefaultDeveloperGroupOrder(page);
+				return link;
+			});
+		await test.step('When the deleted page is selected', () => openNestedArchive(page, retired));
+		await test.step('Then its baseline archive is displayed', () =>
+			expectNestedArchive(page, retired));
 	},
 );
 
@@ -111,14 +122,22 @@ test(
 	'keeps deleted-only directories in the default sidebar hierarchy after a live deletion',
 	sidebarTags,
 	async ({ diffFixture, page }) => {
-		const fixture = await diffFixture(prepareDeletedDirectory);
-		const origin = await fixture.dev();
-		await deleteRulesDuringDev(page, fixture.siteRoot, origin);
-
-		await page.goto(`${origin}/ja/`);
-		const retired = await expectDeletedRulesHierarchy(page, 'rules');
-		await expectDefaultDeveloperGroupOrder(page);
-		await expectNestedArchive(page, retired);
+		const state =
+			await test.step('Given a deleted-only directory after the dev server starts', async () => {
+				const fixture = await diffFixture(prepareDeletedDirectory);
+				const origin = await fixture.dev();
+				await deleteRulesDuringDev(page, fixture.siteRoot, origin);
+				return origin;
+			});
+		await test.step('When the reader opens the sidebar', () => page.goto(`${state}/ja/`));
+		const retired = await test.step('Then its deleted directory hierarchy remains', async () => {
+			const link = await expectDeletedRulesHierarchy(page, 'rules');
+			await expectDefaultDeveloperGroupOrder(page);
+			return link;
+		});
+		await test.step('When the deleted page is selected', () => openNestedArchive(page, retired));
+		await test.step('Then its baseline archive is displayed', () =>
+			expectNestedArchive(page, retired));
 	},
 );
 
@@ -126,13 +145,18 @@ test(
 	'keeps deleted-only directories in the configured sidebar hierarchy after a build',
 	sidebarTags,
 	async ({ diffFixture, page }) => {
-		const fixture = await diffFixture(prepareDeletedDirectory, { sidebar: configuredSidebar });
-		await rm(join(fixture.siteRoot, rulesDirectory), { recursive: true });
-		const origin = await startBuiltPreview(fixture);
-
-		await page.goto(`${origin}/ja/`);
-		const retired = await expectDeletedRulesHierarchy(page, 'Custom rules');
-		await expectNestedArchive(page, retired);
+		const origin =
+			await test.step('Given a deleted-only directory in the configured sidebar', async () => {
+				const fixture = await diffFixture(prepareDeletedDirectory, { sidebar: configuredSidebar });
+				await rm(join(fixture.siteRoot, rulesDirectory), { recursive: true });
+				return startBuiltPreview(fixture);
+			});
+		await test.step('When the reader opens the sidebar', () => page.goto(`${origin}/ja/`));
+		const retired = await test.step('Then the configured deleted hierarchy remains', () =>
+			expectDeletedRulesHierarchy(page, 'Custom rules'));
+		await test.step('When the deleted page is selected', () => openNestedArchive(page, retired));
+		await test.step('Then its baseline archive is displayed', () =>
+			expectNestedArchive(page, retired));
 	},
 );
 
@@ -140,13 +164,19 @@ test(
 	'keeps deleted-only directories in the configured sidebar hierarchy after a live deletion',
 	sidebarTags,
 	async ({ diffFixture, page }) => {
-		const fixture = await diffFixture(prepareDeletedDirectory, { sidebar: configuredSidebar });
-		const origin = await fixture.dev();
-		await deleteRulesDuringDev(page, fixture.siteRoot, origin);
-
-		await page.goto(`${origin}/ja/`);
-		const retired = await expectDeletedRulesHierarchy(page, 'Custom rules');
-		await expectNestedArchive(page, retired);
+		const state =
+			await test.step('Given a deleted-only directory after the configured-sidebar dev server starts', async () => {
+				const fixture = await diffFixture(prepareDeletedDirectory, { sidebar: configuredSidebar });
+				const origin = await fixture.dev();
+				await deleteRulesDuringDev(page, fixture.siteRoot, origin);
+				return origin;
+			});
+		await test.step('When the reader opens the sidebar', () => page.goto(`${state}/ja/`));
+		const retired = await test.step('Then the configured deleted hierarchy remains', () =>
+			expectDeletedRulesHierarchy(page, 'Custom rules'));
+		await test.step('When the deleted page is selected', () => openNestedArchive(page, retired));
+		await test.step('Then its baseline archive is displayed', () =>
+			expectNestedArchive(page, retired));
 	},
 );
 
@@ -161,29 +191,33 @@ for (const { mode, start } of fixtureModes) {
 		sidebarTags,
 		async ({ diffFixture, page }) => {
 			const source = `${rulesDirectory}/retired-custom.mdx`;
-			const fixture = await diffFixture(
-				(root) =>
-					write(
-						root,
-						source,
-						document(
-							'title: Retired custom page\nslug: ja/retired-custom-route',
-							'Historical custom route body.',
-						),
-					),
-				{
-					sidebar: [
+			const origin =
+				await test.step('Given a deleted page with a custom slug and sidebar link', async () => {
+					const fixture = await diffFixture(
+						(root) =>
+							write(
+								root,
+								source,
+								document(
+									'title: Retired custom page\nslug: ja/retired-custom-route',
+									'Historical custom route body.',
+								),
+							),
 						{
-							label: 'Archived pages',
-							items: [{ label: 'Retired custom page', link: '/retired-custom-route/' }],
+							sidebar: [
+								{
+									label: 'Archived pages',
+									items: [{ label: 'Retired custom page', link: '/retired-custom-route/' }],
+								},
+							],
 						},
-					],
-				},
-			);
-			await fixture.git('rm', `docs/${source}`);
-			const origin = await start(fixture);
+					);
+					await fixture.git('rm', `docs/${source}`);
+					return start(fixture);
+				});
 
-			await page.goto(`${origin}/ja/developer/rules/`);
+			await test.step('When the reader opens the sidebar page', () =>
+				page.goto(`${origin}/ja/developer/rules/`));
 			const sidebar = page.locator('#starlight__sidebar');
 			const archivedGroup = sidebar.locator('details').filter({
 				has: page.locator('summary').getByText('Archived pages', { exact: true }),
@@ -192,12 +226,14 @@ for (const { mode, start } of fixtureModes) {
 			await expect(archivedLink).toHaveCount(1);
 			await expect(archivedLink).toHaveText('Retired custom page');
 			await expect(archivedGroup.locator('a[href="/ja/retired-custom-route/"]')).toHaveCount(0);
-			await archivedLink.click();
-			await expect(page).toHaveURL(/\/ja\/diff\/deleted\//);
-			await expect(page.locator('main h1')).toHaveText('Retired custom page');
-			await expect(page.locator('main .sl-markdown-content')).toContainText(
-				'Historical custom route body.',
-			);
+			await test.step('When the deleted custom-slug entry is selected', () => archivedLink.click());
+			await test.step('Then the archived page opens under the generated archive route', async () => {
+				await expect(page).toHaveURL(/\/ja\/diff\/deleted\//);
+				await expect(page.locator('main h1')).toHaveText('Retired custom page');
+				await expect(page.locator('main .sl-markdown-content')).toContainText(
+					'Historical custom route body.',
+				);
+			});
 		},
 	);
 }
@@ -209,47 +245,59 @@ for (const { mode, start } of fixtureModes) {
 		const docsDir = 'manual';
 		const includedPath = `${docsDir}/guide.mdx`;
 		const excludedPath = `${docsDir}/internal/private.md`;
-		const fixture = await diffFixture(
-			async (root) => {
-				await write(root, includedPath, document('title: Archived guide', 'Guide archive.'));
-				await write(root, excludedPath, document('title: Private note', 'Private archive.'));
-			},
-			{ externalDocs: { docsDir, docsPattern: ['**/*.{md,mdx}', '!internal/**'] } },
-		);
-
-		await rm(join(fixture.siteRoot, docsDir), { recursive: true });
-		const origin = await start(fixture);
+		const fixture =
+			await test.step('Given included and excluded originals under a custom docsDir', () =>
+				diffFixture(
+					async (root) => {
+						await write(root, includedPath, document('title: Archived guide', 'Guide archive.'));
+						await write(root, excludedPath, document('title: Private note', 'Private archive.'));
+					},
+					{ externalDocs: { docsDir, docsPattern: ['**/*.{md,mdx}', '!internal/**'] } },
+				));
+		const origin =
+			await test.step('When the entire docsDir is deleted before the site build', async () => {
+				await rm(join(fixture.siteRoot, docsDir), { recursive: true });
+				return start(fixture);
+			});
 		const archive = (path: string) =>
 			`${origin}/diff/deleted/${Buffer.from(path).toString('base64url')}/`;
-		expect((await page.goto(archive(includedPath)))?.status()).toBe(200);
-		await expect(page.locator('main h1')).toHaveText('Archived guide');
-		await expect(page.locator('main .sl-markdown-content')).toHaveText('Guide archive.');
-		const sidebar = page.locator('#starlight__sidebar');
-		await expect(sidebar.locator('a[data-starlight-diff="deleted"]')).toHaveText([
-			'Archived guide',
-		]);
-		expect((await page.request.get(archive(excludedPath))).status()).toBe(404);
+		await test.step('Then only the included archived original is published', async () => {
+			expect((await page.goto(archive(includedPath)))?.status()).toBe(200);
+			await expect(page.locator('main h1')).toHaveText('Archived guide');
+			await expect(page.locator('main .sl-markdown-content')).toHaveText('Guide archive.');
+			const sidebar = page.locator('#starlight__sidebar');
+			await expect(sidebar.locator('a[data-starlight-diff="deleted"]')).toHaveText([
+				'Archived guide',
+			]);
+			expect((await page.request.get(archive(excludedPath))).status()).toBe(404);
+		});
 	});
 
 	test(`keeps an existing original out of deleted archives after tracking is removed (${mode})`, {
 		tag: '@005-FR-005',
 	}, async ({ diffFixture, page }) => {
 		const path = `${sources}/ignored-original.md`;
-		const fixture = await diffFixture((root) =>
-			write(root, path, document('title: Ignored original', 'Still present.')),
-		);
-		await fixture.git('rm', '--cached', `docs/${path}`);
-		await write(fixture.siteRoot, '.gitignore', `/${path}\n`);
-		const origin = await start(fixture);
-
-		expect((await page.goto(`${origin}/ja/ignored-original/`))?.status()).toBe(200);
-		await expect(page.locator('main .sl-markdown-content')).toHaveText('Still present.');
-		await expect(
-			page
-				.locator('#starlight__sidebar a[data-starlight-diff="deleted"]')
-				.filter({ hasText: 'Ignored original' }),
-		).toHaveCount(0);
-		const id = Buffer.from(path).toString('base64url');
-		expect((await page.request.get(`${origin}/ja/diff/deleted/${id}/`)).status()).toBe(404);
+		const origin =
+			await test.step('Given an existing original that is untracked and ignored', async () => {
+				const fixture = await diffFixture((root) =>
+					write(root, path, document('title: Ignored original', 'Still present.')),
+				);
+				await fixture.git('rm', '--cached', `docs/${path}`);
+				await write(fixture.siteRoot, '.gitignore', `/${path}\n`);
+				return start(fixture);
+			});
+		await test.step('When the reader opens the still-existing page', async () => {
+			expect((await page.goto(`${origin}/ja/ignored-original/`))?.status()).toBe(200);
+		});
+		await test.step('Then it is not treated as a deleted archive', async () => {
+			await expect(page.locator('main .sl-markdown-content')).toHaveText('Still present.');
+			await expect(
+				page
+					.locator('#starlight__sidebar a[data-starlight-diff="deleted"]')
+					.filter({ hasText: 'Ignored original' }),
+			).toHaveCount(0);
+			const id = Buffer.from(path).toString('base64url');
+			expect((await page.request.get(`${origin}/ja/diff/deleted/${id}/`)).status()).toBe(404);
+		});
 	});
 }

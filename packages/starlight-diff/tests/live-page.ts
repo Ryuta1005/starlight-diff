@@ -1,10 +1,9 @@
 import type { Page } from '@playwright/test';
 
 function isViteConnected(payload: string | Buffer) {
-	if (typeof payload !== 'string') return false;
 	let message: unknown;
 	try {
-		message = JSON.parse(payload);
+		message = JSON.parse(payload.toString());
 	} catch {
 		return false;
 	}

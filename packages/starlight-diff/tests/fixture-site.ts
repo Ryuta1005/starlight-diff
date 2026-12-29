@@ -92,29 +92,39 @@ ${loader}
 export const collections = { docs: defineCollection({ loader, schema: docsSchema() }) };
 `,
 	);
-	if (!externalDocs && language !== 'en') {
-		for (const [path, title] of Object.entries(japanesePages)) {
-			const content = `---\ntitle: ${title}\n---\n${title}\n`;
-			await writeSiteFile(root, `src/content/docs/ja/${path}.md`, content);
-		}
+	const localJapanesePages = Object.entries(japanesePages).filter(
+		() => !externalDocs && language !== 'en',
+	);
+	for (const [path, title] of localJapanesePages) {
+		const content = `---\ntitle: ${title}\n---\n${title}\n`;
+		await writeSiteFile(root, `src/content/docs/ja/${path}.md`, content);
 	}
-	if (options.clientRouter) {
-		await writeSiteFile(
-			root,
-			'src/components/ClientRouterHead.astro',
-			`---
+	const clientRouterFile = options.clientRouter
+		? [
+				{
+					path: 'src/components/ClientRouterHead.astro',
+					source: `---
 import { ClientRouter } from 'astro:transitions';
 const { head } = Astro.locals.starlightRoute;
 ---
 {head.map(({ tag: Tag, attrs, content }) => <Tag {...attrs} set:html={content} />)}
 <ClientRouter />
 `,
-		);
-	}
+				},
+			]
+		: [];
+	for (const { path, source } of clientRouterFile) await writeSiteFile(root, path, source);
 	return async function buildArgs(baseBranch?: string) {
-		if (baseBranch === undefined || options.baseBranch === null) return [];
-		const path = 'astro.build.config.mjs';
-		await writeSiteFile(root, path, astroConfig({ ...options, baseBranch }));
-		return ['--config', path];
+		const overrideBuildConfig = async () => {
+			const path = 'astro.build.config.mjs';
+			await writeSiteFile(root, path, astroConfig({ ...options, baseBranch }));
+			return ['--config', path];
+		};
+		const buildConfigActions = {
+			reuse: async () => [],
+			override: overrideBuildConfig,
+		};
+		const action = baseBranch === undefined || options.baseBranch === null ? 'reuse' : 'override';
+		return buildConfigActions[action]();
 	};
 }

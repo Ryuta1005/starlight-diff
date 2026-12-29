@@ -34,26 +34,31 @@ test('preserves an added list item value when toggling diffs on a patched respon
 		expect(modifiedItems).toBe(1);
 		await route.fulfill({ response, body: patchedHtml });
 	});
-	await page.goto(`${origin}/ja/ordered-list/`);
-
 	const toggle = page.getByRole('button', { name: '本文の差分表示' });
 	const body = page.locator('main .sl-markdown-content');
 	const addedItem = body.locator('ol > li').filter({ hasText: 'Added item' });
-	await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-	await expect(addedItem).toHaveCount(1);
-	await expect(addedItem).toHaveAttribute('value', '12');
-	await expect(addedItem).toBeVisible();
-	await expect(addedItem).toHaveClass(/starlight-diff-added/);
+	await test.step('Given the added ordered-list item is opened in diff mode', async () => {
+		await page.goto(`${origin}/ja/ordered-list/`);
+		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+		await expect(addedItem).toHaveCount(1);
+		await expect(addedItem).toHaveAttribute('value', '12');
+		await expect(addedItem).toBeVisible();
+		await expect(addedItem).toHaveClass(/starlight-diff-added/);
+	});
 
-	await toggle.click();
-	await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-	await expect(addedItem).toHaveAttribute('value', '12');
-	await expect(addedItem).toBeVisible();
-	await expect(addedItem).not.toHaveClass(/starlight-diff-added/);
+	await test.step('When diff mode is turned off', () => toggle.click());
+	await test.step('Then the ordered-list item keeps its value in normal mode', async () => {
+		await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+		await expect(addedItem).toHaveAttribute('value', '12');
+		await expect(addedItem).toBeVisible();
+		await expect(addedItem).not.toHaveClass(/starlight-diff-added/);
+	});
 
-	await toggle.click();
-	await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-	await expect(addedItem).toHaveAttribute('value', '12');
-	await expect(addedItem).toBeVisible();
-	await expect(addedItem).toHaveClass(/starlight-diff-added/);
+	await test.step('When diff mode is turned back on', () => toggle.click());
+	await test.step('Then the item value and added styling are restored', async () => {
+		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+		await expect(addedItem).toHaveAttribute('value', '12');
+		await expect(addedItem).toBeVisible();
+		await expect(addedItem).toHaveClass(/starlight-diff-added/);
+	});
 });

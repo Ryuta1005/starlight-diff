@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { execFile, fork } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { devNull } from 'node:os';
@@ -28,8 +29,11 @@ function startServer(root: string, mode: 'dev' | 'preview', env: NodeJS.ProcessE
 	const origin = new Promise<string>((resolve, reject) => {
 		child.once('error', reject);
 		child.once('message', (port: unknown) => {
-			if (typeof port !== 'number' || port <= 0) return reject(new Error(`Invalid ${mode} port`));
-			resolve(`http://127.0.0.1:${port}`);
+			const portHandlers = new Map<boolean, () => void>([
+				[false, () => reject(new Error(`Invalid ${mode} port`))],
+				[true, () => resolve(`http://127.0.0.1:${port}`)],
+			]);
+			portHandlers.get(typeof port === 'number' && port > 0)?.();
 		});
 		child.once('exit', (code) => reject(new Error(`Astro ${mode} exited before ready: ${code}`)));
 	});
@@ -37,8 +41,7 @@ function startServer(root: string, mode: 'dev' | 'preview', env: NodeJS.ProcessE
 		origin,
 		async stop() {
 			// A failed spawn rejects origin but has no process to disconnect or await.
-			if (child.pid === undefined) return;
-			if (child.connected) child.disconnect();
+			child.pid && child.connected && child.disconnect();
 			let forced = false;
 			const deadline = setTimeout(() => {
 				forced = true;
@@ -46,8 +49,8 @@ function startServer(root: string, mode: 'dev' | 'preview', env: NodeJS.ProcessE
 			}, 5_000);
 			const result = await exited;
 			clearTimeout(deadline);
-			if (forced) throw new Error(`Astro ${mode} shutdown timed out; exit: ${result}`);
-			if (result !== 0) throw new Error(`Astro ${mode} exited unexpectedly: ${result}`);
+			assert.equal(forced, false, `Astro ${mode} shutdown timed out; exit: ${result}`);
+			assert.equal(result, 0, `Astro ${mode} exited unexpectedly: ${result}`);
 		},
 	};
 }
@@ -66,9 +69,10 @@ async function createDiffFixture(prepare?: Prepare, options: DiffFixtureOptions 
 	async function dispose() {
 		try {
 			const results = await Promise.allSettled([server?.stop(), devServer?.stop()]);
-			for (const result of results) {
-				if (result.status === 'rejected') throw result.reason;
-			}
+			const failures = results.flatMap((result) =>
+				result.status === 'rejected' ? [result.reason] : [],
+			);
+			assert.deepEqual(failures, []);
 		} finally {
 			await rm(repoRoot, { recursive: true, force: true });
 		}
@@ -106,7 +110,7 @@ async function createDiffFixture(prepare?: Prepare, options: DiffFixtureOptions 
 				return { code: 0, stdout, stderr };
 			} catch (error) {
 				const failure = error as NodeJS.ErrnoException & { stdout: string; stderr: string };
-				if (typeof failure.code !== 'number') throw error;
+				assert.ok(typeof failure.code === 'number', String(error));
 				return { code: failure.code, stdout: failure.stdout, stderr: failure.stderr };
 			}
 		},

@@ -1,7 +1,8 @@
 import { releaseBodyDiff, setBodyDiffVisibility } from './toggle-body.js';
 import { readToggleState, writeToggleState } from './toggle-state.js';
 
-interface ToggleConfig {
+export interface ToggleConfig {
+	base?: string;
 	comparisonEnabled: boolean;
 	defaultVisible?: boolean;
 	storageKey?: string;

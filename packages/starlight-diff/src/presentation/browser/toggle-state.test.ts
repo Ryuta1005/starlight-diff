@@ -15,6 +15,19 @@ function storage(value: string | null = null): Storage {
 
 describe('toggle state', () => {
 	describe('saved preference', () => {
+		it('uses the configured value when no storage object is available', () => {
+			expect(readToggleState(undefined, 'preference', false)).toBe(false);
+			expect(readToggleState(undefined, 'preference', true)).toBe(true);
+			expect(writeToggleState(undefined, 'preference', false)).toBe(false);
+		});
+
+		it('stores the disabled selection as off', () => {
+			const target = storage();
+
+			expect(writeToggleState(target, 'preference', false)).toBe(true);
+			expect(target.setItem).toHaveBeenCalledExactlyOnceWith('preference', 'off');
+		});
+
 		it.each([
 			['on', true],
 			['off', false],

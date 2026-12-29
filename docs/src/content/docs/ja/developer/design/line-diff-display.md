@@ -7,7 +7,9 @@ sidebar:
 
 [コンテンツページの仕様](../../specs/001_content-page/)のうち、原本との対応付けと本文の差分表示に対応する。[変更データ](../git-comparison/#変更データ)の前後の原本を受け取り、差分付きの本文 HTML を作るまでを扱う。
 
-処理は、原本だけを見る「計画」と、描画済み HTML に適用する「描画」に分かれる。
+`comparison/domain/plan-body-diff.ts` が原本から変更計画を作り、`presentation/starlight/render-body-diff.ts` が描画済みの本文に適用する。
+
+原本同士の比較には、リンク先や装飾の変更も分かるようにブロックの HTML 全体（`comparisonKey`）を使う。描画後の位置合わせには、Starlight が加えた装飾の影響を受けにくい照合キー（`signature`）を使う。Markdown の解析と照合キーの生成は `markup/parse-markdown.ts` と `markup/block-signature.ts` にまとめる。
 
 ```d2 pad=20 title="原本から変更計画を作り、描画済みの本文に適用する流れ"
 direction: down

@@ -148,7 +148,7 @@ shape: sequence_diagram
 reader: "ブラウザー"
 route: "DeletedPage.astro"
 changes: "変更一覧"
-render: "markdown.ts"
+render: "render-deleted-markdown.ts"
 
 reader -> route: "id と言語で要求"
 route -> changes: "削除原本を探す"

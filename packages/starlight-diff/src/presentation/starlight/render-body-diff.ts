@@ -2,38 +2,9 @@ import { diffArrays, diffWordsWithSpace } from 'diff';
 import type { Element, ElementContent, RootContent } from 'hast';
 import { fromHtml } from 'hast-util-from-html';
 import { toHtml } from 'hast-util-to-html';
-import { collectLineChanges } from './line-diff.js';
-import { markdownBody, removedContent, text } from './markdown.js';
-
-interface SourceBlock {
-	start: number;
-	end: number;
-	node: Element;
-}
-
-interface BlockEdit {
-	kind: 'paragraph' | 'list';
-	before: Element;
-}
-
-interface BlockDiff {
-	blocks: string[];
-	added: number[];
-	deleted: { anchor: number; nodes: Element[] }[];
-	edited: [number, BlockEdit][];
-}
-
-export type BodyDiff = 'new-page' | BlockDiff;
-
-function sourceBlocks(source: string): SourceBlock[] {
-	const html = markdownBody(source);
-	if (html.type !== 'root') return [];
-	return html.children.flatMap((node) =>
-		node.type === 'element' && node.position
-			? [{ node, start: node.position.start.line, end: node.position.end.line }]
-			: [],
-	);
-}
+import type { BodyDiff } from '../../comparison/domain/plan-body-diff.js';
+import { blockSignature, normalizeQuotes, text } from '../../markup/block-signature.js';
+import { removedContent } from './render-deleted-markdown.js';
 
 function classes(node: Element): string[] {
 	const value = node.properties.className;
@@ -47,18 +18,8 @@ function descendants(node: Element, match: (node: Element) => boolean): Element[
 	);
 }
 
-function normalizeQuotes(value: string) {
-	return value.replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
-}
-
 function signature(node: Element): string {
 	const names = classes(node);
-	if (node.tagName === 'ul' || node.tagName === 'ol') {
-		const items = node.children.filter(
-			(child): child is Element => child.type === 'element' && child.tagName === 'li',
-		);
-		return `${node.tagName}:${items.map((item) => signature(item)).join('\n')}`;
-	}
 	if (names.includes('sl-heading-wrapper')) {
 		const heading = node.children.find(
 			(child) => child.type === 'element' && /^h[1-6]$/.test(child.tagName),
@@ -72,107 +33,7 @@ function signature(node: Element): string {
 			.join('\n')
 			.trimEnd()}`;
 	}
-	const value = text(node);
-	if (node.tagName === 'pre') return `pre:${value.trimEnd()}`;
-	return `${node.tagName}:${normalizeQuotes(value).replace(/…/g, '...').replace(/\s+/g, ' ').trim()}`;
-}
-
-function comparableBlock(
-	before: Element,
-	after: Element,
-	single: boolean,
-): BlockEdit['kind'] | undefined {
-	if (before.tagName !== after.tagName) return;
-	if (before.tagName === 'ul' || before.tagName === 'ol') return single ? 'list' : undefined;
-	if (before.tagName !== 'p') return;
-	const oldText = text(before);
-	const currentText = text(after);
-	// A markup-only edit needs the block diff because there are no words to highlight.
-	if (oldText === currentText) return;
-	if (single) return 'paragraph';
-	const common = diffWordsWithSpace(oldText, currentText)
-		.filter((part) => !part.added && !part.removed)
-		.reduce((length, part) => length + part.value.trim().length, 0);
-	if (common > Math.max(oldText.length, currentText.length) / 2) return 'paragraph';
-}
-
-export function planBodyDiff(before: string | undefined, after: string): BodyDiff | undefined {
-	if (before === undefined) return 'new-page';
-	const changes = collectLineChanges(before, after);
-	if (!changes.length) return;
-	const previous = sourceBlocks(before);
-	const current = sourceBlocks(after);
-	// A line diff can align unrelated blank lines or code fences. Use unchanged
-	// rendered blocks as anchors before classifying the affected body blocks.
-	const edits = diffArrays(
-		previous.map((block) => toHtml(block.node)),
-		current.map((block) => toHtml(block.node)),
-	);
-	const plan: BlockDiff = {
-		blocks: current.map((block) => signature(block.node)),
-		added: [],
-		deleted: [],
-		edited: [],
-	};
-	let oldIndex = 0;
-	let newIndex = 0;
-	for (let index = 0; index < edits.length; index++) {
-		const edit = edits[index];
-		if (!edit.added && !edit.removed) {
-			oldIndex += edit.value.length;
-			newIndex += edit.value.length;
-			continue;
-		}
-		const oldStart = oldIndex;
-		const newStart = newIndex;
-		for (; index < edits.length; index++) {
-			const part = edits[index];
-			if (part.removed) oldIndex += part.value.length;
-			else if (part.added) newIndex += part.value.length;
-			else break;
-		}
-		index--;
-		const removed = previous.slice(oldStart, oldIndex);
-		const added = current.slice(newStart, newIndex);
-		const intersects = (blocks: SourceBlock[], start: number, count: number) =>
-			count > 0 && blocks.some((block) => block.start < start + count && block.end >= start);
-		// Repeated lines can align with another block. A whole-block addition or deletion
-		// is already established by the block comparison.
-		if (
-			removed.length &&
-			added.length &&
-			!changes.some(
-				(change) =>
-					intersects(removed, change.oldStart, change.oldCount) ||
-					intersects(added, change.newStart, change.newCount),
-			)
-		)
-			continue;
-
-		let beginning = newStart;
-		let end = newIndex;
-		while (removed.length && added.length) {
-			const single = removed.length === 1 && added.length === 1;
-			const firstRemoved = removed[0].node;
-			const first = comparableBlock(firstRemoved, added[0].node, single);
-			if (first) {
-				plan.edited.push([beginning++, { kind: first, before: firstRemoved }]);
-				removed.shift();
-				added.shift();
-				continue;
-			}
-			const lastRemoved = removed[removed.length - 1].node;
-			const last = comparableBlock(lastRemoved, added[added.length - 1].node, single);
-			if (!last) break;
-			plan.edited.push([--end, { kind: last, before: lastRemoved }]);
-			removed.pop();
-			added.pop();
-		}
-		if (removed.length)
-			plan.deleted.push({ anchor: beginning, nodes: removed.map((block) => block.node) });
-		for (let addedIndex = beginning; addedIndex < end; addedIndex++) plan.added.push(addedIndex);
-	}
-	if (plan.added.length || plan.deleted.length || plan.edited.length) return plan;
+	return blockSignature(node);
 }
 
 function element(
@@ -317,7 +178,7 @@ function listDiff(current: Element, previous: Element) {
 	return true;
 }
 
-export function renderBodyDiff(html: string, diff: BodyDiff): string {
+export function renderBodyDiff(html: string, diff: BodyDiff<Element>): string {
 	if (diff === 'new-page')
 		return html.trim()
 			? `<div class="starlight-diff-added" data-starlight-diff-toggle="added-wrapper">${html}</div>`

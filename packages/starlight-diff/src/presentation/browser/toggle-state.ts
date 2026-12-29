@@ -31,8 +31,11 @@ export function writeToggleState(
 	}
 }
 
-export function storageKeyForBase(base: string): string {
+export function normalizedBase(base: string): string {
 	const path = base.split('/').filter(Boolean).join('/');
-	const normalizedBase = path ? `/${path}/` : '/';
-	return `starlight-diff:${normalizedBase}:body-visible`;
+	return path ? `/${path}/` : '/';
+}
+
+export function storageKeyForBase(base: string): string {
+	return `starlight-diff:${normalizedBase(base)}:body-visible`;
 }

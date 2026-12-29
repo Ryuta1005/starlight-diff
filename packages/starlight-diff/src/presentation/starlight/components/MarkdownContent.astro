@@ -1,7 +1,7 @@
 ---
 import Content from 'virtual:starlight-diff/markdown-content';
-import { renderBodyDiff } from '../body-diff.js';
-import './body-diff.css';
+import { renderBodyDiff } from '../render-body-diff.js';
+import '../styles/body-diff.css';
 import { getEntry } from 'astro:content';
 import { posix, sep } from 'node:path';
 import sourceDiffs from 'virtual:starlight-diff/diffs';

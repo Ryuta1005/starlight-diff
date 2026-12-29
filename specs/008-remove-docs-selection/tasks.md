@@ -32,7 +32,3 @@
 
 - [x] T006 `docs/src/content/docs/ja/user/configuration.md`、`docs/src/content/docs/en/user/configuration.md`、`packages/starlight-diff/README.md`・`README.ja.md` と日英の `getting-started.mdx` を更新し、標準構成、共通オブジェクト例、旧設定の各組み合わせ、パスとパターンの解釈差、削除ページの範囲、再起動を案内する。実際のエラーから案内先をたどり、リンクと日英の内容を検証する。 <!-- depends: T005 -->
 - [x] T007 `specs/008-remove-docs-selection/reviews/quality.md` に最終確認を記録する。`npm run check`、`npm run test`、`npm run test:e2e`、ドキュメントビルドとローカル表示を実施し、変更箇所のカバレッジと未計測理由を確認する。[性能条件](../../docs/src/content/docs/ja/developer/specs/005_document-comparison.md#比較処理の性能-1) の基準版と検証対象版を同条件で計測し、実装・テスト各ラインの独立レビュー、指摘修正と再確認、残件の有無を記録する。 <!-- depends: T006 -->
-
-## 実装との照合で残った作業
-
-- [ ] T008 [005-FR-002](../../docs/src/content/docs/ja/developer/specs/005_document-comparison.md#fr-002比較対象) と [002-FR-002](../../docs/src/content/docs/ja/developer/specs/002_sidebar.md#fr-002削除ページの公開範囲) に従い、明示した glob に一致するファイル名 `.md`・`.mdx` を Astro と同様に Markdown・MDX として扱う（partial）。`packages/starlight-diff/src/source-selection.ts` の形式判定を修正し、`source-selection.test.ts` で両側の候補への適用と Markdown・MDX 以外の除外を確認する。`packages/starlight-diff/tests/compatibility/external-glob.spec.ts` で異なる slug を付けた両原本を用意し、ビルドと開発の両方で現存原本の本文差分と基準側だけに残る原本の削除ページを観測する。実装・テスト各ラインの独立レビューと対象の検証結果を [品質記録](reviews/quality.md) に残す。 <!-- depends: T007 -->

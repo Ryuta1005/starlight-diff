@@ -90,34 +90,25 @@ async function createDiffFixture(prepare?: Prepare, options: DiffFixtureOptions 
 		throw error;
 	}
 
-	async function runNode(args: string[], timeout: number) {
-		try {
-			const { stdout, stderr } = await run(process.execPath, args, {
-				cwd: siteRoot,
-				env: { ...gitEnv, ASTRO_TELEMETRY_DISABLED: '1' },
-				timeout,
-				maxBuffer: 4 * 1024 * 1024,
-			});
-			return { code: 0, stdout, stderr };
-		} catch (error) {
-			const failure = error as NodeJS.ErrnoException & { stdout: string; stderr: string };
-			if (typeof failure.code !== 'number') throw error;
-			return { code: failure.code, stdout: failure.stdout, stderr: failure.stderr };
-		}
-	}
-
 	return {
 		repoRoot,
 		siteRoot,
 		git,
 		async build(baseBranch?: string) {
-			return runNode([astroCli, 'build', ...(await buildArgs(baseBranch))], 45_000);
-		},
-		devFailure() {
-			return runNode(
-				[fileURLToPath(new URL('./fixture-server.mjs', import.meta.url)), 'dev'],
-				15_000,
-			);
+			const args = [astroCli, 'build', ...(await buildArgs(baseBranch))];
+			try {
+				const { stdout, stderr } = await run(process.execPath, args, {
+					cwd: siteRoot,
+					env: { ...gitEnv, ASTRO_TELEMETRY_DISABLED: '1' },
+					timeout: 45_000,
+					maxBuffer: 4 * 1024 * 1024,
+				});
+				return { code: 0, stdout, stderr };
+			} catch (error) {
+				const failure = error as NodeJS.ErrnoException & { stdout: string; stderr: string };
+				if (typeof failure.code !== 'number') throw error;
+				return { code: failure.code, stdout: failure.stdout, stderr: failure.stderr };
+			}
 		},
 		async preview() {
 			server ??= startServer(siteRoot, 'preview', gitEnv);
@@ -126,10 +117,6 @@ async function createDiffFixture(prepare?: Prepare, options: DiffFixtureOptions 
 		async dev() {
 			devServer ??= startServer(siteRoot, 'dev', gitEnv);
 			return devServer.origin;
-		},
-		async stopDev() {
-			await devServer?.stop();
-			devServer = undefined;
 		},
 		dispose,
 	};

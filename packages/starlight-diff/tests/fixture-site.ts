@@ -21,9 +21,7 @@ export interface DiffFixtureOptions {
 	componentOverrides?: Partial<Record<'Header' | 'ThemeSelect', string>>;
 	clientRouter?: boolean;
 	sidebar?: Parameters<typeof starlight>[0]['sidebar'];
-	srcDir?: string;
-	externalDocs?: { base?: string | URL; pattern: string | string[] };
-	generateId?: boolean;
+	externalDocs?: { docsDir: string; docsPattern: string[] };
 }
 
 async function writeSiteFile(root: string, path: string, source: string) {
@@ -55,15 +53,14 @@ function astroConfig(options: DiffFixtureOptions) {
 	const plugin = {
 		baseBranch: baseBranch ?? undefined,
 		defaultVisible: options.defaultVisible,
+		...externalDocs,
 	};
 	return `import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import starlightDiff from 'starlight-diff';
 
-${externalDocs ? "import { source } from './docs-source.mjs';" : ''}
-const plugin = { ...${JSON.stringify(plugin)}${externalDocs ? ', source' : ''} };
+const plugin = ${JSON.stringify(plugin)};
 export default defineConfig({
-  srcDir: ${JSON.stringify(options.srcDir ?? 'src')},
   base: ${JSON.stringify(base.endsWith('/') ? base.slice(0, -1) : base)},
   cacheDir: './.astro/cache',
   vite: { cacheDir: './.astro/vite' },
@@ -73,7 +70,7 @@ export default defineConfig({
 }
 
 export async function createFixtureSite(root: string, options: DiffFixtureOptions) {
-	const { language = 'ja', externalDocs, srcDir = 'src', generateId } = options;
+	const { language = 'ja', externalDocs } = options;
 	const manifest = {
 		private: true,
 		type: 'module',
@@ -81,28 +78,14 @@ export async function createFixtureSite(root: string, options: DiffFixtureOption
 	};
 	await writeSiteFile(root, 'package.json', JSON.stringify(manifest));
 	await writeSiteFile(root, 'astro.config.mjs', astroConfig(options));
-	if (externalDocs) {
-		const { base, pattern } = externalDocs;
-		const baseCode =
-			base instanceof URL ? `new URL(${JSON.stringify(base.href)})` : JSON.stringify(base);
-		await writeSiteFile(
-			root,
-			'docs-source.mjs',
-			`export const source = { base: ${baseCode}, pattern: ${JSON.stringify(pattern)} };\n`,
-		);
-	}
-	const idOption = generateId
-		? "generateId: ({ entry }) => entry.replace(/(^|\\/)([^/]+)\\.mdx?$/, '$1custom-$2')"
-		: '';
 	const loader = externalDocs
 		? `import { glob } from 'astro/loaders';
-import { source } from '../docs-source.mjs';
-const loader = glob({ ...source${idOption ? `, ${idOption}` : ''} });`
+const loader = glob(${JSON.stringify({ base: externalDocs.docsDir, pattern: externalDocs.docsPattern })});`
 		: `import { docsLoader } from '@astrojs/starlight/loaders';
-const loader = docsLoader({ ${idOption} });`;
+const loader = docsLoader();`;
 	await writeSiteFile(
 		root,
-		`${srcDir}/content.config.ts`,
+		'src/content.config.ts',
 		`import { defineCollection } from 'astro:content';
 import { docsSchema } from '@astrojs/starlight/schema';
 ${loader}
@@ -112,7 +95,7 @@ export const collections = { docs: defineCollection({ loader, schema: docsSchema
 	if (!externalDocs && language !== 'en') {
 		for (const [path, title] of Object.entries(japanesePages)) {
 			const content = `---\ntitle: ${title}\n---\n${title}\n`;
-			await writeSiteFile(root, `${srcDir}/content/docs/ja/${path}.md`, content);
+			await writeSiteFile(root, `src/content/docs/ja/${path}.md`, content);
 		}
 	}
 	if (options.clientRouter) {

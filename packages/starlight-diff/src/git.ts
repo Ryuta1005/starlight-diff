@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import { readFile, realpath, stat } from 'node:fs/promises';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { AstroConfig } from 'astro';
+import picomatch from 'picomatch';
 import { simpleGit } from 'simple-git';
-import { type SourceSelection, selectSourcePaths } from './source-selection.js';
 
 interface ComparisonBase {
 	name: string;
@@ -65,6 +66,13 @@ interface SourceLocation {
 type SourceChange = SourceLocation &
 	({ before: string | undefined; after: string } | { before: string; after: undefined });
 
+export interface SourceOptions {
+	sourcePath?: string;
+	filesOnly?: boolean;
+	docsDir?: string;
+	docsPattern?: string | string[];
+}
+
 function isInside(dir: string, path: string) {
 	const fromDir = relative(dir, path);
 	return !isAbsolute(fromDir) && fromDir !== '..' && !fromDir.startsWith(`..${sep}`);
@@ -74,6 +82,11 @@ function posixRelative(from: string, to: string) {
 	return relative(from, to).split(sep).join('/');
 }
 
+export function resolveDocsPath(config: Pick<AstroConfig, 'root' | 'srcDir'>, docsDir?: string) {
+	if (docsDir === undefined) return join(fileURLToPath(config.srcDir), 'content', 'docs');
+	return resolve(fileURLToPath(config.root), docsDir);
+}
+
 async function existingPath(path: string) {
 	try {
 		return await realpath(path);
@@ -81,45 +94,6 @@ async function existingPath(path: string) {
 		const { code } = error as NodeJS.ErrnoException;
 		if (code !== 'ENOENT' && code !== 'ENOTDIR') throw error;
 	}
-}
-
-async function worktreeCandidates(repoRoot: string, baseBranch: string, listed: string) {
-	const candidates = new Set(listed.split('\0').filter(Boolean));
-	const descendantsByConflict = new Map<string, string[]>();
-	for (const path of candidates) {
-		for (let slash = path.lastIndexOf('/'); slash > 0; slash = path.lastIndexOf('/', slash - 1)) {
-			const parent = path.slice(0, slash);
-			if (!candidates.has(parent)) continue;
-			const descendants = descendantsByConflict.get(parent);
-			if (descendants) descendants.push(path);
-			else descendantsByConflict.set(parent, [path]);
-			break;
-		}
-	}
-
-	// The index can retain paths that conflict with the shape of the worktree.
-	for (const [path, descendants] of descendantsByConflict) {
-		const entry = await runOperation(
-			baseBranch,
-			'inspect conflicting worktree path',
-			async () => {
-				try {
-					return await stat(join(repoRoot, path));
-				} catch (error) {
-					const { code } = error as NodeJS.ErrnoException;
-					// Keep the link as a leaf so only selected paths report resolution errors.
-					if (code === 'ELOOP') return 'unresolved symlink' as const;
-					if (code !== 'ENOENT' && code !== 'ENOTDIR') throw error;
-				}
-			},
-			path,
-		);
-		if (entry !== 'unresolved symlink' && !entry?.isFile()) candidates.delete(path);
-		if (entry === 'unresolved symlink' || !entry?.isDirectory()) {
-			for (const descendant of descendants) candidates.delete(descendant);
-		}
-	}
-	return candidates;
 }
 
 function isBinary(source: Buffer) {
@@ -136,13 +110,30 @@ function gitBlobId(source: Buffer, algorithm: 'sha1' | 'sha256') {
 	return createHash(algorithm).update(`blob ${source.length}\0`).update(source).digest('hex');
 }
 
+function isMarkdown(path: string) {
+	const extension = extname(path).toLowerCase();
+	return extension === '.md' || extension === '.mdx';
+}
+
+export function createDocsMatcher(pattern?: string | string[]) {
+	if (pattern === undefined) return isMarkdown;
+	const patterns = (Array.isArray(pattern) ? pattern : [pattern]).filter(Boolean);
+	const isNegation = (value: string) => value.startsWith('!') && !value.startsWith('!(');
+	const positive = patterns.filter((value) => !isNegation(value));
+	const ignored = patterns
+		.filter(isNegation)
+		.flatMap((value) => [value.slice(1), `${value.slice(1)}/**`]);
+	const matches = picomatch(positive, { ignore: ignored });
+	return (path: string) => isMarkdown(path) && matches(path);
+}
+
 export async function collectChangedSources(
-	root: URL,
+	config: Pick<AstroConfig, 'root' | 'srcDir'>,
 	baseBranch: string,
-	{ directory: docsPath, pattern }: SourceSelection,
-	requestedSource?: string,
+	{ sourcePath: requestedSource, docsDir, docsPattern }: SourceOptions = {},
 ): Promise<SourceChange[]> {
-	const { repoRoot, git, base } = await openComparison(root, baseBranch);
+	const { repoRoot, git, base } = await openComparison(config.root, baseBranch);
+	const docsPath = resolveDocsPath(config, docsDir);
 	const docsRoot = await runOperation(
 		base.name,
 		'locate docs sources',
@@ -150,17 +141,12 @@ export async function collectChangedSources(
 		docsPath,
 	);
 	if (!isInside(repoRoot, docsRoot)) return [];
-	const projectRoot = fileURLToPath(root);
-	const select = (repoPaths: Iterable<string>) => {
-		const candidates = new Map<string, string>();
-		for (const repoPath of repoPaths) {
-			const path = join(repoRoot, repoPath);
-			if (path !== docsRoot && isInside(docsRoot, path))
-				candidates.set(posixRelative(docsRoot, path), repoPath);
-		}
-		const selected = new Set(selectSourcePaths(docsRoot, pattern, candidates.keys()));
-		return [...candidates].filter(([path]) => selected.has(path)).map(([, repoPath]) => repoPath);
+	const matchesDocs = createDocsMatcher(docsPattern);
+	const isDocsSource = (repoPath: string) => {
+		const path = join(repoRoot, repoPath);
+		return isInside(docsRoot, path) && matchesDocs(posixRelative(docsRoot, path));
 	};
+	const projectRoot = fileURLToPath(config.root);
 	let target = docsRoot;
 	if (requestedSource !== undefined) {
 		const logicalPath = resolve(projectRoot, requestedSource);
@@ -180,26 +166,25 @@ export async function collectChangedSources(
 			pathspec,
 		]),
 	);
-	const sources = new Set(select(await worktreeCandidates(repoRoot, base.name, listed)));
+	const sources = new Set(listed.split('\0').filter(isDocsSource));
 	const tree = await runOperation(base.name, 'list baseline blobs', () =>
 		git.raw(['--literal-pathspecs', 'ls-tree', '-r', '-z', base.commitId, '--', pathspec]),
 	);
 	const baselineBlobs = new Map<string, string>();
 	for (const entry of tree.split('\0')) {
 		const blob = entry.match(/^100[0-7]{3} blob ([^\t]+)\t([\s\S]*)$/);
-		if (blob) baselineBlobs.set(blob[2], blob[1]);
+		if (blob && isDocsSource(blob[2])) baselineBlobs.set(blob[2], blob[1]);
 	}
-	const baselinePaths = new Set(select(baselineBlobs.keys()));
 	const replacementRefs = await runOperation(base.name, 'list replacement refs', () =>
 		git.raw(['replace', '--list']),
 	);
 	const canCompareBlobIds = replacementRefs.trim().length === 0;
 
 	const changes: SourceChange[] = [];
-	for (const repoPath of new Set([...sources, ...baselinePaths])) {
+	for (const repoPath of new Set([...sources, ...baselineBlobs.keys()])) {
 		const worktreePath = join(repoRoot, repoPath);
 		if (requestedSource !== undefined && worktreePath !== target) continue;
-		const blobId = baselinePaths.has(repoPath) ? baselineBlobs.get(repoPath) : undefined;
+		const blobId = baselineBlobs.get(repoPath);
 		const current = await runOperation(
 			base.name,
 			'read worktree source',

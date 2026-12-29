@@ -60,65 +60,62 @@ git switch -c main origin/main
 
 現在のブランチまたは作業ツリーの内容と、指定したブランチのコミット時点の内容を比較します。比較対象はビルド時に固定されます。
 
-## 原本の設定を共有する
+## 文書ディレクトリの指定
 
-Starlight 標準の `docsLoader()` を使う場合は、`starlightDiff({ baseBranch: 'main' })` のまま利用できます。比較対象は標準の選択条件に合う `<srcDir>/content/docs` 配下の Markdown・MDX です。
-
-原本の場所やパターンを変える場合は、同じオブジェクトを Astro の `glob()` と Diff に渡します。次の例では、Astro プロジェクトを `docs/viewer/` に置き、`docs/` 配下から `viewer/` と直下の README を除きます。
+docs コレクションが既定の `<srcDir>/content/docs` 外から Markdown / MDX を読み込む場合は、ソースディレクトリを `docsDir` に指定します。相対パスは Astro プロジェクトのルート基準で解決し、絶対パスも指定できます。たとえば Astro プロジェクトが `docs/viewer/` にあり、`glob({ base: '..' })` で `docs/` の文書を読み込む場合は、`docsDir: ".."` とします。
 
 ```js
-// docs/viewer/docs-source.mjs
-export const source = {
-  base: '../',
-  pattern: ['**/*.{md,mdx}', '!viewer/**', '!README.md'],
-};
+plugins: [starlightDiff({ baseBranch: "main", docsDir: ".." })],
+```
+
+`docsDir` を省略した場合は、従来どおり `<srcDir>/content/docs` を使用します。
+
+### ローダーと対象パターンを共有する
+
+`docsDir` だけを指定すると、その配下の Git が列挙する Markdown / MDX 全体（削除済みファイルも含む）が対象です。ローダーの除外条件は自動取得しません。文書以外の README などを削除 archive として公開しないため、除外条件がある場合は **`docsPattern` も指定してください**。
+
+`docsPattern` は `docsDir` からの相対パスを対象とする glob 文字列または配列で、`!` による除外を指定できます。比較元のパスにも適用するため、削除後も対象を判定できます。省略時は従来の Markdown / MDX 全体を維持します。明示パターンは大小文字を区別し、dotfile は暗黙には含めません。除外パターンは配列順序にかかわらず優先します。
+
+Astro プロジェクトを `docs/viewer/` に置く場合、次のように同じ定義を共有すると設定のずれを防げます。
+
+```js
+// docs/viewer/docs-pattern.mjs
+export const docsPattern = ["**/*.md", "!viewer/**/*.md"];
 ```
 
 ```ts
 // docs/viewer/src/content.config.ts
-import { docsSchema } from '@astrojs/starlight/schema';
-import { defineCollection } from 'astro:content';
-import { glob } from 'astro/loaders';
-import { source } from '../docs-source.mjs';
+import { defineCollection } from "astro:content";
+import { glob } from "astro/loaders";
+import { docsSchema } from "@astrojs/starlight/schema";
+import { docsPattern } from "../docs-pattern.mjs";
 
 export const collections = {
-  docs: defineCollection({ loader: glob(source), schema: docsSchema() }),
+  docs: defineCollection({
+    loader: glob({ base: "..", pattern: docsPattern }),
+    schema: docsSchema(),
+  }),
 };
 ```
 
 ```js
 // docs/viewer/astro.config.mjs
-import starlight from '@astrojs/starlight';
-import { defineConfig } from 'astro/config';
-import starlightDiff from 'starlight-diff';
-import { source } from './docs-source.mjs';
+import starlight from "@astrojs/starlight";
+import { defineConfig } from "astro/config";
+import starlightDiff from "starlight-diff";
+import { docsPattern } from "./docs-pattern.mjs";
 
 export default defineConfig({
   integrations: [
     starlight({
-      title: 'My Docs',
-      plugins: [starlightDiff({ baseBranch: 'main', source })],
+      title: "My Docs",
+      plugins: [starlightDiff({ baseBranch: "main", docsDir: "..", docsPattern })],
     }),
   ],
 });
 ```
 
-明示した `source` には、文字列または配列の `pattern` が必要です。`base` は Astro プロジェクトのルートからの相対パスか絶対ファイル URL で、省略時はルート自体になります。[Astro の glob()](https://docs.astro.build/en/reference/content-loader-reference/#glob-loader) の初回読み込みと同じ規則で、同じ Git リポジトリ内の基準側と作業ツリー側の Markdown・MDX を選びます。除外した原本の削除ページは生成されません。独自ローダーで公開していなかった原本でも、選択に含まれていれば削除ページになる場合があります。比較と公開の両方に含めてよい範囲を指定してください。
-
-共有設定を変えたときは開発サーバーを再起動してください。通常の原本の編集・追加・削除は起動中に反映されます。
-
-## docsDir と docsPattern からの移行
-
-旧キーが残っていると設定エラーになります。従来の指定に合わせて移行してください。
-
-| 以前の指定         | 移行方法                                                                                                                      |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| 両方を省略         | 標準ローダーの場合は `source` を省略したままにします。`_draft.md` や隠しディレクトリ内の原本などは標準条件で除外されます。    |
-| 両方を指定         | `docsDir` を `source.base`、`docsPattern` を `source.pattern` に移します。                                                    |
-| `docsDir` のみ     | `source.base` に移し、読み込む原本に合うパターンを指定します。                                                                |
-| `docsPattern` のみ | `source.pattern` に移し、以前の `<srcDir>/content/docs` を `base` に明示します。既定の配置なら `'./src/content/docs/'` です。 |
-
-以前のファイルシステムの絶対パスは `pathToFileURL()` で変換します。比較する両側で Astro の規則を使うため、公開前にディレクトリの除外、隠しファイルと大文字・小文字の扱いを確認してください。
+この条件では、削除した `docs/viewer/README.md` はサイドバーにも archive にも出ず、正規の `docs/retired.md` の削除ページは維持されます。カスタムローダーの独自条件は推定しません。デプロイ時は古いビルド出力を置き換え、以前生成した archive を残さないようにしてください。
 
 ## CI・ビルド環境の前提
 

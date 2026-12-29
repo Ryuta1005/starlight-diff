@@ -5,6 +5,72 @@ sidebar:
   order: 1
 ---
 
+## 実行コマンドと差分表示の流れ
+
+### 起動とページ描画
+
+```d2 pad=20 title="開発・ビルドの開始から Git 比較とページ描画まで"
+direction: down
+
+dev: "開発サーバーの起動" {
+  command: "開発コマンド\nastro dev を実行"
+}
+
+build: "ビルドの開始" {
+  command: "ビルドコマンド\nastro build を実行"
+}
+
+compare: "Git 比較" {
+  read: "文書の取得\n基準ブランチと作業ツリーから文書を読む"
+  changes: "差分の計算\n変更箇所と変更ページを特定する"
+  read -> changes: "原本パスと比較前後の文書"
+}
+
+render: "ページの描画" {
+  body: "本文の目印付け\n差分箇所にタグとクラスを付ける"
+  sidebar: "サイドバーの目印付け\nリンクに変更種別の属性を付ける"
+  css: "差分の装飾\nブラウザーが共通 CSS を適用する" {
+    style: { fill: "#ede9fe"; stroke: "#7c3aed"; font-color: "#4c1d95" }
+  }
+  body -> css: "差分用のタグ・クラス付き本文 HTML"
+  sidebar -> css: "data-starlight-diff 付きリンク HTML"
+}
+
+dev.command -> compare.read: "ページを開く・再読み込みする"
+build.command -> compare.read: "Astro のビルド開始フック\nastro:build:start"
+compare.changes -> render.body: "文書ごとの本文差分\n仮想モジュール diffs"
+compare.changes -> render.sidebar: "ページの変更一覧\n仮想モジュール file-changes"
+```
+
+Git 比較の処理は共通。開発時はページの要求に応じて、表示する文書の本文差分と、サイドバー用の全体の変更一覧を必要に応じて取得する。ビルド時は全体を一度比較し、各ページの生成に結果を使う。初期表示が OFF でも、比較のタイミングは同じ。
+
+### 本文・サイドバーの表示切り替え
+
+```d2 pad=20 title="差分表示の準備と切り替え"
+direction: down
+
+classes: {
+  browser: { style: { fill: "#ede9fe"; stroke: "#7c3aed"; font-color: "#4c1d95" } }
+}
+
+prepare: "押下前" {
+  mark: "ページ描画\n本文の差分箇所と変更ページのリンクに目印を付ける"
+  init: "ページ読み込み\nブラウザーが初期の表示モードを反映する" { class: browser }
+  mark -> init: "差分の目印付き HTML"
+}
+
+switch: "押下後" {
+  class: browser
+  mode: "表示モードの変更\nブラウザーが ON／OFF を切り替える"
+  update: "表示の更新\nページ描画時の目印を使い、本文の差分表示と\nサイドバーの絞り込みを切り替える"
+  mode -> update: "切り替え後の表示モード（ON／OFF）\n画面を同期する syncPage() に渡す"
+}
+
+prepare.init -> switch.mode: "ヘッダーの差分ボタンを押す"
+```
+
+ページ描画時の目印は、本文の `data-starlight-diff-toggle` とサイドバーのリンクの `data-starlight-diff`。ページを読み込んだときは、保存済みの表示モードがあればそれを使い、なければプラグイン設定の既定値を使う。
+
 プラグイン全体の構成と、部品間で渡すデータを扱う。個々の処理は次の設計書で定義する。
 
 | 知りたいこと                           | 設計書                                             | 対応する仕様                                               |

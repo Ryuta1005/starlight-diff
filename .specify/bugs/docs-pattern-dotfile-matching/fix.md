@@ -45,6 +45,7 @@
 
 - 実際の Starlight 0.43.4 `docsLoader()` の Markdown／MDX拡張子が `.md`／`.mdx` のみではないため、既定 matcher を `.markdown`、`.mdown`、`.mkdn`、`.mkd`、`.mdwn` にも揃えた。Markdoc integration 由来の `.mdoc` はプロジェクト仕様の Markdown／MDX対象外として除外した。
 - 独立レビューで示された仕様の `_` 始まりファイル条件と、編集時・ネスト隠し MDX のテスト不足を修正に含めた。
+- PR作成後の整理で、拡張子セットとファイル名判定の重複実装を、Standard loader 形状の既存 `picomatch` glob と親ディレクトリ検査にまとめた。判定ロジックを短くし、独立実装レビューで同じ選択条件を確認した。
 
 ## Follow-ups
 

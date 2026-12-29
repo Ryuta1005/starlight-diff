@@ -16,7 +16,7 @@
 | Lane | Conclusion | Evidence |
 | --- | --- | --- |
 | Design | No remaining findings. The spec names underscore-prefixed filename exclusion for add/edit/delete; diagram and documented default extensions now agree. | Independent `quality-reviewer` final review, 2026-12-29. |
-| Implementation | No findings. Default matching agrees with Standard Starlight loader selection and applies to baseline and worktree; explicit `docsPattern` remains on its prior path. | Independent `quality-reviewer` review, 2026-12-29. |
+| Implementation | No findings. Default matching uses the Standard loader-shaped glob plus the dot-parent exclusion and applies to baseline and worktree; explicit `docsPattern` remains on its prior path. | Independent `quality-reviewer` review and post-PR simplification review, 2026-12-29. |
 | Tests | No remaining findings. Draft edits are observed in built pages; nested hidden MDX add/edit/delete are covered. | Independent `quality-reviewer` final review, 2026-12-29. |
 
 ## Review history and resolutions
@@ -26,10 +26,12 @@
 - Initial test review identified missing nested-draft edit integration, nested hidden MDX state coverage, and Given/When/Then structure. Added the build edit scenario, nested hidden MDX cases, and explicit steps.
 - Final design review identified missing `_`-filename exclusion in the spec and a narrow extension label in the diagram. Both were corrected and independently rechecked with no remaining findings.
 - Final test review found no remaining findings.
+- Post-PR simplification replaced the hand-maintained extension set and filename check with the existing `picomatch` dependency and the Standard loader-shaped glob. The independent implementation re-review found no findings.
 
 ## Verification
 
 - `npm test`: 12 files, 157 tests passed.
+- After the matcher simplification, the adapter unit suite passed 54/54 and compatibility E2E passed 3/3.
 - Targeted compatibility E2E: 3 passed.
 - `npm run build --workspace docs`: passed.
 - Scoped `npx biome check` on all five changed implementation/test/spec/design files: passed.

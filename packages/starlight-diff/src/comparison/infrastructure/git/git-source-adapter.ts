@@ -87,24 +87,18 @@ function isMarkdown(path: string) {
 	return extension === '.md' || extension === '.mdx';
 }
 
-const standardMarkdownExtensions = new Set([
-	'.markdown',
-	'.mdown',
-	'.mkdn',
-	'.mkd',
-	'.mdwn',
-	'.md',
-	'.mdx',
-]);
+const matchesStandardDocsLoaderSource = picomatch(
+	'**/[^_]*.{markdown,mdown,mkdn,mkd,mdwn,md,mdx}',
+	{ dot: true },
+);
 
 function isStandardDocsLoaderSource(path: string) {
-	const segments = path.split('/');
-	const filename = segments.at(-1);
 	return (
-		standardMarkdownExtensions.has(extname(path)) &&
-		filename !== undefined &&
-		!filename.startsWith('_') &&
-		!segments.slice(0, -1).some((segment) => segment.startsWith('.'))
+		matchesStandardDocsLoaderSource(path) &&
+		!path
+			.split('/')
+			.slice(0, -1)
+			.some((segment) => segment.startsWith('.'))
 	);
 }
 

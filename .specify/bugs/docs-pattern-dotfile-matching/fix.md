@@ -28,16 +28,13 @@
 
 ## Local Verification
 
-- `npm test` → 12 files、157 tests passed。
-- `npx playwright test packages/starlight-diff/tests/compatibility/default-docs-loader-pattern.spec.ts` → 3 passed。
-- `npm run build --workspace docs` → 成功。
-- 変更対象 5 ファイルへの `npx biome check` → 成功。
 - `npm run check` → 成功（Biome 133 files、型チェック）。
-- `ASTRO_PREVIEW_BACKGROUND=0 npm run test:e2e` → 67 passed。
+- `ASTRO_PREVIEW_BACKGROUND=0 npm run test:e2e` → 53 passed。
 - `npm test` → 12 files、157 tests passed。
 - 対象 adapter unit → 54 passed。対象 docsLoader compatibility E2E → 3 passed。
 - `npm run build --workspace docs` → 成功。
 - 変更対象への `npx biome check` → 成功。
+- dev E2E の `page.reload()` はファイル削除後の Vite 自動更新と競合して `ERR_ABORTED` になることがあったため削除。archive の状態を待ってページ状態を検証し、全E2Eを再実行して成功。
 
 ## Independent Quality Review
 

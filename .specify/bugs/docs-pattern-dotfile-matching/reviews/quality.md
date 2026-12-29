@@ -1,6 +1,6 @@
 # Quality Review: docs-pattern-dotfile-matching
 
-**Current conclusion:** 最終 matcher の design／implementation／test 独立レビューは指摘なし。既定 matcher は loader 形状の glob 一つで表し、`npm run check`、全ユニット157件、全E2E67件が成功。
+**Current conclusion:** 最終 matcher の design／implementation／test 独立レビューは指摘なし。既定 matcher は loader 形状の glob 一つで表し、`npm run check`、全ユニット157件、全E2E53件が成功。
 
 ## Scope and baseline
 
@@ -9,7 +9,7 @@
 - Design/spec: `docs/src/content/docs/ja/developer/design/git-comparison.md`, `docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md`.
 - Implementation: `packages/starlight-diff/src/comparison/infrastructure/git/git-source-adapter.ts`.
 - Tests: `packages/starlight-diff/src/comparison/infrastructure/git/git-source-adapter.test.ts`, `packages/starlight-diff/tests/compatibility/default-docs-loader-pattern.spec.ts`.
-- Commit `db82ca6` separately adds step-based E2E coverage across all FRs and fixture adjustments. That broad test-structure change is in the PR but is not part of the dotfile matcher implementation review scope.
+- Commit `db82ca6` briefly added step-based E2E coverage across all FRs and fixture adjustments. Its effect was reverted in `27125ad` to keep this PR scoped; the original commit remains in history.
 
 ## Final lane reviews
 
@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | Design | No remaining findings. The spec names underscore-prefixed filename exclusion for add/edit/delete; diagram and documented default extensions now agree. | Independent `quality-reviewer` final review, 2026-12-29. |
 | Implementation | No findings. Default matching uses the Standard loader-shaped glob and picomatch's default dot behavior for parent directories; explicit `docsPattern` remains on its prior path. | Independent `quality-reviewer` review and post-PR simplification reviews, 2026-12-29/30. |
-| Tests | No remaining findings. Draft edits are observed in built pages; nested hidden MDX add/edit/delete are covered. | Independent `quality-reviewer` final review, 2026-12-29. |
+| Tests | No remaining findings. Draft edits are observed in built pages; nested hidden MDX add/edit/delete are covered; dev page state is asserted without a racing manual reload. | Independent `quality-reviewer` final review and E2E adjustment follow-up, 2026-12-29/30. |
 
 ## Review history and resolutions
 
@@ -36,11 +36,12 @@
 - `npm run build --workspace docs`: passed.
 - Scoped `npx biome check` on all five changed implementation/test/spec/design files: passed.
 - `npm run check`: passed (Biome 133 files and typecheck).
-- Full `ASTRO_PREVIEW_BACKGROUND=0 npm run test:e2e`: 67 passed.
+- Full `ASTRO_PREVIEW_BACKGROUND=0 npm run test:e2e`: 53 passed.
 - `npm test`: 157 passed across 12 files.
 - Targeted adapter unit: 54 passed; targeted default-loader E2E: 3 passed.
 - `npm run build --workspace docs`: passed.
+- The dev deletion E2E no longer calls `page.reload()` after file removal. Vite had already refreshed the page, so a second navigation could race and abort; locator assertions wait for the refreshed sidebar. Full E2E passed after this adjustment.
 
 ## Remaining action
 
-No review finding or verification blocker remains for the matcher fix. The broad E2E step conversion in `db82ca6` should be considered separately when deciding the PR's scope.
+No review finding or verification blocker remains for this fix's scope.

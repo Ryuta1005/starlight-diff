@@ -91,7 +91,6 @@ test('matches default docsLoader dot paths after live deletion in dev', {
 				return (await page.request.get(`${origin}/ja/diff/deleted/${id}/`)).status();
 			})
 			.toBe(200);
-		await page.reload();
 	});
 	await test.step('Then registered dotfiles remain available and hidden-directory archives do not exist', async () => {
 		await expectArchivesAndSidebar(page, origin);

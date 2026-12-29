@@ -32,21 +32,24 @@
 - `npx playwright test packages/starlight-diff/tests/compatibility/default-docs-loader-pattern.spec.ts` → 3 passed。
 - `npm run build --workspace docs` → 成功。
 - 変更対象 5 ファイルへの `npx biome check` → 成功。
-- `npm run check:types` → 失敗。別の同時変更ファイル `packages/starlight-diff/tests/003-display-mode/toggle-header.spec.ts:151` に `await` を含む非 async callback があり、TS1308。
-- `ASTRO_PREVIEW_BACKGROUND=0 npm run test:e2e` → 全体実行は同じ `toggle-header.spec.ts:151` の構文エラーで起動前に停止。今回の互換性 E2E 3件は個別実行で成功。
-- `npm run check` → Biome が別の同時変更ファイル `packages/starlight-diff/tests/build/configuration-errors.spec.ts` の整形差分を報告。今回の変更対象は scoped Biome check で成功。
+- `npm run check` → 成功（Biome 133 files、型チェック）。
+- `ASTRO_PREVIEW_BACKGROUND=0 npm run test:e2e` → 67 passed。
+- `npm test` → 12 files、157 tests passed。
+- 対象 adapter unit → 54 passed。対象 docsLoader compatibility E2E → 3 passed。
+- `npm run build --workspace docs` → 成功。
+- 変更対象への `npx biome check` → 成功。
 
 ## Independent Quality Review
 
 - Evidence: ./reviews/quality.md
-- Quality status and blockers: design、implementation、test の独立レビューはすべて最終差分に指摘なし。全体型チェック／E2E は作業ツリーに同時に存在する今回の対象外テスト差分で停止している。
+- Quality status and blockers: design、implementation、test の独立レビューはすべて最終差分に指摘なし。全体チェックも成功。
 
 ## Deviations from Assessment
 
 - 実際の Starlight 0.43.4 `docsLoader()` の Markdown／MDX拡張子が `.md`／`.mdx` のみではないため、既定 matcher を `.markdown`、`.mdown`、`.mkdn`、`.mkd`、`.mdwn` にも揃えた。Markdoc integration 由来の `.mdoc` はプロジェクト仕様の Markdown／MDX対象外として除外した。
 - 独立レビューで示された仕様の `_` 始まりファイル条件と、編集時・ネスト隠し MDX のテスト不足を修正に含めた。
-- PR作成後の整理で、拡張子セットとファイル名判定の重複実装を、Standard loader 形状の既存 `picomatch` glob と親ディレクトリ検査にまとめた。判定ロジックを短くし、独立実装レビューで同じ選択条件を確認した。
+- PRレビューを受け、既定判定を Standard loader と同じ形の `picomatch` glob 一つに整理した。picomatch の既定 dotfile 動作で親ディレクトリを除外するため、個別のディレクトリ走査や `standard...` 変数をなくした。独立実装レビューで選択条件を再確認した。
 
 ## Follow-ups
 
-- 同時変更の `toggle-header.spec.ts` と `configuration-errors.spec.ts` が解消された後、`npm run check` と全 E2E を再実行する。
+- 追加の追跡項目なし。

@@ -4,7 +4,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../diff-fixture.js';
 import { document, sources, write } from '../document-fixture.js';
 
-const sidebarTags = { tag: ['@002-FR-001', '@002-FR-002'] };
+const sidebarTags = { tag: '@002-FR-001' };
 const rulesDirectory = `${sources}/developer/rules`;
 const configuredSidebar = [
 	{ label: 'Home', link: '/' },
@@ -200,4 +200,56 @@ for (const { mode, start } of fixtureModes) {
 			);
 		},
 	);
+}
+
+for (const { mode, start } of fixtureModes) {
+	test(`keeps only selected archives when the entire original directory is gone (${mode})`, {
+		tag: ['@004-FR-002', '@005-FR-002', '@002-FR-001'],
+	}, async ({ diffFixture, page }) => {
+		const docsDir = 'manual';
+		const includedPath = `${docsDir}/guide.mdx`;
+		const excludedPath = `${docsDir}/internal/private.md`;
+		const fixture = await diffFixture(
+			async (root) => {
+				await write(root, includedPath, document('title: Archived guide', 'Guide archive.'));
+				await write(root, excludedPath, document('title: Private note', 'Private archive.'));
+			},
+			{ externalDocs: { docsDir, docsPattern: ['**/*.{md,mdx}', '!internal/**'] } },
+		);
+
+		await rm(join(fixture.siteRoot, docsDir), { recursive: true });
+		const origin = await start(fixture);
+		const archive = (path: string) =>
+			`${origin}/diff/deleted/${Buffer.from(path).toString('base64url')}/`;
+		expect((await page.goto(archive(includedPath)))?.status()).toBe(200);
+		await expect(page.locator('main h1')).toHaveText('Archived guide');
+		await expect(page.locator('main .sl-markdown-content')).toHaveText('Guide archive.');
+		const sidebar = page.locator('#starlight__sidebar');
+		await expect(sidebar.locator('a[data-starlight-diff="deleted"]')).toHaveText([
+			'Archived guide',
+		]);
+		expect((await page.request.get(archive(excludedPath))).status()).toBe(404);
+	});
+
+	test(`keeps an existing original out of deleted archives after tracking is removed (${mode})`, {
+		tag: '@005-FR-005',
+	}, async ({ diffFixture, page }) => {
+		const path = `${sources}/ignored-original.md`;
+		const fixture = await diffFixture((root) =>
+			write(root, path, document('title: Ignored original', 'Still present.')),
+		);
+		await fixture.git('rm', '--cached', `docs/${path}`);
+		await write(fixture.siteRoot, '.gitignore', `/${path}\n`);
+		const origin = await start(fixture);
+
+		expect((await page.goto(`${origin}/ja/ignored-original/`))?.status()).toBe(200);
+		await expect(page.locator('main .sl-markdown-content')).toHaveText('Still present.');
+		await expect(
+			page
+				.locator('#starlight__sidebar a[data-starlight-diff="deleted"]')
+				.filter({ hasText: 'Ignored original' }),
+		).toHaveCount(0);
+		const id = Buffer.from(path).toString('base64url');
+		expect((await page.request.get(`${origin}/ja/diff/deleted/${id}/`)).status()).toBe(404);
+	});
 }

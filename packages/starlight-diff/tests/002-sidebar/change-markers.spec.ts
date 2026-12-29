@@ -2,7 +2,7 @@ import { expect, test } from '../diff-fixture.js';
 import { document, sources, write } from '../document-fixture.js';
 
 test('marks added and deleted documents in their existing sidebar section', {
-	tag: ['@002-FR-001', '@002-FR-002', '@002-NFR-001'],
+	tag: ['@002-FR-001', '@002-NFR-001'],
 }, async ({ diffFixture, page }) => {
 	const removedPath = `${sources}/developer/rules/retired.md`;
 	const untitledPath = `${sources}/developer/rules/no-title.md`;

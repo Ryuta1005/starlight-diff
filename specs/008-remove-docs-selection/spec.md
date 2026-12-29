@@ -1,13 +1,6 @@
-# 原本選択条件の共有に関する仕様変更履歴
+# 比較対象設定の廃止に関する仕様変更履歴
 
 ## 変更履歴
-
-- 2026-12-29 [004-FR-006](../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md#fr-006原本選択条件の共有) を追加し、標準構成への限定を撤回した。`source` と `source.base` の省略を区別し、`glob()` と設定を共有できるようにした。
-- 2026-12-29 [004-FR-005](../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md#fr-005廃止済み設定の検出と移行案内) と [移行例](../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md#旧設定からの移行) を旧設定の組み合わせ別に更新した。旧 004-FR-002 は廃止のままとする。
-- 2026-12-29 [005-FR-002](../../docs/src/content/docs/ja/developer/specs/005_document-comparison.md#fr-002比較対象) に標準・外部原本の両側の選択規則と原本パスによる対応を、[005-FR-006](../../docs/src/content/docs/ja/developer/specs/005_document-comparison.md#fr-006比較結果の更新) に設定変更後の再起動と通常編集の反映を記載した。
-- 2026-12-29 [002-FR-002](../../docs/src/content/docs/ja/developer/specs/002_sidebar.md#fr-002削除ページの公開範囲) を比較対象に基づく生成範囲に改めた。ローダーの識別と公開証明を取り下げ、[005-FR-007](../../docs/src/content/docs/ja/developer/specs/005_document-comparison.md#fr-007比較処理の失敗) からも切り離した。
-
-### 初回検討の履歴（上記で改訂）
 
 - 2026-12-29 [005-FR-002](../../docs/src/content/docs/ja/developer/specs/005_document-comparison.md#fr-002比較対象) と [004-FR-005](../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md#fr-005廃止済み設定の検出と移行案内) に、`docsDir`・`docsPattern` の廃止、標準構成への限定、旧設定の移行エラーを記載した。設定による原本選択を定めていた旧 004-FR-002 を廃止した。
 - 2026-12-29 [002-FR-002](../../docs/src/content/docs/ja/developer/specs/002_sidebar.md#fr-002削除ページの公開範囲) に、非公開原本に対する削除ページの公開制限を記載した。

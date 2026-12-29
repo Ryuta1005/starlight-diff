@@ -7,7 +7,7 @@
 
 ## 対象範囲とユーザーストーリー
 
-- **US1（P1・MVP）必要なときだけ差分を確認する**: 読者がヘッダーで切り替え、通常本文と差分本文を往復し、選択を保持する。[利用シナリオ](../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#要求)、FR-009〜FR-011・FR-013・FR-014・NFR-002〜NFR-005に対応する。
+- **US1（P1・MVP）必要なときだけ差分を確認する**: 読者がヘッダーで切り替え、通常本文と差分本文を往復し、選択を保持する。[利用シナリオ](../../docs/src/content/docs/ja/developer/specs/001_content-page.md#必要なときだけ差分を確認する)、FR-009〜FR-011・FR-013・FR-014・NFR-002〜NFR-005に対応する。
 - **US2（P2）サイトに合った初期状態を指定する**: サイトの利用者が `defaultVisible` を指定し、保存済み選択がなければ設定値から開始する。[設定の利用シナリオ](../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md#利用シナリオ)、FR-012と関連するFR-013・FR-014・NFR-005に対応する。
 - P1・P2はこの実装計画で付けた順序であり、マスタ仕様の優先度ではない。
 - `baseBranch`・`docsDir`・`docsPattern` は既存公開契約として維持し、新設しない。設定仕様全体の回帰確認は含めるが、未定義の入力条件を推測して新仕様にしない。
@@ -79,7 +79,7 @@
 
 - [x] T026 [US2] [packages/starlight-diff/src/index.ts](../../packages/starlight-diff/src/index.ts)の公開 `StarlightDiffConfig` に `defaultVisible` を追加し、[設定仕様](../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md#本文内差分の初期表示)に従って検証・正規化し、T005の内部設定の比較有効側に渡す。比較無効側は[マスタモデル](../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#表示状態のモデルと保存)の判別値のみのままとし、既存3設定の意味や比較処理を変更しない。
 - [x] T027 [US2] T023〜T025を[packages/starlight-diff/vitest.config.ts](../../packages/starlight-diff/vitest.config.ts)・[packages/starlight-diff/playwright.config.ts](../../packages/starlight-diff/playwright.config.ts)で実行し、最初に操作可能な時点のボタンと本文の一致、保存済み選択の優先、不正型、初期OFFでの比較失敗を確認する。
-- [x] T028 [US2] [packages/starlight-diff/src/git.test.ts](../../packages/starlight-diff/src/git.test.ts)・[packages/starlight-diff/src/index.test.ts](../../packages/starlight-diff/src/index.test.ts)とpackages/starlight-diff/tests/toggle-config.spec.tsで、[設定仕様全体の既存契約](../../docs/src/content/docs/ja/developer/specs/005_document-comparison.md#機能要件)の回帰範囲を照合し、不足する検証だけ追加する。基準省略／空値／ブランチ種別、既定・相対・絶対ディレクトリ、包含／除外・配列順・大小文字・dotfile・拡張子、削除原本にも適用する条件を対象とし、未定義の入力挙動を新設しない。
+- [x] T028 [US2] [packages/starlight-diff/src/git.test.ts](../../packages/starlight-diff/src/git.test.ts)・[packages/starlight-diff/src/index.test.ts](../../packages/starlight-diff/src/index.test.ts)とpackages/starlight-diff/tests/toggle-config.spec.tsで、[設定仕様全体の既存契約](../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md#比較基準と対象原本)の回帰範囲を照合し、不足する検証だけ追加する。基準省略／空値／ブランチ種別、既定・相対・絶対ディレクトリ、包含／除外・配列順・大小文字・dotfile・拡張子、削除原本にも適用する条件を対象とし、未定義の入力挙動を新設しない。
 
 **チェックポイント**: 設定仕様の初期3件と機能仕様の14件を合わせた基本17件、および配置の補助3件が揃い、US1・US2の要件を満たす。
 

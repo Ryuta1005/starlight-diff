@@ -4,7 +4,7 @@
 
 - 対象コードは `49492a1ceee66d1f1ce57b06cc24a6703beb325b`。
 - 2026-12-21、macOS 26.5.2（Apple M2）、Git 2.39.5、Node.js 24.15.0。実際にインストールされている Astro 7.5.2、Starlight 0.43.3、Playwright 1.65.1 を使用した。改善後の計測でも同じ依存バージョンを使う。
-- [性能の受け入れ条件](../../docs/src/content/docs/ja/developer/specs/005_document-comparison.md#比較処理の性能-1)の代表条件を、既存の E2E fixture 用コードで一時サイトとして作成した。
+- [性能の受け入れ条件](../../docs/src/content/docs/ja/developer/specs/001_content-page.md#比較処理の性能-1)の代表条件を、既存の E2E fixture 用コードで一時サイトとして作成した。
 
 ## 再現手順
 

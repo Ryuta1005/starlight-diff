@@ -2,7 +2,7 @@
 
 [仕様変更履歴](spec.md) · [設計変更履歴](plan.md) · [改善前の計測記録](research.md)
 
-**正本**: [比較処理の性能要件・受け入れ条件](../../docs/src/content/docs/ja/developer/specs/005_document-comparison.md#nfr-001比較処理の性能)、[原本比較の高速化・検証設計](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#原本比較の高速化)。性能目標は代表条件に限り、比較タイミング、結果の正確性、ビルド時の互換性を維持する。
+**正本**: [比較処理の性能要件・受け入れ条件](../../docs/src/content/docs/ja/developer/specs/001_content-page.md#比較処理の性能)、[原本比較の高速化・検証設計](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#原本比較の高速化)。性能目標は代表条件に限り、比較タイミング、結果の正確性、ビルド時の互換性を維持する。
 **依存関係**: 実行可能性は各タスク行末の依存メタデータを正とする。文書順・タスクID順で依存を補わない。
 
 ## 設計レビュー
@@ -11,7 +11,7 @@
 
 ## Git 比較の回帰テストと実装
 
-**確認する結果**: NFR-001 の性能要件と[性能受け入れ条件](../../docs/src/content/docs/ja/developer/specs/005_document-comparison.md#比較処理の性能-1)、および[高速化設計の検証項目](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#検証設計)。変更なしの原本は基準 blob を読まず、変更候補・削除原本は必要な基準 blob を読み、Git の比較結果を維持する。
+**確認する結果**: NFR-001 の性能要件と[性能受け入れ条件](../../docs/src/content/docs/ja/developer/specs/001_content-page.md#比較処理の性能-1)、および[高速化設計の検証項目](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#検証設計)。変更なしの原本は基準 blob を読まず、変更候補・削除原本は必要な基準 blob を読み、Git の比較結果を維持する。
 
 - [x] T002 [Git比較テスト](../../packages/starlight-diff/src/git.test.ts)に隔離一時リポジトリの回帰ケースを追加する。SHA-1・SHA-256 と改行・NUL・非UTF-8を含む原本バイト列で blob ID の一致を確認し、同一内容では `cat-file` が起動されないこと、修正・削除では基準 blob が読まれること、置換参照・認識外ID形式では従来比較へフォールバックすること、置換一覧・必要なblobの読み取り失敗がエラーになることを検証する。既存の「compares each matching worktree file with its own baseline blob」「identifies a baseline blob that cannot be read」は重複する期待値を再利用・拡張し、新しいケースの名前とアサーションを一致させる。テストを実装前のコードで実行して回帰を検出する。追加レビュー対応として、ハッシュ計算例外の診断と cause、異なる内容の blob 置換、未知 ID の桁数・文字種と変更有無のテストを強化する。 <!-- depends: T001 -->
 - [x] T003 [Git比較実装](../../packages/starlight-diff/src/git.ts)の `collectChangedSources()` に、現行原本のバイト列から Git 形式の blob ID を算出して同一内容を短絡する処理を実装する。置換参照がある場合とID形式を認識できない場合は従来比較を使い、修正・削除時に必要な基準 blob のみを読み取る。ハッシュ計算失敗には既存の処理エラーの文脈を付ける。T002のテストを固定し、実装差分の独立レビューと指摘箇所の検証を完了する。 <!-- depends: T002 -->

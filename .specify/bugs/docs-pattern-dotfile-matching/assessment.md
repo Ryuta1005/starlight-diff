@@ -28,7 +28,7 @@
 
 ## 期待値
 
-標準ローダーが基準側で登録する `.draft.md` と `nested/.draft.md` は、削除後に基準本文を開ける。登録しないドットディレクトリ配下の原本は削除項目に出ず、削除ページのURLに直接アクセスしても HTTP 404 になる。 [004-FR-002](../../../docs/src/content/docs/ja/developer/specs/005_document-comparison.md#fr-002比較対象)
+標準ローダーが基準側で登録する `.draft.md` と `nested/.draft.md` は、削除後に基準本文を開ける。登録しないドットディレクトリ配下の原本は削除項目に出ず、削除ページのURLに直接アクセスしても HTTP 404 になる。 [004-FR-002](../../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md#原本のディレクトリと対象パターン)
 
 ## 関連箇所と修正の観点
 

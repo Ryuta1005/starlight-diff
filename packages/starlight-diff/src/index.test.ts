@@ -371,6 +371,17 @@ describe('starlightDiff', () => {
 		expect(sections).toEqual([{ directory: '', parents: [], collapsed: false }]);
 	});
 
+	it('escapes unsafe development comparison values before generating JavaScript', async () => {
+		collect.mockResolvedValue([]);
+		const payload = `</script>\u2028\u2029`;
+		const dev = setupAstro({ baseBranch: payload, docsDir: payload, docsPattern: payload }, 'dev');
+		await dev.build();
+		const source = dev.moduleSource(diffsId);
+		assert.isDefined(source);
+		expect(source).toContain('\\u003C/script\\u003E\\u2028\\u2029');
+		expect(source).not.toContain('<');
+	});
+
 	it('passes docsDir to build and development diff modules', async () => {
 		collect.mockResolvedValue([]);
 		const build = setupAstro({ baseBranch: 'baseline', docsDir: '..' });

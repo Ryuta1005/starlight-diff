@@ -75,3 +75,30 @@ describe('prepareDiffs file changes', () => {
 		},
 	);
 });
+
+it('uses the explicit original directory for archive paths and omits excluded originals', async () => {
+	await write('manual/ja/old.md', '---\ntitle: Old manual\n---\nArchive body.\n');
+	await write('manual/README.md', 'Excluded original.\n');
+	git('add', 'manual');
+	git('commit', '-qm', 'Track external originals');
+	git('update-ref', 'refs/heads/baseline', git('rev-parse', 'HEAD'));
+	await rm(join(repoRoot, 'manual'), { recursive: true });
+
+	const { files } = await prepareDiffs(siteConfig(), 'baseline', {
+		docsDir: '../manual',
+		docsPattern: ['**/*.md', '!README.md'],
+		locales: ['ja'],
+		filesOnly: true,
+	});
+
+	expect(files.deleted).toMatchObject([
+		{
+			sourcePath: '../manual/ja/old.md',
+			path: 'ja/old.md',
+			route: 'ja/old',
+			id: 'Li4vbWFudWFsL2phL29sZC5tZA',
+			locale: 'ja',
+			title: 'Old manual',
+		},
+	]);
+});

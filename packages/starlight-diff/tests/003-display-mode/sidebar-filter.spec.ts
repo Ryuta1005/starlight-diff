@@ -1,6 +1,6 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { expect, test } from './diff-fixture.js';
+import { expect, test } from '../diff-fixture.js';
 
 const docs = 'src/content/docs/ja';
 
@@ -33,10 +33,16 @@ function document(title: string, body: string) {
 }
 
 for (const { mode, start } of fixtureModes) {
-	test(`shows U/M/D links and filters unchanged pages with the diff toggle (${mode})`, async ({
-		diffFixture,
-		page,
-	}) => {
+	test(`shows U/M/D links and filters unchanged pages with the diff toggle (${mode})`, {
+		tag: [
+			'@002-FR-001',
+			'@002-NFR-001',
+			'@003-FR-002',
+			'@003-FR-004',
+			'@005-FR-003',
+			'@005-FR-005',
+		],
+	}, async ({ diffFixture, page }) => {
 		const modifiedPath = `${docs}/guides/modified.md`;
 		const deletedPath = `${docs}/guides/deleted.md`;
 		const unchangedPath = `${docs}/guides/unchanged-only/unchanged.md`;
@@ -166,10 +172,9 @@ for (const { mode, start } of fixtureModes) {
 }
 
 for (const { mode, start } of fixtureModes) {
-	test(`hides all sidebar links and groups when there are no changed pages (${mode})`, async ({
-		diffFixture,
-		page,
-	}) => {
+	test(`hides all sidebar links and groups when there are no changed pages (${mode})`, {
+		tag: '@003-FR-004',
+	}, async ({ diffFixture, page }) => {
 		const fixture = await diffFixture();
 		const origin = await start(fixture);
 

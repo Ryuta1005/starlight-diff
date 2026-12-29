@@ -7,13 +7,13 @@ sidebar:
 
 プラグイン全体の構成と、部品間で渡すデータを扱う。個々の処理は次の設計書で定義する。
 
-| 知りたいこと                           | 設計書                                             | 対応する仕様                                            |
-| -------------------------------------- | -------------------------------------------------- | ------------------------------------------------------- |
+| 知りたいこと                           | 設計書                                             | 対応する仕様                                               |
+| -------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------- |
 | 何と何を比較し、どう分類するか         | [Git比較と変更データ](../git-comparison/)          | [ドキュメントの比較](../../specs/005_document-comparison/) |
-| 変更を本文のどこに、どう表示するか     | [本文差分の生成と描画](../line-diff-display/)      | [コンテンツページ](../../specs/001_content-page/)       |
-| 変更ページと削除ページをどうたどるか   | [サイドバーと削除ページ](../sidebar-diff-display/) | [サイドバー](../../specs/002_sidebar/)                  |
-| ON／OFF をどう保持し、画面へ反映するか | [表示モードの切り替え](../display-mode-switch/)    | [切り替え表示](../../specs/003_display-mode-switch/)    |
-| 設定をどう検証し、登録するか           | [このページのプラグイン設定](#プラグイン設定)      | [プラグイン設定](../../specs/004_plugin-configuration/) |
+| 変更を本文のどこに、どう表示するか     | [本文差分の生成と描画](../line-diff-display/)      | [コンテンツページ](../../specs/001_content-page/)          |
+| 変更ページと削除ページをどうたどるか   | [サイドバーと削除ページ](../sidebar-diff-display/) | [サイドバー](../../specs/002_sidebar/)                     |
+| ON／OFF をどう保持し、画面へ反映するか | [表示モードの切り替え](../display-mode-switch/)    | [切り替え表示](../../specs/003_display-mode-switch/)       |
+| 設定をどう検証し、登録するか           | [このページのプラグイン設定](#プラグイン設定)      | [プラグイン設定](../../specs/004_plugin-configuration/)    |
 
 ## 図の読み方
 
@@ -81,6 +81,7 @@ markdownContent: "MarkdownContent.astro\n統合"
 sidebar: "sidebar.ts\n統合"
 deletedPage: "DeletedPage.astro\n統合"
 prepareDiffs: "prepare-diffs.ts\n差分の準備"
+selection: "source-selection.ts\n原本の選択"
 git: "git.ts\n入出力"
 bodyDiff: "body-diff.ts\n計算"
 lineDiff: "line-diff.ts\n計算"
@@ -88,6 +89,8 @@ markdown: "markdown.ts\n計算"
 groups: "sidebar-groups.ts\n計算"
 
 index -> prepareDiffs
+index -> selection
+git -> selection
 prepareDiffs -> git
 prepareDiffs -> bodyDiff
 markdownContent -> bodyDiff
@@ -114,19 +117,20 @@ controller -> toggleState
 
 図では補助的な参照を省いている。`index.ts` は保存キーの生成に `toggle-state.ts`、自動生成設定の抽出に `sidebar-groups.ts` を使い、`prepare-diffs.ts` は削除原本の情報の読み取りに `markdown.ts` を使う。
 
-| モジュール                              | 所有する判断                               | 持たない責務           |
-| --------------------------------------- | ------------------------------------------ | ---------------------- |
-| `index.ts`                              | 設定の検証、比較の有効／無効、部品の登録   | 差分の計算             |
-| `git.ts`                                | 比較基準の確定、対象原本、内容が変わったか | Markdown の解釈        |
-| `prepare-diffs.ts`                      | 追加・修正・削除の分類、削除ページの情報   | Git コマンドの呼び出し |
-| `body-diff.ts`                          | ブロックの対応付け、差分付き HTML の生成   | 原本の読み取り         |
-| `sidebar.ts`・`sidebar-groups.ts`       | 項目への状態付与、削除項目の配置           | 変更種別の判定         |
-| `toggle-controller.ts` と `toggle-*.ts` | 表示状態、保存、本文 DOM の可逆操作        | 比較、Markdown の解析  |
-| `Header.astro`・`ThemeSelect.astro`     | 切り替えボタンの配置                       | 状態の所有             |
+| モジュール                              | 所有する判断                                 | 持たない責務           |
+| --------------------------------------- | -------------------------------------------- | ---------------------- |
+| `index.ts`                              | 設定の検証、比較の有効／無効、部品の登録     | 差分の計算             |
+| `git.ts`                                | 比較基準の確定、候補の列挙、内容の比較       | Markdown の解釈        |
+| `source-selection.ts`                   | 原本の起点の解決、候補パスの選択             | Git 操作、ページの生成 |
+| `prepare-diffs.ts`                      | 追加・修正・削除の分類と、削除原本の組み立て | Git コマンドの呼び出し |
+| `body-diff.ts`                          | ブロックの対応付け、差分付き HTML の生成     | 原本の読み取り         |
+| `sidebar.ts`・`sidebar-groups.ts`       | 項目への状態付与、削除項目の配置             | 変更種別の判定         |
+| `toggle-controller.ts` と `toggle-*.ts` | 表示状態、保存、本文 DOM の可逆操作          | 比較、Markdown の解析  |
+| `Header.astro`・`ThemeSelect.astro`     | 切り替えボタンの配置                         | 状態の所有             |
 
 ## プラグイン設定
 
-公開設定の名前・型・既定値は[プラグイン設定の仕様](../../specs/004_plugin-configuration/#設定項目)を正本とし、ここでは検証と登録を扱う。登録を分けるのは `baseBranch` の有無だけで、`defaultVisible` は登録に影響しない。
+公開設定の名前・型・既定値は[プラグイン設定の仕様](../../specs/004_plugin-configuration/#設定項目)を正本とし、ここでは検証と登録を扱う。設定の検証を通過した後、`baseBranch` の有無で登録を分ける。
 
 ```d2 pad=20 title="baseBranch の有無による登録内容の分岐"
 direction: down
@@ -137,13 +141,17 @@ classes: {
 }
 
 options: "starlightDiff(options)"
-visible: "defaultVisible は\nboolean か省略？" { shape: diamond }
+retired: "廃止済みのキーがある？" { shape: diamond }
+migration: "TypeError と移行手順への案内" { class: error }
+visible: "source と defaultVisible は\n有効か省略？" { shape: diamond }
 invalid: "TypeError" { class: error }
 base: "baseBranch が\nある？" { shape: diamond }
 off: "比較無効\n内部設定だけを供給" { class: skip }
 on: "比較有効\n比較・表示・切り替えを登録"
 
-options -> visible
+options -> retired
+retired -> migration: "はい"
+retired -> visible: "いいえ"
 visible -> invalid: "いいえ"
 visible -> base: "はい"
 base -> off: "なし"
@@ -155,27 +163,47 @@ base -> on: "あり"
 | 内部設定の仮想モジュール                                  | 初期表示・Astro `base`・保存キー | 無効の判別値だけ |
 | その他の仮想モジュール                                    | ○                                | —                |
 | `Header`・`ThemeSelect`・`MarkdownContent` のラッパー     | ○                                | —                |
-| サイドバー middleware                                   | `addRouteMiddleware` がある場合  | —                |
-| サイドバー専用 CSS                                       | ○                                | —                |
+| サイドバー middleware                                     | `addRouteMiddleware` がある場合  | —                |
+| サイドバー専用 CSS                                        | ○                                | —                |
 | 削除ページのルート `/[...locale]/diff/deleted/[id]`       | `addRouteMiddleware` がある場合  | —                |
 | 初期状態の設定（`head-inline`）と制御スクリプト（`page`） | ○                                | —                |
 
+- `StarlightDiffConfig` から `docsDir` と `docsPattern` を除く。実行時は `starlightDiff(options)` の入口でキーの存在を判定し、値が `undefined` や空配列の場合や比較無効の場合も、見つかったキー名と移行先（`source.base`・`source.pattern`）をまとめて `TypeError` に記載する。[設定ガイド](../../../user/configuration/)に「比較対象設定の移行」を追加し、エラーからその節へ案内する。日本語・英語のユーザーガイドとパッケージの README を合わせて更新する。
 - 空文字列や空白だけの `baseBranch` は「指定あり」として登録し、比較の開始時に設定エラーとする。
 - 削除原本の分類へ渡すロケールは、Starlight の `config:setup` で受け取った `config.locales` のキー（`root` を除く）から取得する。
 - 比較無効でも内部設定を供給するため、手動で組み込んだ `DiffToggle.astro` の import は解決され、ボタンは描画されない。
+
+### 原本選択条件の受け渡し
+
+[004-FR-006](../../specs/004_plugin-configuration/#fr-006原本選択条件の共有) の `source` は任意とし、型は `astro/loaders` の `glob` を型のみで参照して `Pick<Parameters<typeof glob>[0], 'base' | 'pattern'>` とする。[設定例](../../specs/004_plugin-configuration/#外部原本の設定例)の共通値をサイト側が両方に渡す。別々に評価されても同じ値ならよい。オブジェクトの同一性、実行順序やローダー名には依存しない。
+
+1. `index.ts` の入口で旧キーを先に検出し、`source` が `undefined` のときだけ標準条件を選ぶ。指定時はオブジェクト、`base` の型、必須の `pattern` の型・各要素・禁止された接頭辞を検証する。元の値は変更せず、選択に使う2項目だけを取り出す。
+2. `astro:config:done` で `source-selection.ts` が最終設定から次の組を一度解決する。ファイル URL をディレクトリとして扱い、`fileURLToPath` で絶対パスに変換する。形式や解決の失敗は項目名を添えた設定エラーとする。
+
+   | 入力          | 原本ディレクトリの URL                     | パターン            |
+   | ------------- | ------------------------------------------ | ------------------- |
+   | `source` 省略 | `new URL('content/docs/', config.srcDir)`  | `**/[^_]*.{md,mdx}` |
+   | `source` 指定 | `new URL(source.base ?? '.', config.root)` | `source.pattern`    |
+
+3. 解決した `{ directory: string, pattern: string | string[] }` を統合インスタンス内で保持する。ビルド時は `prepareDiffs()` に渡し、開発時は同じ組を JSON 化してサーバー用の本文1件と変更一覧の両取得関数に渡す。`generateId` などの関数や共有オブジェクト全体を転送せず、ブラウザー設定にも含めない。
+4. [候補の選択](../git-comparison/#対象原本の絞り込み)と削除原本の相対パス計算はこの組を使う。ページごとの比較で設定を解決し直さない。再起動で組を作り直し、通常の原本変更は既存のリクエストごとの比較で反映する。
+
+標準条件も明示条件も既存の統合経路で扱う。ローダーのラップ、独自フック、設定ファイルの探索、実験的 API や独自の監視を追加しない。ほかのプラグインとの登録順やコンポーネントの扱いも変えない。
+
+[004-FR-005](../../specs/004_plugin-configuration/#fr-005廃止済み設定の検出と移行案内) の旧キー全組み合わせ、混在、無効値と移行案内をビルド・開発起動で検証する。型検査では共有オブジェクトを両 API に渡せることを、統合テストでは両省略形、URL、変更した `srcDir`、比較無効時の登録範囲とサーバー・ブラウザーへの受け渡しを確認する。
 
 ### 仮想モジュール
 
 差分データ、内部設定、元コンポーネントの参照は `virtual:starlight-diff/` 配下の仮想モジュールで渡す。
 
-| 名前                  | 内容                                               | ビルド時       | 開発時                | 利用者                              |
-| --------------------- | -------------------------------------------------- | -------------- | --------------------- | ----------------------------------- |
-| `diffs`               | 原本パスごとの本文差分                             | 計算済みの値   | 原本1件を比較する関数 | `MarkdownContent.astro`             |
-| `file-changes`        | 変更一覧、URL の末尾形式、サイドバーの自動生成設定 | 計算済み一覧を返す非同期関数 | 全原本を比較して一覧を返す非同期関数 | `sidebar.ts`・`DeletedPage.astro` |
-| `config`              | 内部設定                                           | 固定値         | 固定値                | `DiffToggle.astro`・`client`        |
-| `original-components` | 登録時点の `Header`・`ThemeSelect`                 | 再エクスポート | 再エクスポート        | `Header.astro`・`ThemeSelect.astro` |
-| `markdown-content`    | 登録時点の `MarkdownContent`                       | 再エクスポート | 再エクスポート        | `MarkdownContent.astro`             |
-| `client`              | 制御スクリプトの起動                               | 内部設定を渡して起動するコード | 同左 | `page` スクリプト |
+| 名前                  | 内容                                                             | ビルド時                       | 開発時                               | 利用者                              |
+| --------------------- | ---------------------------------------------------------------- | ------------------------------ | ------------------------------------ | ----------------------------------- |
+| `diffs`               | 原本パスごとの本文差分                                           | 計算済みの値                   | 原本1件を比較する関数                | `MarkdownContent.astro`             |
+| `file-changes`        | 削除原本を含む変更一覧、URL の末尾形式、サイドバーの自動生成設定 | 計算済み一覧を返す非同期関数   | 全原本を比較して一覧を返す非同期関数 | `sidebar.ts`・`DeletedPage.astro`   |
+| `config`              | 内部設定                                                         | 固定値                         | 固定値                               | `DiffToggle.astro`・`client`        |
+| `original-components` | 登録時点の `Header`・`ThemeSelect`                               | 再エクスポート                 | 再エクスポート                       | `Header.astro`・`ThemeSelect.astro` |
+| `markdown-content`    | 登録時点の `MarkdownContent`                                     | 再エクスポート                 | 再エクスポート                       | `MarkdownContent.astro`             |
+| `client`              | 制御スクリプトの起動                                             | 内部設定を渡して起動するコード | 同左                                 | `page` スクリプト                   |
 
 `file-changes` の変更一覧取得関数はデフォルトエクスポートとする。`urlSuffix` と `autogeneratedSections` は名前付きエクスポートとする。
 
@@ -222,14 +250,14 @@ prepare -> body: "本文差分" { style.stroke-dash: 4 }
 body -> reader: "HTML" { style.stroke-dash: 4 }
 ```
 
-| 観点               | ビルド時                     | 開発時                         |
-| ------------------ | ---------------------------- | ------------------------------ |
+| 観点               | ビルド時                     | 開発時                             |
+| ------------------ | ---------------------------- | ---------------------------------- |
 | 比較するタイミング | `astro:build:start` で1回    | 本文差分・変更一覧が要求されたとき |
-| 本文差分の範囲     | 全原本                       | 表示する原本1件                |
-| 変更一覧の範囲     | 全原本（本文差分と同じ結果） | 全原本（本文の解析は省略）     |
-| 結果の保持         | ビルド中は同じ結果を使う     | 要求間で保持しない             |
-| 編集・基準の更新   | 次のビルドで反映             | 再読み込みで反映               |
-| 比較の失敗         | ビルドを失敗させる           | その要求のエラーとして伝播する |
+| 本文差分の範囲     | 全原本                       | 表示する原本1件                    |
+| 変更一覧の範囲     | 全原本（本文差分と同じ結果） | 全原本（本文の解析は省略）         |
+| 結果の保持         | ビルド中は同じ結果を使う     | 要求間で保持しない                 |
+| 編集・基準の更新   | 次のビルドで反映             | 再読み込みで反映                   |
+| 比較の失敗         | ビルドを失敗させる           | その要求のエラーとして伝播する     |
 
 開発時は、サイドバーのあるページで変更一覧を取得する。削除ページは原本の検索にも変更一覧を使う。本文用の比較は、描画する `docs` エントリーとコレクションの原本パスが一致するときに行う。
 
@@ -249,7 +277,7 @@ body -> reader: "HTML" { style.stroke-dash: 4 }
 | --------------- | -------------------------------- | ----------------------------------- |
 | 言語・UI        | TypeScript、Astro コンポーネント | 実装（`packages/starlight-diff`）   |
 | Git             | simple-git                       | ローカルの Git コマンドの呼び出し   |
-| パターン照合    | picomatch                        | `docsPattern` の判定                |
+| 原本選択        | tinyglobby                       | Git の候補パスへの glob の適用      |
 | 差分            | jsdiff                           | 行・ブロック・単語の比較            |
 | Markdown / HTML | mdast-util・hast-util            | 構造と行範囲の取得、HTML の組み替え |
 | ブラウザー      | 標準の DOM と `localStorage`     | 切り替えと選択の保存                |

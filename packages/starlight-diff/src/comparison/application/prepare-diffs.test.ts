@@ -4,6 +4,8 @@ import { devNull, tmpdir } from 'node:os';
 import { dirname, join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { collectChangedSources } from '../infrastructure/git/git-source-adapter.js';
+import { markdownReader } from '../infrastructure/markdown/markdown-reader.js';
 import { prepareDiffs } from './prepare-diffs.js';
 
 let repoRoot: string;
@@ -50,30 +52,59 @@ afterEach(async () => {
 });
 
 describe('prepareDiffs file changes', () => {
-	it.each([false, true])(
-		'classifies added, modified, deleted and unchanged sources (filesOnly: %s)',
-		async (filesOnly) => {
-			await write('site/src/content/docs/ja/modified.md', '---\ntitle: Modified\n---\nAfter.\n');
-			await rm(join(siteRoot, 'src/content/docs/ja/retired.md'));
-			await write('site/src/content/docs/ja/added.md', '---\ntitle: Added\n---\nNew.\n');
+	beforeEach(async () => {
+		await write('site/src/content/docs/ja/modified.md', '---\ntitle: Modified\n---\nAfter.\n');
+		await rm(join(siteRoot, 'src/content/docs/ja/retired.md'));
+		await write('site/src/content/docs/ja/added.md', '---\ntitle: Added\n---\nNew.\n');
+	});
 
-			const result = await prepareDiffs(siteConfig(), 'baseline', { filesOnly });
+	const expectedFiles = {
+		added: ['src/content/docs/ja/added.md'],
+		modified: ['src/content/docs/ja/modified.md'],
+		deleted: [
+			{
+				title: 'Retired',
+				route: 'ja/retired-custom-route',
+				sourcePath: 'src/content/docs/ja/retired.md',
+			},
+		],
+	};
 
-			expect(result.files).toMatchObject({
-				added: ['src/content/docs/ja/added.md'],
-				modified: ['src/content/docs/ja/modified.md'],
-				deleted: [
-					{
-						title: 'Retired',
-						route: 'ja/retired-custom-route',
-						sourcePath: 'src/content/docs/ja/retired.md',
-					},
-				],
-			});
-			if (filesOnly) expect(result.diffs).toEqual({});
-			else expect(result.diffs).toHaveProperty('src/content/docs/ja/modified.md');
-		},
-	);
+	it('prepares the change list and body diffs together for a build', async () => {
+		const result = await prepareDiffs(
+			collectChangedSources,
+			markdownReader,
+			siteConfig(),
+			'baseline',
+		);
+		expect(result.files).toMatchObject(expectedFiles);
+		expect(result.diffs).toHaveProperty('src/content/docs/ja/modified.md');
+	});
+
+	it('reads the same sources for a sidebar without parsing bodies or passing rendering options to Git', async () => {
+		const readSources = vi.fn(collectChangedSources);
+		const readBlocks = vi.fn(markdownReader.readBlocks);
+		const project = siteConfig();
+		const result = await prepareDiffs(
+			readSources,
+			{ ...markdownReader, readBlocks },
+			project,
+			'baseline',
+			{
+				filesOnly: true,
+				locales: ['ja'],
+				docsPattern: '**/*.md',
+			},
+		);
+
+		expect(readSources).toHaveBeenCalledExactlyOnceWith(project, 'baseline', {
+			docsPattern: '**/*.md',
+		});
+		expect(readBlocks).not.toHaveBeenCalled();
+		expect(result.files).toMatchObject(expectedFiles);
+		expect(result.files.deleted[0].locale).toBe('ja');
+		expect(result.diffs).toEqual({});
+	});
 });
 
 it('uses the explicit original directory for archive paths and omits excluded originals', async () => {
@@ -84,12 +115,18 @@ it('uses the explicit original directory for archive paths and omits excluded or
 	git('update-ref', 'refs/heads/baseline', git('rev-parse', 'HEAD'));
 	await rm(join(repoRoot, 'manual'), { recursive: true });
 
-	const { files } = await prepareDiffs(siteConfig(), 'baseline', {
-		docsDir: '../manual',
-		docsPattern: ['**/*.md', '!README.md'],
-		locales: ['ja'],
-		filesOnly: true,
-	});
+	const { files } = await prepareDiffs(
+		collectChangedSources,
+		markdownReader,
+		siteConfig(),
+		'baseline',
+		{
+			docsDir: '../manual',
+			docsPattern: ['**/*.md', '!README.md'],
+			locales: ['ja'],
+			filesOnly: true,
+		},
+	);
 
 	expect(files.deleted).toMatchObject([
 		{

@@ -1,8 +1,8 @@
 ---
 import getFileChanges from 'virtual:starlight-diff/file-changes';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import { renderDeletedMarkdown } from '../markdown.js';
-import type { DeletedDocument } from '../prepare-diffs.js';
+import type { DeletedDocument } from '../../../comparison/application/prepare-diffs.js';
+import { renderDeletedMarkdown } from '../render-deleted-markdown.js';
 
 interface Props {
 	document?: DeletedDocument;

@@ -138,7 +138,10 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 `,
 			);
 			const component = fileURLToPath(
-				new URL('../../src/components/MarkdownContent.astro', import.meta.url),
+				new URL(
+					'../../src/presentation/starlight/components/MarkdownContent.astro',
+					import.meta.url,
+				),
 			);
 			// Exercise Astro.props.entry with the installed Starlight version.
 			await write(

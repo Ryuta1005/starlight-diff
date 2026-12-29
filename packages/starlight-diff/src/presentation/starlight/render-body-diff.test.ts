@@ -1,7 +1,123 @@
 import { assert, describe, expect, it } from 'vitest';
-import { planBodyDiff, renderBodyDiff } from './body-diff.js';
+import { planBodyDiff as planBlocks } from '../../comparison/domain/plan-body-diff.js';
+import { markdownReader } from '../../comparison/infrastructure/markdown/markdown-reader.js';
+import { renderBodyDiff } from './render-body-diff.js';
+
+function planBodyDiff(before: string | undefined, after: string) {
+	return planBlocks(before, after, markdownReader.readBlocks);
+}
 
 describe('body differences', () => {
+	it('matches a Starlight heading and Expressive Code block when a section is added', () => {
+		const source = '## Deploy\n\n```sh\nnpm run build\nnpm run preview\n```\n';
+		const diff = planBodyDiff('', source);
+		assert.isDefined(diff);
+		const html =
+			'<div class="sl-heading-wrapper"><h2 id="deploy">Deploy</h2></div>\n' +
+			'<div class="expressive-code"><pre><code>' +
+			'<span class="ec-line"><span class="code">npm run build</span></span>' +
+			'<span class="ec-line">npm run preview</span></code></pre></div>';
+
+		expect(renderBodyDiff(html, diff)).toBe(
+			`<div class="starlight-diff-added" data-starlight-diff-toggle="added-wrapper">${html}</div>`,
+		);
+	});
+
+	it('leaves the rendered source untouched when its edited Markdown block cannot be matched', () => {
+		const diff = planBodyDiff('Before.\n', 'After.\n');
+		assert.isDefined(diff);
+		const html = '<!-- from a custom renderer --><aside>Replacement content</aside>';
+
+		expect(renderBodyDiff(html, diff)).toBe(html);
+	});
+
+	it('keeps the rendered paragraph when the changed words are inside image alt text', () => {
+		const diff = planBodyDiff(
+			'See ![old preview](/preview.png).',
+			'See ![new preview](/preview.png).',
+		);
+		assert.isDefined(diff);
+		const html = '<p>See <img src="/preview.png" alt="new preview">.</p>';
+
+		expect(renderBodyDiff(html, diff)).toBe(html);
+	});
+
+	it('renders removed words at the end of a paragraph after its last current text node', () => {
+		const diff = planBodyDiff('Read the **guide** before deployment.', 'Read the **guide**');
+		assert.isDefined(diff);
+
+		expect(renderBodyDiff('<p>Read the <strong>guide</strong></p>', diff)).toBe(
+			'<p>Read the <strong>guide<del class="starlight-diff-inline-removed" ' +
+				'data-starlight-diff-toggle="inline-removed"> before deployment.</del></strong></p>',
+		);
+	});
+
+	it('keeps a trailing paragraph edit inline after replacing a heading with another block', () => {
+		const before = '## Old heading\n\nRead the installation guide for Node.js 22 before deploying.';
+		const after =
+			'> New introduction\n\nRead the installation guide for Node.js 24 before deploying.';
+		const diff = planBodyDiff(before, after);
+		assert.isDefined(diff);
+		const html = renderBodyDiff(
+			'<blockquote><p>New introduction</p></blockquote>' +
+				'<p>Read the installation guide for Node.js 24 before deploying.</p>',
+			diff,
+		);
+
+		expect(html).toContain(
+			'data-starlight-diff-toggle="removed-block" data-pagefind-ignore><h2>Old heading</h2>',
+		);
+		expect(html).toContain('data-starlight-diff-toggle="added-wrapper"><blockquote>');
+		expect(html).toContain(
+			'<p>Read the installation guide for Node.js ' +
+				'<del class="starlight-diff-inline-removed" data-starlight-diff-toggle="inline-removed">22</del>' +
+				'<ins class="starlight-diff-inline-added" data-starlight-diff-toggle="inline-added">24</ins>' +
+				' before deploying.</p>',
+		);
+	});
+
+	it('keeps the rendered smart quotes when the only edit changes their Markdown spelling', () => {
+		const diff = planBodyDiff('Say "hello".', 'Say “hello”.');
+		assert.isDefined(diff);
+		const html = '<p>Say “hello”.</p>';
+
+		expect(renderBodyDiff(html, diff)).toBe(html);
+	});
+
+	it('produces no body diff for identical Markdown', () => {
+		expect(planBodyDiff('## Same heading\n', '## Same heading\n')).toBeUndefined();
+	});
+
+	it('preserves a reversed numbered list with an explicit value through deletion and addition', () => {
+		const diff = planBodyDiff('1. Old\n2. Keep\n3. End\n', '1. New\n2. Keep\n3. End\n');
+		assert.isDefined(diff);
+		const html = '<ol reversed><li>New</li><li value="7">Keep</li><li>End</li></ol>';
+
+		expect(renderBodyDiff(html, diff)).toBe(
+			'<ol reversed><li class="starlight-diff-removed" data-starlight-diff-toggle="removed-item">Old</li>' +
+				'<li data-starlight-diff-original-value="" data-starlight-diff-original-value-present="false" data-starlight-diff-toggle="added-item" value="3" class="starlight-diff-added">New</li>' +
+				'<li value="7" data-starlight-diff-original-value="7" data-starlight-diff-original-value-present="true" data-starlight-diff-toggle="list-item">Keep</li>' +
+				'<li data-starlight-diff-original-value="" data-starlight-diff-original-value-present="false" data-starlight-diff-toggle="list-item" value="6">End</li></ol>',
+		);
+	});
+
+	it('decorates items in an unordered list without assigning ordered-list values', () => {
+		const diff = planBodyDiff('- Keep\n- Remove\n', '- Keep\n- Add\n');
+		assert.isDefined(diff);
+
+		expect(renderBodyDiff('<ul><li>Keep</li><li class="task">Add</li></ul>', diff)).toBe(
+			'<ul><li>Keep</li><li class="starlight-diff-removed" data-starlight-diff-toggle="removed-item">Remove</li>' +
+				'<li class="task starlight-diff-added" data-starlight-diff-toggle="added-item">Add</li></ul>',
+		);
+	});
+
+	it('keeps a new page with no rendered body undecorated', () => {
+		const diff = planBodyDiff(undefined, '---\ntitle: New page\n---\n');
+		assert.isDefined(diff);
+
+		expect(renderBodyDiff(' \n', diff)).toBe(' \n');
+	});
+
 	it('keeps smart punctuation and inline formatting through a word replacement', () => {
 		const before = 'Use **Node.js 22** for "local" preview.\n';
 		const after = 'Use **Node.js 24** for "local" preview.\n';

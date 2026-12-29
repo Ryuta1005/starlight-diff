@@ -5,6 +5,72 @@ sidebar:
   order: 1
 ---
 
+## 実行コマンドと差分表示の流れ
+
+### 起動とページ描画
+
+```d2 pad=20 title="開発・ビルドの開始から Git 比較とページ描画まで"
+direction: down
+
+dev: "開発サーバーの起動" {
+  command: "開発コマンド\nastro dev を実行"
+}
+
+build: "ビルドの開始" {
+  command: "ビルドコマンド\nastro build を実行"
+}
+
+compare: "Git 比較" {
+  read: "文書の取得\n基準ブランチと作業ツリーから文書を読む"
+  changes: "差分の計算\n変更箇所と変更ページを特定する"
+  read -> changes: "原本パスと比較前後の文書"
+}
+
+render: "ページの描画" {
+  body: "本文の目印付け\n差分箇所にタグとクラスを付ける"
+  sidebar: "サイドバーの目印付け\nリンクに変更種別の属性を付ける"
+  css: "差分の装飾\nブラウザーが共通 CSS を適用する" {
+    style: { fill: "#ede9fe"; stroke: "#7c3aed"; font-color: "#4c1d95" }
+  }
+  body -> css: "差分用のタグ・クラス付き本文 HTML"
+  sidebar -> css: "data-starlight-diff 付きリンク HTML"
+}
+
+dev.command -> compare.read: "ページを開く・再読み込みする"
+build.command -> compare.read: "Astro のビルド開始フック\nastro:build:start"
+compare.changes -> render.body: "文書ごとの本文差分\n仮想モジュール diffs"
+compare.changes -> render.sidebar: "ページの変更一覧\n仮想モジュール file-changes"
+```
+
+Git 比較の処理は共通。開発時はページの要求に応じて、表示する文書の本文差分と、サイドバー用の全体の変更一覧を必要に応じて取得する。ビルド時は全体を一度比較し、各ページの生成に結果を使う。初期表示が OFF でも、比較のタイミングは同じ。
+
+### 本文・サイドバーの表示切り替え
+
+```d2 pad=20 title="差分表示の準備と切り替え"
+direction: down
+
+classes: {
+  browser: { style: { fill: "#ede9fe"; stroke: "#7c3aed"; font-color: "#4c1d95" } }
+}
+
+prepare: "押下前" {
+  mark: "ページ描画\n本文の差分箇所と変更ページのリンクに目印を付ける"
+  init: "ページ読み込み\nブラウザーが初期の表示モードを反映する" { class: browser }
+  mark -> init: "差分の目印付き HTML"
+}
+
+switch: "押下後" {
+  class: browser
+  mode: "表示モードの変更\nブラウザーが ON／OFF を切り替える"
+  update: "表示の更新\nページ描画時の目印を使い、本文の差分表示と\nサイドバーの絞り込みを切り替える"
+  mode -> update: "切り替え後の表示モード（ON／OFF）\n画面を同期する syncPage() に渡す"
+}
+
+prepare.init -> switch.mode: "ヘッダーの差分ボタンを押す"
+```
+
+ページ描画時の目印は、本文の `data-starlight-diff-toggle` とサイドバーのリンクの `data-starlight-diff`。ページを読み込んだときは、保存済みの表示モードがあればそれを使い、なければプラグイン設定の既定値を使う。
+
 プラグイン全体の構成と、部品間で渡すデータを扱う。個々の処理は次の設計書で定義する。
 
 | 知りたいこと                           | 設計書                                             | 対応する仕様                                               |
@@ -71,55 +137,112 @@ server.sidebar -> browser.toggle: "変更状態の属性"
 
 ### 責務と依存方向
 
-矢印は「上が下を利用する」を表す。入出力と計算を分け、計算側から Git やブラウザーを呼び出さない。
+冒頭の概念図と同じ工程ごとに担当ファイルを示す。実線の矢印は利用元から利用先へ向き、破線は比較結果の受け渡しを示す。公開入口の `index.ts` は `integration/astro/plugin.ts` からプラグインと設定型を公開する。
 
-```d2 pad=20 title="サーバー側のモジュールの依存方向"
+`integration/astro/` の `compare-documents.ts` が、開発時とビルド時の呼び出しを共通の比較処理に接続する。`comparison/` の中で、`application/ports/` が原本の取得と解析の契約を定め、`infrastructure/git/` と `infrastructure/markdown/` がそれぞれ実装する。
+
+`presentation/starlight/` の描画処理は、`integration/astro/virtual-modules.ts` が提供する仮想モジュールを使う。開発時は必要なデータを取得する関数を呼び、ビルド時は計算済みの結果を参照する。
+
+```d2 pad=20 title="開発サーバーの起動、ビルドの開始、Git 比較、ページの描画の責務と依存方向"
 direction: down
 
-index: "index.ts\n統合"
-markdownContent: "MarkdownContent.astro\n統合"
-sidebar: "sidebar.ts\n統合"
-deletedPage: "DeletedPage.astro\n統合"
-prepareDiffs: "prepare-diffs.ts\n差分の準備"
-git: "git.ts\n入出力"
-bodyDiff: "body-diff.ts\n計算"
-lineDiff: "line-diff.ts\n計算"
-markdown: "markdown.ts\n計算"
-groups: "sidebar-groups.ts\n計算"
+dev: "開発サーバーの起動" {
+  request: "virtual-modules.ts\n要求時に文書または一覧を比較する"
+}
 
-index -> prepareDiffs
-prepareDiffs -> git
-prepareDiffs -> bodyDiff
-markdownContent -> bodyDiff
-bodyDiff -> lineDiff
-bodyDiff -> markdown
-deletedPage -> markdown
-sidebar -> groups
+build: "ビルドの開始" {
+  start: "plugin.ts\n全体を一度比較し、結果を保持する"
+}
+
+compare: "Git 比較" {
+  label.near: top-left
+  plan: "domain/plan-body-diff.ts\n変更行とブロックを対応付ける"
+  reader: "ports/changed-source-reader.ts\n原本の取得契約"
+  markdown: "markdown/markdown-reader.ts\n本文とメタデータを読む"
+  adapter: "git/git-source-adapter.ts\n比較前後の原本を取得する"
+  client: "git/simple-git-client.ts\nGit クライアントを設定する"
+  lines: "domain/line-diff.ts\n変更のある行を特定する"
+  prepare: "application/prepare-diffs.ts\n変更一覧と必要な本文差分をまとめる"
+  parser: "ports/markdown-reader.ts\nMarkdown の解析契約"
+  classify: "domain/document-change.ts\n追加・修正・削除を判定する"
+  connect: "compare-documents.ts\n原本の取得と解析を接続する"
+
+  connect -> markdown: "Markdown の実装"
+  prepare -> parser: "ブロックとメタデータ"
+  connect -> prepare: "比較条件と各実装"
+  adapter -> reader: "実装"
+  adapter -> client: "クライアント"
+  prepare -> plan: "文書の差分"
+  connect -> adapter: "Git の実装"
+  prepare -> classify: "変更種別"
+  prepare -> reader: "原本"
+  plan -> lines: "変更行の範囲"
+  markdown -> parser: "実装"
+}
+
+render: "ページの描画" {
+  sidebar: "sidebar.ts\n変更種別と削除リンクを付ける"
+  body: "MarkdownContent.astro\n対象文書の本文差分を取得する"
+  modules: "virtual-modules.ts\ndiffs と file-changes を提供する"
+  groups: "sidebar-groups.ts\n削除ページの配置を決める"
+  markdown: "render-deleted-markdown.ts\n削除内容を HTML に変換する"
+  deleted: "DeletedPage.astro\n削除ページを表示する"
+  apply: "render-body-diff.ts\n本文に差分の目印を付ける"
+
+  body -> apply: "本文と差分"
+  deleted -> markdown: "削除ページの HTML"
+  apply -> markdown: "削除された内容"
+  body -> modules: "本文差分"
+  sidebar -> modules: "変更一覧"
+  deleted -> modules: "削除原本"
+  sidebar -> groups: "配置先"
+}
+
+dev.request -> compare.connect: "対象文書または変更一覧"
+build.start -> compare.connect: "全原本"
+
+compare -> render: "本文差分と変更一覧" {style.stroke-dash: 4}
 ```
 
-```d2 pad=20 title="ブラウザー側のモジュールの依存方向"
+ブラウザーの表示切り替えは `presentation/browser/` に置く。押下前と押下後は同じ `syncPage()` を使い、本文とサイドバーに付けた目印をもとに表示を更新する。
+
+```d2 pad=20 title="表示切り替えの押下前・押下後の責務と依存方向"
 direction: down
 
 classes: {
   browser: { style: { fill: "#ede9fe"; stroke: "#7c3aed"; font-color: "#4c1d95" } }
 }
 
-controller: "toggle-controller.ts\n画面の同期" { class: browser }
-toggleBody: "toggle-body.ts\n本文 DOM の操作" { class: browser }
-toggleState: "toggle-state.ts\n状態の決定と保存" { class: browser }
+before: "押下前" {
+  init: "toggle-controller.ts\n保存済みの状態または既定値を反映する" { class: browser }
+}
 
-controller -> toggleBody
-controller -> toggleState
+after: "押下後" {
+  toggle: "toggle-controller.ts\nON／OFF を反転して保存する" { class: browser }
+}
+
+display: "toggle-controller.ts · syncPage()\n表示モードを画面全体に反映する" { class: browser }
+body: "toggle-body.ts\n本文の差分要素を出し入れする" { class: browser }
+state: "toggle-state.ts\n保存済みの ON／OFF を読み書きする" { class: browser }
+
+before.init -> display: "初期表示モード"
+before.init -> state: "保存済みの表示モードを読む"
+after.toggle -> display: "切り替え後の表示モード"
+after.toggle -> state: "切り替え後の表示モードを保存する"
+display -> body: "本文 DOM と表示モード"
 ```
-
-図では補助的な参照を省いている。`index.ts` は保存キーの生成に `toggle-state.ts`、自動生成設定の抽出に `sidebar-groups.ts` を使い、`prepare-diffs.ts` は削除原本の情報の読み取りに `markdown.ts` を使う。
 
 | モジュール                              | 所有する判断                               | 持たない責務           |
 | --------------------------------------- | ------------------------------------------ | ---------------------- |
-| `index.ts`                              | 設定の検証、比較の有効／無効、部品の登録   | 差分の計算             |
-| `git.ts`                                | 比較基準の確定、対象原本、内容が変わったか | Markdown の解釈        |
-| `prepare-diffs.ts`                      | 追加・修正・削除の分類、削除ページの情報   | Git コマンドの呼び出し |
-| `body-diff.ts`                          | ブロックの対応付け、差分付き HTML の生成   | 原本の読み取り         |
+| `plugin.ts`                             | 設定の検証、比較の有効／無効、部品の登録   | 差分の計算             |
+| `virtual-modules.ts`                    | 開発時とビルド時のデータの渡し方           | 変更種別の判定         |
+| `compare-documents.ts`                  | 比較に使う Git と Markdown の実装の選択    | 比較範囲の決定         |
+| `git-source-adapter.ts`                 | 比較基準の確定、対象原本、内容が変わったか | Markdown の解釈        |
+| `simple-git-client.ts`                  | クライアント生成、終了エラーの扱い         | 比較対象の選定         |
+| `prepare-diffs.ts`                      | 本文差分の要否、変更一覧と削除ページの情報 | Git コマンドの呼び出し |
+| `document-change.ts`                    | 追加・修正・削除の分類                     | 原本の取得             |
+| `plan-body-diff.ts`                     | 変更行とブロックの対応付け                 | HTML の描画            |
+| `render-body-diff.ts`                   | 描画済み HTML に付ける差分の目印           | 原本の比較             |
 | `sidebar.ts`・`sidebar-groups.ts`       | 項目への状態付与、削除項目の配置           | 変更種別の判定         |
 | `toggle-controller.ts` と `toggle-*.ts` | 表示状態、保存、本文 DOM の可逆操作        | 比較、Markdown の解析  |
 | `Header.astro`・`ThemeSelect.astro`     | 切り替えボタンの配置                       | 状態の所有             |

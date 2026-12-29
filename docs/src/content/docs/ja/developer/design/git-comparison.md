@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-[ドキュメントの比較の仕様](../../specs/005_document-comparison/)のうち、比較基準・比較対象・性能・異常系に対応する。`git.ts` と `prepare-diffs.ts` が、Git の状態を表示用の変更データに変えるまでを扱う。
+[ドキュメントの比較の仕様](../../specs/005_document-comparison/)のうち、比較基準・比較対象・性能・異常系に対応する。変更原本を取得し、表示用の変更データに変えるまでを扱う。
 
 ```d2 pad=20 title="比較基準の確定から変更データの生成までの5段階"
 grid-rows: 1
@@ -20,6 +20,22 @@ data: "5. 変更データを\n生成"
 base -> list -> same -> classify -> data
 ```
 
+## 比較処理と Git 入出力の境界
+
+| `src/comparison/` 内のファイル               | 責務                                                        |
+| -------------------------------------------- | ----------------------------------------------------------- |
+| `application/prepare-diffs.ts`               | 変更一覧をまとめ、必要な文書の本文差分を計算する            |
+| `application/ports/changed-source-reader.ts` | 変更原本の取得条件と取得インターフェースを定義する          |
+| `application/ports/markdown-reader.ts`       | 本文のブロックとメタデータの読み取り方法を定義する          |
+| `application/document-source-path.ts`        | 既定値または設定から原本ディレクトリのパスを求める          |
+| `domain/document-change.ts`                  | 変更原本の型を定義し、追加・修正・削除を判定する            |
+| `domain/plan-body-diff.ts`                   | 原本の変更行と本文ブロックを対応付ける                      |
+| `infrastructure/git/git-source-adapter.ts`   | Git とファイルシステムから比較前後の原本を取得する          |
+| `infrastructure/git/simple-git-client.ts`    | `simple-git` の作業ディレクトリと終了エラーの扱いを設定する |
+| `infrastructure/markdown/markdown-reader.ts` | 原本から本文ブロック、タイトル、スラッグを読み取る          |
+
+開発時もビルド時も `src/integration/astro/compare-documents.ts` が `prepareDiffs()` に `ChangedSourceReader` と `MarkdownReader` の実装を渡す。Git 側に渡すのはプロジェクトのパス、比較基準、比較対象の指定だけ。本文差分を省く `filesOnly` と削除ページの言語を判定する `locales` は `prepareDiffs()` が使う。
+
 ## 比較基準の確定と作業ツリーの取得
 
 基準ブランチは比較のたびに一度だけ解決し、以降は同じコミット ID を使う。
@@ -27,7 +43,7 @@ base -> list -> same -> classify -> data
 ```d2 pad=20 title="比較1回で実行する Git コマンドの順序"
 shape: sequence_diagram
 
-compare: "git.ts"
+compare: "git-source-adapter.ts"
 git: "Git"
 disk: "作業ツリー"
 
@@ -154,12 +170,12 @@ bytes -> changed: "異なる・片方だけ"
 
 ## 変更データ
 
-`git.ts` は前後の内容だけを返し、`prepare-diffs.ts` が表示用の形にまとめる。
+Git アダプターは `SourceChange` を返し、`prepare-diffs.ts` が表示用の形にまとめる。
 
 ```d2 pad=20 title="SourceChange から本文差分と変更一覧を作るデータの関係"
 direction: down
 
-change: "SourceChange（git.ts）" {
+change: "SourceChange（document-change.ts）" {
   shape: sql_table
   repoPath: "リポジトリ相対パス"
   sourcePath: "プロジェクト相対パス"

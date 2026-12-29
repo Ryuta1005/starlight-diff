@@ -2,26 +2,15 @@ import { createHash } from 'node:crypto';
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { AstroConfig } from 'astro';
 import picomatch from 'picomatch';
-import { simpleGit } from 'simple-git';
+import { resolveDocsPath } from '../../application/document-source-path.js';
+import type { ChangedSourceReader } from '../../application/ports/changed-source-reader.js';
+import type { SourceChange } from '../../domain/document-change.js';
+import { createSimpleGitClient } from './simple-git-client.js';
 
 interface ComparisonBase {
 	name: string;
 	commitId: string;
-}
-
-export function createGit(baseDir: string) {
-	return simpleGit({
-		baseDir,
-		trimmed: false,
-		errors(error, { exitCode, stdErr }) {
-			if (error instanceof Error) return error;
-			if (exitCode === 0) return;
-			const diagnostic = Buffer.concat(stdErr).toString('utf8').trimEnd();
-			return new Error(diagnostic || `Git exited with exit code ${exitCode}`);
-		},
-	});
 }
 
 async function runOperation<T>(
@@ -44,11 +33,14 @@ async function runOperation<T>(
 
 export async function openComparison(root: URL, baseBranch: string) {
 	const repoRoot = await runOperation(baseBranch, 'detect Git worktree', async () => {
-		const path = await createGit(fileURLToPath(root)).raw(['rev-parse', '--show-toplevel']);
+		const path = await createSimpleGitClient(fileURLToPath(root)).raw([
+			'rev-parse',
+			'--show-toplevel',
+		]);
 		return path.replace(/\n$/, '');
 	});
 	return runOperation(baseBranch, 'resolve local branch', async () => {
-		const git = createGit(repoRoot);
+		const git = createSimpleGitClient(repoRoot);
 		const objectId = (
 			await git.raw(['show-ref', '--verify', '--hash', '--', `refs/heads/${baseBranch}`])
 		).trim();
@@ -58,21 +50,6 @@ export async function openComparison(root: URL, baseBranch: string) {
 	});
 }
 
-interface SourceLocation {
-	repoPath: string;
-	sourcePath: string;
-}
-
-type SourceChange = SourceLocation &
-	({ before: string | undefined; after: string } | { before: string; after: undefined });
-
-export interface SourceOptions {
-	sourcePath?: string;
-	filesOnly?: boolean;
-	docsDir?: string;
-	docsPattern?: string | string[];
-}
-
 function isInside(dir: string, path: string) {
 	const fromDir = relative(dir, path);
 	return !isAbsolute(fromDir) && fromDir !== '..' && !fromDir.startsWith(`..${sep}`);
@@ -80,11 +57,6 @@ function isInside(dir: string, path: string) {
 
 function posixRelative(from: string, to: string) {
 	return relative(from, to).split(sep).join('/');
-}
-
-export function resolveDocsPath(config: Pick<AstroConfig, 'root' | 'srcDir'>, docsDir?: string) {
-	if (docsDir === undefined) return join(fileURLToPath(config.srcDir), 'content', 'docs');
-	return resolve(fileURLToPath(config.root), docsDir);
 }
 
 async function existingPath(path: string) {
@@ -127,13 +99,13 @@ export function createDocsMatcher(pattern?: string | string[]) {
 	return (path: string) => isMarkdown(path) && matches(path);
 }
 
-export async function collectChangedSources(
-	config: Pick<AstroConfig, 'root' | 'srcDir'>,
-	baseBranch: string,
-	{ sourcePath: requestedSource, docsDir, docsPattern }: SourceOptions = {},
-): Promise<SourceChange[]> {
-	const { repoRoot, git, base } = await openComparison(config.root, baseBranch);
-	const docsPath = resolveDocsPath(config, docsDir);
+export const collectChangedSources: ChangedSourceReader = async (
+	project,
+	baseBranch,
+	{ sourcePath: requestedSource, docsDir, docsPattern } = {},
+) => {
+	const { repoRoot, git, base } = await openComparison(project.root, baseBranch);
+	const docsPath = resolveDocsPath(project, docsDir);
 	const docsRoot = await runOperation(
 		base.name,
 		'locate docs sources',
@@ -146,7 +118,7 @@ export async function collectChangedSources(
 		const path = join(repoRoot, repoPath);
 		return isInside(docsRoot, path) && matchesDocs(posixRelative(docsRoot, path));
 	};
-	const projectRoot = fileURLToPath(config.root);
+	const projectRoot = fileURLToPath(project.root);
 	let target = docsRoot;
 	if (requestedSource !== undefined) {
 		const logicalPath = resolve(projectRoot, requestedSource);
@@ -235,4 +207,4 @@ export async function collectChangedSources(
 		}
 	}
 	return changes;
-}
+};

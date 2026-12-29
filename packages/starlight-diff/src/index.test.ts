@@ -1,21 +1,26 @@
+import { fileURLToPath } from 'node:url';
 import type { AstroConfig, AstroIntegration } from 'astro';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
-import { planBodyDiff } from './body-diff.js';
-import { collectChangedSources } from './git.js';
+import { planBodyDiff } from './comparison/domain/plan-body-diff.js';
+import { collectChangedSources } from './comparison/infrastructure/git/git-source-adapter.js';
 import starlightDiff, { type StarlightDiffConfig } from './index.js';
 
-vi.mock('./git.js', async (importOriginal) => ({
-	...(await importOriginal<typeof import('./git.js')>()),
+vi.mock('./comparison/infrastructure/git/git-source-adapter.js', async (importOriginal) => ({
+	...(await importOriginal<
+		typeof import('./comparison/infrastructure/git/git-source-adapter.js')
+	>()),
 	collectChangedSources: vi.fn(),
 }));
-vi.mock('./body-diff.js', async (importOriginal) => {
-	const bodyDiff = await importOriginal<typeof import('./body-diff.js')>();
+vi.mock('./comparison/domain/plan-body-diff.js', async (importOriginal) => {
+	const bodyDiff = await importOriginal<typeof import('./comparison/domain/plan-body-diff.js')>();
 	return { ...bodyDiff, planBodyDiff: vi.fn(bodyDiff.planBodyDiff) };
 });
 
 const diffsId = 'virtual:starlight-diff/diffs';
 const filesId = 'virtual:starlight-diff/file-changes';
 const configId = 'virtual:starlight-diff/config';
+const clientId = 'virtual:starlight-diff/client';
+const markdownId = 'virtual:starlight-diff/markdown-content';
 const originalComponentsId = 'virtual:starlight-diff/original-components';
 const collect = vi.mocked(collectChangedSources);
 const finalConfig = {
@@ -30,14 +35,15 @@ function makeContext(
 	components: Record<string, string> = {},
 	options: StarlightDiffConfig = {},
 	hasRouteMiddleware = true,
+	site: { base?: string; locales?: Record<string, { label: string; lang: string }> } = {},
 ) {
 	const updateConfig = vi.fn();
 	const addIntegration = vi.fn();
 	const addRouteMiddleware = hasRouteMiddleware ? vi.fn() : undefined;
 	const logger = { info: vi.fn() };
 	starlightDiff(options).hooks['config:setup']?.({
-		config: { components },
-		astroConfig: { root: new URL('file:///site/'), base: '/docs/' },
+		config: { components, locales: site.locales },
+		astroConfig: { root: new URL('file:///site/'), base: site.base ?? '/docs/' },
 		updateConfig,
 		addIntegration,
 		addRouteMiddleware,
@@ -56,12 +62,13 @@ function setupAstro(
 	options: StarlightDiffConfig,
 	command = 'build',
 	components: Record<string, string> = {},
+	site?: Parameters<typeof makeContext>[3],
 ) {
 	const {
 		integration: { hooks },
 		updateConfig: updateStarlightConfig,
 		addRouteMiddleware,
-	} = makeContext(components, options);
+	} = makeContext(components, options, true, site);
 	const updateConfig = vi.fn();
 	const injectScript = vi.fn();
 	hooks['astro:config:setup']?.({
@@ -79,8 +86,8 @@ function setupAstro(
 		updateStarlightConfig,
 		addRouteMiddleware,
 		injectScript,
-		async build() {
-			await hooks['astro:config:done']?.({ config: finalConfig } as never);
+		async build(config = finalConfig) {
+			await hooks['astro:config:done']?.({ config } as never);
 			await hooks['astro:build:start']?.({} as never);
 		},
 		moduleSource(id: string) {
@@ -142,7 +149,10 @@ describe('starlightDiff', () => {
 			if (hasRouteMiddleware) {
 				expect(injectRoute).toHaveBeenCalledExactlyOnceWith({
 					pattern: '/[...locale]/diff/deleted/[id]',
-					entrypoint: new URL('./components/DeletedPage.astro', import.meta.url),
+					entrypoint: new URL(
+						'./presentation/starlight/components/DeletedPage.astro',
+						import.meta.url,
+					),
 					prerender: command !== 'dev',
 				});
 			} else {
@@ -167,7 +177,7 @@ describe('starlightDiff', () => {
 		expect(update.components.Header).toMatch(/\/components\/Header\.astro$/);
 		expect(update.components.ThemeSelect).toMatch(/\/components\/ThemeSelect\.astro$/);
 		expect(update.components.MarkdownContent).toMatch(
-			/packages\/starlight-diff\/src\/components\/MarkdownContent\.astro$/,
+			/packages\/starlight-diff\/src\/presentation\/starlight\/components\/MarkdownContent\.astro$/,
 		);
 		expect(addRouteMiddleware).toHaveBeenCalledOnce();
 
@@ -224,10 +234,96 @@ describe('starlightDiff', () => {
 		});
 		expect(astro.injectScript).not.toHaveBeenCalled();
 		expect(astro.moduleSource(originalComponentsId)).toBeUndefined();
+		expect(astro.moduleSource(clientId)).toBeUndefined();
+		expect(astro.moduleSource(markdownId)).toBeUndefined();
 		expect(astro.updateStarlightConfig).not.toHaveBeenCalled();
 		expect(astro.addRouteMiddleware).not.toHaveBeenCalled();
 		expect(integration.hooks['astro:config:setup']).toBeDefined();
 	});
+
+	it('generates client code that initializes the toggle controller with virtual config', () => {
+		const astro = setupAstro({ baseBranch: 'baseline' });
+		const controller = fileURLToPath(
+			new URL('./presentation/browser/toggle-controller.ts', import.meta.url),
+		);
+		const client = astro.moduleSource(clientId);
+
+		expect(client).toContain(
+			`import { initializeToggleController } from ${JSON.stringify(controller)};`,
+		);
+		expect(client).toContain(`import config from "${configId}";`);
+		expect(client).toContain('initializeToggleController(config);');
+	});
+
+	it('re-exports the original Markdown renderer resolved relative to the site root', () => {
+		const astro = setupAstro({ baseBranch: 'baseline' }, 'build', {
+			MarkdownContent: './src/MarkdownContent.astro',
+		});
+		const renderer = fileURLToPath(new URL('file:///site/src/MarkdownContent.astro'));
+
+		expect(astro.moduleSource(markdownId)).toBe(
+			`export { default } from ${JSON.stringify(renderer)};`,
+		);
+	});
+
+	it('uses a root storage key and serializes locales only for prefixed languages', async () => {
+		collect.mockResolvedValueOnce([
+			{
+				repoPath: 'site/custom/content/docs/root/guide.md',
+				sourcePath: 'custom/content/docs/root/guide.md',
+				before: 'English guide\n',
+				after: undefined,
+			},
+			{
+				repoPath: 'site/custom/content/docs/ja/guide.md',
+				sourcePath: 'custom/content/docs/ja/guide.md',
+				before: '日本語のガイド\n',
+				after: undefined,
+			},
+		]);
+		const astro = setupAstro(
+			{ baseBranch: 'baseline' },
+			'build',
+			{},
+			{
+				base: '/',
+				locales: { root: { label: 'English', lang: 'en' }, ja: { label: '日本語', lang: 'ja' } },
+			},
+		);
+		await astro.build();
+
+		const moduleSource = astro.moduleSource(filesId);
+		assert.isDefined(moduleSource);
+		const serialized = moduleSource.match(/^const files = (.*);$/m);
+		assert.isNotNull(serialized);
+		const files = JSON.parse(serialized[1]);
+		expect(files.deleted).toMatchObject([
+			{ path: 'root/guide.md' },
+			{ path: 'ja/guide.md', locale: 'ja' },
+		]);
+		expect(files.deleted[0]).not.toHaveProperty('locale');
+		expect(astro.injectScript).toHaveBeenCalledWith(
+			'head-inline',
+			expect.stringContaining('"storageKey":"starlight-diff:/:body-visible"'),
+		);
+	});
+
+	it.each([
+		{ format: 'file', trailingSlash: 'always', suffix: '.html' },
+		{ format: 'directory', trailingSlash: 'never', suffix: '' },
+		{ format: 'directory', trailingSlash: 'always', suffix: '/' },
+	] as const)(
+		'exports URL suffix "$suffix" for $format and trailingSlash=$trailingSlash',
+		async ({ format, trailingSlash, suffix }) => {
+			collect.mockResolvedValue([]);
+			const astro = setupAstro({ baseBranch: 'baseline' });
+			await astro.build({ ...finalConfig, trailingSlash, build: { ...finalConfig.build, format } });
+
+			expect(astro.moduleSource(filesId)).toContain(
+				`export const urlSuffix = ${JSON.stringify(suffix)};`,
+			);
+		},
+	);
 
 	it('publishes source-specific body changes at build time', async () => {
 		collect.mockResolvedValueOnce([
@@ -248,7 +344,7 @@ describe('starlightDiff', () => {
 		const otherSite = setupAstro({ baseBranch: 'other' });
 		expect(collect).not.toHaveBeenCalled();
 		await astro.build();
-		expect(collect).toHaveBeenCalledExactlyOnceWith(finalConfig, 'baseline', { locales: [] });
+		expect(collect).toHaveBeenCalledExactlyOnceWith(finalConfig, 'baseline', {});
 		const moduleSource = astro.moduleSource(diffsId);
 		assert.isDefined(moduleSource);
 		const diffs = JSON.parse(moduleSource.slice('export default '.length, -1));
@@ -263,7 +359,7 @@ describe('starlightDiff', () => {
 		collect.mockResolvedValue([]);
 		const astro = setupAstro({ baseBranch: 'baseline' }, command);
 		await astro.build();
-		expect(collect).toHaveBeenLastCalledWith(finalConfig, 'baseline', { locales: [] });
+		expect(collect).toHaveBeenLastCalledWith(finalConfig, 'baseline', {});
 		const moduleSource = astro.moduleSource(filesId);
 		assert.isDefined(moduleSource);
 		const serialized = '[{"directory":"","parents":[],"collapsed":false}]';
@@ -275,20 +371,29 @@ describe('starlightDiff', () => {
 		expect(sections).toEqual([{ directory: '', parents: [], collapsed: false }]);
 	});
 
+	it('escapes unsafe development comparison values before generating JavaScript', async () => {
+		collect.mockResolvedValue([]);
+		const payload = `</script>\u2028\u2029`;
+		const dev = setupAstro({ baseBranch: payload, docsDir: payload, docsPattern: payload }, 'dev');
+		await dev.build();
+		const source = dev.moduleSource(diffsId);
+		assert.isDefined(source);
+		expect(source).toContain('\\u003C/script\\u003E\\u2028\\u2029');
+		expect(source).not.toContain('<');
+	});
+
 	it('passes docsDir to build and development diff modules', async () => {
 		collect.mockResolvedValue([]);
 		const build = setupAstro({ baseBranch: 'baseline', docsDir: '..' });
 		await build.build();
 		expect(collect).toHaveBeenCalledWith(finalConfig, 'baseline', {
 			docsDir: '..',
-			locales: [],
 		});
 
 		const dev = setupAstro({ baseBranch: 'baseline', docsDir: '..' }, 'dev');
 		await dev.build();
 		expect(collect).toHaveBeenLastCalledWith(finalConfig, 'baseline', {
 			docsDir: '..',
-			locales: [],
 		});
 		expect(dev.moduleSource(diffsId)).toContain('{ ...{"docsDir":".."}, sourcePath }');
 		expect(dev.moduleSource(filesId)).toContain(
@@ -309,7 +414,6 @@ describe('starlightDiff', () => {
 			expect(collect).toHaveBeenLastCalledWith(finalConfig, 'baseline', {
 				docsDir: '..',
 				docsPattern: options.docsPattern,
-				locales: [],
 			});
 			if (command === 'dev') {
 				const serialized = JSON.stringify({ docsDir: '..', docsPattern: options.docsPattern });

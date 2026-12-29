@@ -6,7 +6,8 @@ import { delimiter, dirname, join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { SimpleGit, SimpleGitOptions } from 'simple-git';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { collectChangedSources, createDocsMatcher, createGit, openComparison } from './git.js';
+import { collectChangedSources, createDocsMatcher, openComparison } from './git-source-adapter.js';
+import { createSimpleGitClient } from './simple-git-client.js';
 
 vi.mock('node:crypto', async (importOriginal) => {
 	const crypto = await importOriginal<typeof import('node:crypto')>();
@@ -171,7 +172,7 @@ exit "$1"
 		);
 		vi.stubEnv('PATH', `${bin}${delimiter}${process.env.PATH}`);
 
-		const client = createGit(repoRoot);
+		const client = createSimpleGitClient(repoRoot);
 		await expect(client.raw(['0'])).resolves.toBe('stdout\n');
 		await expect(client.raw(['0', 'diagnostic'])).resolves.toBe('stdout\n');
 		await expect(client.raw(['1'])).rejects.toThrow('exit code 1');
@@ -238,8 +239,8 @@ describe('tracked Markdown diffs', () => {
 			join(siteRoot, 'modified.md'),
 		);
 		expect(
-			await collectChangedSources(config, 'baseline', { ...options, filesOnly: true }),
-		).toEqual(changes);
+			await collectChangedSources(config, 'baseline', { ...options, sourcePath: '../retired.md' }),
+		).toEqual([]);
 		expect(
 			await collectChangedSources(config, 'baseline', { ...options, sourcePath: 'modified.md' }),
 		).toEqual([]);
@@ -512,14 +513,16 @@ describe('working tree sources', () => {
 			before: undefined,
 			after: 'untracked original\n\n',
 		});
-		const fileChanges = await collectChangedSources(siteConfig(), 'baseline', { filesOnly: true });
-		expect(fileChanges.map((change) => change.repoPath).sort()).toEqual(
-			[`${docs}/document.md`, `${docs}/new.md`].sort(),
-		);
-		expect(fileChanges.find((change) => change.repoPath === path)).toMatchObject({
-			before: original,
-			after: 'committed after\nstaged after\nunstaged after\n',
+		const document = await collectChangedSources(siteConfig(), 'baseline', {
+			sourcePath: 'src/content/docs/document.md',
 		});
+		expect(document).toMatchObject([
+			{
+				repoPath: path,
+				before: original,
+				after: 'committed after\nstaged after\nunstaged after\n',
+			},
+		]);
 	});
 
 	it('compares a staged deletion recreated at the same path once, and uses empty input for new paths', async () => {
@@ -562,7 +565,7 @@ describe('working tree sources', () => {
 	it('finds baseline files after the entire docs directory was removed', async () => {
 		const docs = 'site/src/content/docs';
 		await rm(join(repoRoot, docs), { recursive: true });
-		expect(await collectChangedSources(siteConfig(), 'baseline', { filesOnly: true })).toEqual([
+		expect(await collectChangedSources(siteConfig(), 'baseline', {})).toEqual([
 			{
 				repoPath: `${docs}/document.md`,
 				sourcePath: 'src/content/docs/document.md',

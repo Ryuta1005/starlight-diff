@@ -1,55 +1,53 @@
-import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
 import { expect, test } from '../diff-fixture';
+import { document, sources, write } from '../document-fixture';
 
-const sourcePath = 'src/content/docs/ja/config-toggle.md';
+const sourcePath = `${sources}/config-toggle.md`;
+const before = document('title: Toggle configuration', '\nBefore text.');
+const after = document('title: Toggle configuration', '\nAfter text.');
 const diffSelector =
 	'.starlight-diff-added, .starlight-diff-removed, .starlight-diff-inline-added, .starlight-diff-inline-removed';
-
-async function write(root: string, path: string, content: string) {
-	const file = join(root, path);
-	await mkdir(dirname(file), { recursive: true });
-	await writeFile(file, content);
-}
-
-function document() {
-	return '---\ntitle: Toggle configuration\n---\n\nBefore text.\n';
-}
 
 function testInitialState(
 	label: string,
 	defaultVisible: unknown,
-	expected: string,
-	oldTextCount: number,
-	diffCount: number,
+	expected: { pressed: string; deletedWords: string[]; highlighted: boolean },
 ) {
 	test(`uses defaultVisible=${label} on the first rendered page`, { tag: '@004-FR-003' }, async ({
 		diffFixture,
 		page,
 	}) => {
-		const fixture = await diffFixture(
-			async (root) => {
-				await write(root, sourcePath, document());
-			},
-			{ defaultVisible },
-		);
-		await write(fixture.siteRoot, sourcePath, document().replace('Before', 'After'));
+		const fixture = await diffFixture((root) => write(root, sourcePath, before), {
+			defaultVisible,
+		});
+		await write(fixture.siteRoot, sourcePath, after);
 		const result = await fixture.build();
 		expect(result.code, result.stdout + result.stderr).toBe(0);
 		await page.goto(`${await fixture.preview()}/ja/config-toggle/`);
 
 		const toggle = page.getByRole('button', { name: '本文の差分表示' });
-		await expect(toggle).toHaveAttribute('aria-pressed', expected);
+		await expect(toggle).toHaveAttribute('aria-pressed', expected.pressed);
 		const body = page.locator('main .sl-markdown-content');
-		await expect(body).toContainText('After text.');
-		await expect(body.getByText('Before', { exact: true })).toHaveCount(oldTextCount);
-		await expect(body.locator(diffSelector)).toHaveCount(diffCount);
+		await expect(body).toContainText('After text.', { useInnerText: true });
+		await expect(body.getByRole('deletion')).toHaveText(expected.deletedWords);
+		await expect(body.getByText('Before', { exact: true }).filter({ visible: true })).toHaveCount(
+			expected.deletedWords.length,
+		);
+		const currentWord = body.getByText('After', { exact: true });
+		await expect(currentWord).toBeVisible();
+		const highlighted = await currentWord.evaluate(
+			(word) => getComputedStyle(word).backgroundColor !== 'rgba(0, 0, 0, 0)',
+		);
+		expect(highlighted).toBe(expected.highlighted);
 	});
 }
 
-testInitialState('true', true, 'true', 1, 2);
-testInitialState('false', false, 'false', 0, 0);
-testInitialState('omitted', undefined, 'true', 1, 2);
+testInitialState('true', true, { pressed: 'true', deletedWords: ['Before'], highlighted: true });
+testInitialState('false', false, { pressed: 'false', deletedWords: [], highlighted: false });
+testInitialState('omitted', undefined, {
+	pressed: 'true',
+	deletedWords: ['Before'],
+	highlighted: true,
+});
 
 for (const { saved, defaultVisible, transform } of [
 	{ saved: 'off', defaultVisible: true, transform: 'none' },
@@ -58,13 +56,10 @@ for (const { saved, defaultVisible, transform } of [
 	test(`shows the saved ${saved} switch position before the client controller loads`, {
 		tag: ['@003-FR-002', '@003-FR-005'],
 	}, async ({ diffFixture, page }) => {
-		const fixture = await diffFixture(
-			async (root) => {
-				await write(root, sourcePath, document());
-			},
-			{ defaultVisible },
-		);
-		await write(fixture.siteRoot, sourcePath, document().replace('Before', 'After'));
+		const fixture = await diffFixture((root) => write(root, sourcePath, before), {
+			defaultVisible,
+		});
+		await write(fixture.siteRoot, sourcePath, after);
 		const result = await fixture.build();
 		expect(result.code, result.stdout + result.stderr).toBe(0);
 		await page.addInitScript((value) => {
@@ -98,18 +93,18 @@ for (const { saved, defaultVisible, transform } of [
 test('does not register the toggle when comparison is disabled', {
 	tag: ['@003-FR-001', '@004-FR-001'],
 }, async ({ diffFixture, page }) => {
-	const fixture = await diffFixture(
-		async (root) => {
-			await write(root, sourcePath, document());
-		},
-		{ baseBranch: null },
-	);
-	await write(fixture.siteRoot, sourcePath, document().replace('Before', 'After'));
+	const fixture = await diffFixture((root) => write(root, sourcePath, before), {
+		baseBranch: null,
+	});
+	await write(fixture.siteRoot, sourcePath, after);
 	const result = await fixture.build();
 	expect(result.code, result.stdout + result.stderr).toBe(0);
 	await page.goto(`${await fixture.preview()}/ja/config-toggle/`);
 
 	await expect(page.getByRole('button', { name: '本文の差分表示' })).toHaveCount(0);
 	await expect(page.locator(`main .sl-markdown-content ${diffSelector}`)).toHaveCount(0);
-	await expect(page.locator('main .sl-markdown-content')).toContainText('After text.');
+	const body = page.locator('main .sl-markdown-content');
+	await expect(body.locator('[data-starlight-diff-new]')).toHaveCount(0);
+	await expect(body).toHaveCSS('border-inline-start-width', '0px');
+	await expect(body).toContainText('After text.');
 });

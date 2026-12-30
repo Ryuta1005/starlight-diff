@@ -1,0 +1,46 @@
+html[data-starlight-diff="on"] .sl-markdown-content {
+  &:has(> [data-starlight-diff-new]),
+  .starlight-diff-added {
+    border-inline-start: 2px solid var(--sl-color-green);
+    /* Component lists such as Steps reserve their own space for counters. */
+    &:not(li, ol, ul) {
+      padding-inline-start: 0.875rem;
+    }
+  }
+
+  .starlight-diff-removed {
+    border-inline-start: 2px solid var(--sl-color-red);
+    background: var(--sl-color-red-low);
+    padding: 0.5rem 0.875rem;
+    text-decoration: line-through;
+  }
+
+  .starlight-diff-inline-removed {
+    color: var(--sl-color-red-high);
+    text-decoration: line-through;
+  }
+
+  .starlight-diff-inline-added {
+    padding-inline: 0.125em;
+    border-radius: 0.15em;
+    background: var(--sl-color-green-low);
+    color: var(--sl-color-green-high);
+  }
+}
+
+html[data-starlight-diff="off"] .sl-markdown-content {
+  :is(.starlight-diff-removed, .starlight-diff-inline-removed) {
+    display: none;
+  }
+
+  /* Hidden leading deletions still match Starlight's adjacent block rule. */
+  .starlight-diff-removed + :nth-child(1 of :not(.starlight-diff-removed)) {
+    margin-top: 0;
+  }
+
+  /* Starlight uses the regular block gap between consecutive headings. */
+  :is(h1, h2, h3, h4, h5, h6, .sl-heading-wrapper) + .starlight-diff-removed + .sl-heading-wrapper,
+  :is(h1, h2, h3, h4, h5, h6) + .starlight-diff-removed + :is(h1, h2, h3, h4, h5, h6) {
+    margin-top: var(--sl-content-gap-y);
+  }
+}

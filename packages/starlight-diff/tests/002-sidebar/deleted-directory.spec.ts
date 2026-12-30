@@ -30,6 +30,20 @@ const fixtureModes = [
 	{ mode: 'dev', start: (fixture: Fixture) => fixture.dev() },
 ] as const;
 
+function deletedGroup(page: Page) {
+	return page.locator('#starlight__sidebar ul.top-level > li:last-child > details').filter({
+		has: page.locator('summary').getByText(/^(削除されたページ|Deleted pages)$/),
+	});
+}
+
+async function showArchives(page: Page) {
+	const toggle = page.getByRole('button', { name: /^(本文の差分表示|Inline diff visibility)$/ });
+	await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+	await expect(deletedGroup(page)).toBeHidden();
+	await toggle.click();
+	await expect(deletedGroup(page)).toBeVisible();
+}
+
 test.describe('sidebar placement', () => {
 	async function prepareDeletedDirectory(root: string) {
 		await write(
@@ -61,27 +75,29 @@ test.describe('sidebar placement', () => {
 			.toEqual([]);
 	}
 
-	async function expectDeletedRulesHierarchy(page: Page, sectionLabel: string) {
+	async function expectDeletedRules(page: Page, sectionLabel: string) {
 		const sidebar = page.locator('#starlight__sidebar');
-		const section = sidebar.locator('details').filter({
-			has: page.locator(':scope > summary').getByText(sectionLabel, { exact: true }),
-		});
-		await expect(section).toHaveCount(1);
-		const deletedRules = section
-			.locator('a[data-starlight-diff="deleted"]')
-			.filter({ hasText: '開発ルール' });
-		await expect(deletedRules).toHaveCount(1);
-		const nested = section
-			.locator('details')
-			.filter({ has: page.locator('summary').getByText('nested', { exact: true }) });
-		const retired = nested
-			.locator('a[data-starlight-diff="deleted"]')
-			.filter({ hasText: 'Nested retired' });
-		await expect(retired).toHaveCount(1);
+		const group = deletedGroup(page);
+		await expect(sidebar.getByText('削除されたページ', { exact: true })).toHaveCount(1);
+		await expect(group).toBeVisible();
+		await expect(group.locator('details')).toHaveCount(0);
+		await expect(group.getByRole('link')).toHaveCount(3);
+		await expect(sidebar.locator('a[href*="/diff/deleted/"]')).toHaveCount(3);
 		await expect(
-			sidebar.locator('ul.top-level > li > a[data-starlight-diff="deleted"]'),
+			group.getByRole('link', { name: '開発ルール developer/rules/ (削除)', exact: true }),
+		).toBeVisible();
+		await expect(
+			group.getByRole('link', { name: 'ルール一覧 developer/rules/ (削除)', exact: true }),
+		).toBeVisible();
+		const retired = group.getByRole('link', {
+			name: 'Nested retired developer/rules/nested/ (削除)',
+			exact: true,
+		});
+		await expect(retired).toBeVisible();
+		await expect(sidebar.locator('summary').getByText(sectionLabel, { exact: true })).toBeHidden();
+		await expect(
+			sidebar.locator('summary').getByText(/^(ja|src|content|docs|nested)$/),
 		).toHaveCount(0);
-		await expect(sidebar.locator('summary').getByText(/^(ja|src|content|docs)$/)).toHaveCount(0);
 		return retired;
 	}
 
@@ -92,7 +108,7 @@ test.describe('sidebar placement', () => {
 		const groups = await developer
 			.locator(':scope > ul > li > details > summary')
 			.allTextContents();
-		expect(groups.map((label) => label.trim())).toEqual(['design', 'rules', 'specs']);
+		expect(groups.map((label) => label.trim())).toEqual(['design', 'specs']);
 	}
 
 	async function expectNestedArchive(page: Page, retired: Locator) {
@@ -105,7 +121,7 @@ test.describe('sidebar placement', () => {
 	}
 
 	test(
-		'keeps deleted-only directories in the default sidebar hierarchy after a build',
+		'lists deleted directories separately from the default sidebar tree after a build',
 		sidebarTags,
 		async ({ diffFixture, page }) => {
 			const fixture = await diffFixture(prepareDeletedDirectory);
@@ -113,14 +129,14 @@ test.describe('sidebar placement', () => {
 			const origin = await startBuiltPreview(fixture);
 
 			await page.goto(`${origin}/ja/`);
-			const retired = await expectDeletedRulesHierarchy(page, 'rules');
+			const retired = await expectDeletedRules(page, 'rules');
 			await expectDefaultDeveloperGroupOrder(page);
 			await expectNestedArchive(page, retired);
 		},
 	);
 
 	test(
-		'keeps deleted-only directories in the default sidebar hierarchy after a live deletion',
+		'lists deleted directories separately from the default sidebar tree after a live deletion',
 		sidebarTags,
 		async ({ diffFixture, page }) => {
 			const fixture = await diffFixture(prepareDeletedDirectory);
@@ -128,14 +144,14 @@ test.describe('sidebar placement', () => {
 			await deleteRulesDuringDev(page, fixture.siteRoot, origin);
 
 			await page.goto(`${origin}/ja/`);
-			const retired = await expectDeletedRulesHierarchy(page, 'rules');
+			const retired = await expectDeletedRules(page, 'rules');
 			await expectDefaultDeveloperGroupOrder(page);
 			await expectNestedArchive(page, retired);
 		},
 	);
 
 	test(
-		'keeps deleted-only directories in the configured sidebar hierarchy after a build',
+		'lists deleted directories separately from the configured sidebar tree after a build',
 		sidebarTags,
 		async ({ diffFixture, page }) => {
 			const fixture = await diffFixture(prepareDeletedDirectory, { sidebar: configuredSidebar });
@@ -143,13 +159,13 @@ test.describe('sidebar placement', () => {
 			const origin = await startBuiltPreview(fixture);
 
 			await page.goto(`${origin}/ja/`);
-			const retired = await expectDeletedRulesHierarchy(page, 'Custom rules');
+			const retired = await expectDeletedRules(page, 'Custom rules');
 			await expectNestedArchive(page, retired);
 		},
 	);
 
 	test(
-		'keeps deleted-only directories in the configured sidebar hierarchy after a live deletion',
+		'lists deleted directories separately from the configured sidebar tree after a live deletion',
 		sidebarTags,
 		async ({ diffFixture, page }) => {
 			const fixture = await diffFixture(prepareDeletedDirectory, { sidebar: configuredSidebar });
@@ -157,14 +173,14 @@ test.describe('sidebar placement', () => {
 			await deleteRulesDuringDev(page, fixture.siteRoot, origin);
 
 			await page.goto(`${origin}/ja/`);
-			const retired = await expectDeletedRulesHierarchy(page, 'Custom rules');
+			const retired = await expectDeletedRules(page, 'Custom rules');
 			await expectNestedArchive(page, retired);
 		},
 	);
 
 	for (const { mode, start } of fixtureModes) {
 		test(
-			`replaces a deleted custom-slug sidebar entry in place (${mode})`,
+			`preserves a custom-slug link and opens its archive separately (${mode})`,
 			sidebarTags,
 			async ({ diffFixture, page }) => {
 				const source = `${rulesDirectory}/retired-custom.mdx`;
@@ -179,6 +195,7 @@ test.describe('sidebar placement', () => {
 							),
 						),
 					{
+						defaultVisible: false,
 						sidebar: [
 							{
 								label: 'Archived pages',
@@ -190,28 +207,43 @@ test.describe('sidebar placement', () => {
 				await fixture.git('rm', `docs/${source}`);
 				const origin = await start(fixture);
 
-				await page.goto(`${origin}/ja/developer/rules/`);
-				const sidebar = page.locator('#starlight__sidebar');
-				const archivedGroup = sidebar.locator('details').filter({
-					has: page.locator('summary').getByText('Archived pages', { exact: true }),
+				await test.step('Given the original link remains in its configured group with diff off', async () => {
+					await page.goto(`${origin}/ja/developer/rules/`);
+					const original = page
+						.locator('#starlight__sidebar details')
+						.filter({
+							has: page.getByText('Archived pages', { exact: true }),
+						})
+						.getByRole('link', { name: 'Retired custom page', exact: true });
+					await expect(original).toBeVisible();
+					await expect(original).toHaveAttribute('href', '/ja/retired-custom-route/');
 				});
-				const archivedLink = archivedGroup.locator('a[data-starlight-diff="deleted"]');
-				await expect(archivedLink).toHaveCount(1);
-				await expect(archivedLink).toHaveText('Retired custom page');
-				await expect(archivedGroup.locator('a[href="/ja/retired-custom-route/"]')).toHaveCount(0);
-				await archivedLink.click();
-				await expect(page).toHaveURL(/\/ja\/diff\/deleted\//);
-				await expect(page.locator('main h1')).toHaveText('Retired custom page');
-				await expect(page.locator('main .sl-markdown-content')).toContainText(
-					'Historical custom route body.',
-				);
+				await test.step('When the reader turns diff on', () => showArchives(page));
+				await test.step('Then the only archive link opens the historical custom route body', async () => {
+					const archivedLink = deletedGroup(page).getByRole('link');
+					await expect(page.locator('#starlight__sidebar a[href*="/diff/deleted/"]')).toHaveCount(
+						1,
+					);
+					await expect(
+						archivedLink.getByText('Retired custom page', { exact: true }),
+					).toBeVisible();
+					await expect(archivedLink).toHaveAccessibleName(
+						'Retired custom page developer/rules/ (削除)',
+					);
+					await archivedLink.click();
+					await expect(page).toHaveURL(/\/ja\/diff\/deleted\//);
+					await expect(page.locator('main h1')).toHaveText('Retired custom page');
+					await expect(page.locator('main .sl-markdown-content')).toContainText(
+						'Historical custom route body.',
+					);
+				});
 			},
 		);
 	}
 
 	for (const { mode, start } of fixtureModes) {
 		test(
-			`uses the nearest group when a top-level shortcut survives (${mode})`,
+			`keeps a top-level shortcut and separates archives from manual groups (${mode})`,
 			sidebarTags,
 			async ({ diffFixture, page }) => {
 				const guide = `${sources}/guides/start.md`;
@@ -248,7 +280,7 @@ test.describe('sidebar placement', () => {
 					expect(response?.status()).toBe(200);
 				});
 
-				await test.step('Then the shortcut stays at the top level and the archive opens from Guides', async () => {
+				await test.step('Then the shortcut stays at the top level and the guide stays in its group', async () => {
 					const sidebar = page.locator('#starlight__sidebar');
 					const topLevel = sidebar.locator('ul.top-level > li > a');
 					const liveShortcut = topLevel.filter({ hasText: 'Setup shortcut' });
@@ -260,16 +292,22 @@ test.describe('sidebar placement', () => {
 					const guides = sidebar.locator('details').filter({
 						has: page.locator('summary').getByText('Guides', { exact: true }),
 					});
-					const archive = guides.locator('a[data-starlight-diff="deleted"]');
-					await expect(archive).toHaveText('Old setup');
-					await expect(
-						sidebar.locator('ul.top-level > li > a[data-starlight-diff="deleted"]'),
-					).toHaveCount(0);
+					await expect(guides.getByRole('link')).toHaveText('Getting started');
+				});
+				await test.step('When the reader turns diff on', () => showArchives(page));
+				await test.step('Then the archive opens separately from the guide and shortcut', async () => {
+					const archive = deletedGroup(page).getByRole('link');
+					await expect(archive.getByText('Old setup', { exact: true })).toBeVisible();
+					await expect(archive).toHaveAccessibleName('Old setup guides/setup/ (削除)');
+					await expect(page.locator('#starlight__sidebar a[href*="/diff/deleted/"]')).toHaveCount(
+						1,
+					);
 					await archive.click();
 					await expect(page).toHaveURL(/\/ja\/diff\/deleted\//);
 					await expect(page.locator('main h1')).toHaveText('Old setup');
 					await expect(page.locator('main .sl-markdown-content')).toHaveText(
 						'Archived setup instructions.',
+						{ useInnerText: true },
 					);
 				});
 			},
@@ -299,11 +337,14 @@ test.describe('archive selection', () => {
 				`${origin}/diff/deleted/${Buffer.from(path).toString('base64url')}/`;
 			expect((await page.goto(archive(includedPath)))?.status()).toBe(200);
 			await expect(page.locator('main h1')).toHaveText('Archived guide');
-			await expect(page.locator('main .sl-markdown-content')).toHaveText('Guide archive.');
+			await expect(page.locator('main .sl-markdown-content')).toHaveText('Guide archive.', {
+				useInnerText: true,
+			});
 			const sidebar = page.locator('#starlight__sidebar');
-			await expect(sidebar.locator('a[data-starlight-diff="deleted"]')).toHaveText([
-				'Archived guide',
-			]);
+			await expect(sidebar.locator('a[href*="/diff/deleted/"]')).toHaveCount(1);
+			const link = deletedGroup(page).getByRole('link');
+			await expect(link.getByText('Archived guide', { exact: true })).toBeVisible();
+			await expect(link).toHaveAccessibleName('Archived guide ./ (Deleted)');
 			expect((await page.request.get(archive(excludedPath))).status()).toBe(404);
 		});
 
@@ -351,7 +392,7 @@ test.describe('former routes', () => {
 		body: string,
 	) {
 		await expect(link).toHaveAttribute('data-starlight-diff', 'deleted');
-		await expect(link).toHaveText(title);
+		await expect(link.getByText(title, { exact: true })).toBeVisible();
 		await expect(link).toHaveAttribute('href', href);
 		await link.click();
 		await expect(page).toHaveURL((url) => href.test(url.pathname));
@@ -361,50 +402,55 @@ test.describe('former routes', () => {
 
 	const archives = [
 		{
-			name: 'normalizes a filename with spaces and uppercase when replacing an old link',
+			name: 'keeps the original link for a filename with spaces and uppercase',
 			source: 'ja/guides/Old Guide.md',
 			frontmatter: 'title: Historical guide',
 			oldLink: '/guides/old-guide/',
+			originalHref: '/handbook/ja/guides/old-guide.html',
 			currentSource: 'ja/guides/overview.md',
 			home: '/handbook/ja/guides/overview.html',
 			archive: /^\/handbook\/ja\/diff\/deleted\/[^/]+\.html$/,
 			options: { base: '/handbook', buildFormat: 'file' },
 		},
 		{
-			name: 'replaces the canonical link for a nested index document',
+			name: 'keeps the canonical link for a nested index document',
 			source: 'ja/guides/index/index.md',
 			frontmatter: 'title: Historical guide',
 			oldLink: '/guides/',
+			originalHref: '/ja/guides/',
 			currentSource: 'ja/guides/overview.md',
 			home: '/ja/guides/overview/',
 			archive: /^\/ja\/diff\/deleted\/[^/]+\/$/,
 			options: {},
 		},
 		{
-			name: 'replaces the root link after the default locale index document is deleted',
+			name: 'keeps the root link after the default locale index document is deleted',
 			source: 'index.md',
 			frontmatter: 'title: Historical guide',
 			oldLink: '/',
+			originalHref: '/',
 			currentSource: 'guides/overview.md',
 			home: '/guides/overview/',
 			archive: /^\/diff\/deleted\/[^/]+\/$/,
 			options: { astroI18n: unprefixedDefaultLocale },
 		},
 		{
-			name: 'replaces an encoded link to an explicit slug containing a space',
+			name: 'keeps an encoded link to an explicit slug containing a space',
 			source: 'ja/guides/renamed.md',
 			frontmatter: 'title: Historical guide\nslug: "Guide Name"',
 			oldLink: '/Guide%20Name/',
+			originalHref: '/Guide%20Name/',
 			currentSource: 'guides/overview.md',
 			home: '/guides/overview/',
 			archive: /^\/diff\/deleted\/[^/]+\/$/,
 			options: { astroI18n: unprefixedDefaultLocale },
 		},
 		{
-			name: 'replaces the original link to a slug ending in .html in a file-format build',
+			name: 'keeps the original link to a slug ending in .html in a file-format build',
 			source: 'ja/guides/renamed.md',
 			frontmatter: 'title: Historical guide\nslug: "ja/guide.html"',
 			oldLink: '/guide.html.html',
+			originalHref: '/ja/guide.html.html',
 			currentSource: 'ja/guides/overview.md',
 			home: '/ja/guides/overview.html',
 			archive: /^\/ja\/diff\/deleted\/[^/]+\.html$/,
@@ -415,6 +461,7 @@ test.describe('former routes', () => {
 		source: string;
 		frontmatter: string;
 		oldLink: string;
+		originalHref: string;
 		currentSource: string;
 		home: string;
 		archive: RegExp;
@@ -426,6 +473,7 @@ test.describe('former routes', () => {
 		source,
 		frontmatter,
 		oldLink,
+		originalHref,
 		currentSource,
 		home,
 		archive,
@@ -460,13 +508,19 @@ test.describe('former routes', () => {
 				expect((await page.goto(`${origin}${home}`))?.status()).toBe(200);
 			});
 
-			await test.step('Then the original group links to the historical title and body', async () => {
+			await test.step('Then the original group retains its label and URL with diff off', async () => {
 				const group = page.locator('#starlight__sidebar details').filter({
 					has: page.getByText('Original links', { exact: true }),
 				});
+				const original = group.getByRole('link');
+				await expect(original).toHaveText('Old link label');
+				await expect(original).toHaveAttribute('href', originalHref);
+			});
+			await test.step('When the reader turns diff on', () => showArchives(page));
+			await test.step('Then the last group opens the historical title and body', async () => {
 				await expectArchive(
 					page,
-					group.getByRole('link'),
+					deletedGroup(page).getByRole('link'),
 					archive,
 					'Historical guide',
 					'The original guide.',
@@ -548,7 +602,7 @@ test.describe('former routes', () => {
 	);
 
 	test(
-		'replaces a numeric slug with an unprefixed archive during development',
+		'keeps a numeric slug and opens its unprefixed archive during development',
 		sidebarTags,
 		async ({ diffFixture, page }) => {
 			const source = 'guides/reference.md';
@@ -585,11 +639,16 @@ test.describe('former routes', () => {
 				expect((await page.goto(`${origin}/`))?.status()).toBe(200);
 			});
 
-			await test.step('Then the original sidebar position opens the archive at the root locale', async () => {
+			await test.step('Then the original sidebar position keeps the numeric URL', async () => {
 				const link = page.locator('#starlight__sidebar ul.top-level > li:first-child > a');
+				await expect(link).toHaveText('Numbered document');
+				await expect(link).toHaveAttribute('href', '/123/');
+			});
+			await test.step('When the reader turns diff on', () => showArchives(page));
+			await test.step('Then the archive opens at the root locale', async () => {
 				await expectArchive(
 					page,
-					link,
+					deletedGroup(page).getByRole('link'),
 					/^\/diff\/deleted\/[^/]+\/$/,
 					'Numeric reference',
 					'The historical reference.',
@@ -638,7 +697,7 @@ test.describe('former routes', () => {
 				expect((await page.goto(`${origin}/en/`))?.status()).toBe(200);
 			});
 
-			await test.step('Then the original link opens the fallback body and the guide group opens the archive', async () => {
+			await test.step('Then the original link opens the fallback body', async () => {
 				const sidebar = page.locator('#starlight__sidebar');
 				const original = sidebar
 					.locator('details')
@@ -649,11 +708,12 @@ test.describe('former routes', () => {
 				await original.click();
 				await expect(page).toHaveURL(/\/en\/guides\/handbook\/$/);
 				await expect(page.getByRole('main').getByText('The current fallback body.')).toBeVisible();
-
-				const archive = sidebar
-					.locator('details')
-					.filter({ has: page.getByText('Guide tree', { exact: true }) })
-					.getByRole('link', { name: /Translated handbook/ });
+			});
+			await test.step('When the reader turns diff on', () => showArchives(page));
+			await test.step('Then the English archive opens from Deleted pages', async () => {
+				const group = deletedGroup(page);
+				await expect(group.locator('summary')).toHaveText('Deleted pages');
+				const archive = group.getByRole('link', { name: 'Translated handbook guides/ (Deleted)' });
 				await expectArchive(
 					page,
 					archive,
@@ -664,4 +724,125 @@ test.describe('former routes', () => {
 			});
 		},
 	);
+});
+
+test.describe('archive browsing', () => {
+	for (const { mode, start } of fixtureModes) {
+		test(`distinguishes same-title archives by their wrapped source directories on mobile (${mode})`, {
+			tag: ['@002-FR-001', '@002-NFR-001'],
+		}, async ({ diffFixture, page }) => {
+			const directory =
+				'guides/installation/verylongdirectorynamewithoutbreaksfornarrowviewports/setup/';
+			const rootFile = `${sources}/retired.md`;
+			const deepFile = `${sources}/${directory}retired.md`;
+			const englishFile = 'src/content/docs/en/retired.md';
+			await test.step('Given two Japanese archives with the same title and one English archive', async () => {
+				const fixture = await diffFixture(
+					async (root) => {
+						await write(root, rootFile, document('title: Old setup', 'Archived introduction.'));
+						await write(
+							root,
+							deepFile,
+							document('title: Old setup\nslug: ja/setup-legacy', 'Archived details.'),
+						);
+						await write(root, englishFile, document('title: English setup', 'English version.'));
+					},
+					{ language: 'ja-en' },
+				);
+				await fixture.git('rm', `docs/${rootFile}`, `docs/${deepFile}`, `docs/${englishFile}`);
+				await write(
+					fixture.siteRoot,
+					`${rulesDirectory}/new.md`,
+					document('title: Current setup', 'Current instructions.'),
+				);
+				const origin = await start(fixture);
+				await page.setViewportSize({ width: 320, height: 720 });
+				await page.goto(`${origin}/ja/`);
+			});
+			const menu = page.getByRole('button', { name: 'メニュー', exact: true });
+			const sidebar = page.locator('#starlight__sidebar');
+			const group = deletedGroup(page);
+			const home = group.getByRole('link', { name: 'Old setup ./ (削除)', exact: true });
+			const deep = group.getByRole('link', { name: `Old setup ${directory} (削除)`, exact: true });
+			await test.step('When the reader opens the Japanese sidebar', () => menu.click());
+			await test.step('Then only the two Japanese links appear, with smaller paths below the titles', async () => {
+				await expect(sidebar.getByText('削除されたページ', { exact: true })).toHaveCount(1);
+				await expect(group.getByRole('link')).toHaveCount(2);
+				await expect(home.getByText('./', { exact: true })).toBeVisible();
+				const normal = sidebar.getByText('Current setup', { exact: true });
+				const title = deep.getByText('Old setup', { exact: true });
+				const path = deep.getByText(directory, { exact: true });
+				await expect(title).toBeVisible();
+				await expect(path).toBeVisible();
+				const fontSize = (node: Element) => Number.parseFloat(getComputedStyle(node).fontSize);
+				expect(await title.evaluate(fontSize)).toBe(await normal.evaluate(fontSize));
+				expect(await path.evaluate(fontSize)).toBeLessThan(await title.evaluate(fontSize));
+				const titleBottom = await title.evaluate((node) => node.getBoundingClientRect().bottom);
+				const layout = await path.evaluate((node) => {
+					const range = window.document.createRange();
+					range.selectNodeContents(node);
+					const lines = Array.from(range.getClientRects());
+					return {
+						top: node.getBoundingClientRect().top,
+						lineCount: lines.length,
+						right: Math.max(...lines.map((line) => line.right)),
+					};
+				});
+				expect(layout.top).toBeGreaterThanOrEqual(titleBottom);
+				expect(layout.lineCount).toBeGreaterThan(1);
+				expect(layout.right).toBeLessThanOrEqual(320);
+				expect(await sidebar.evaluate((node) => node.scrollWidth)).toBeLessThanOrEqual(320);
+			});
+			const body = page.locator('main .sl-markdown-content');
+			await test.step('When the reader follows the link marked ./', () => home.click());
+			await test.step('Then the top-level archive opens', async () => {
+				await expect(page).toHaveURL(/\/ja\/diff\/deleted\//);
+				await expect(body).toHaveText('Archived introduction.', { useInnerText: true });
+			});
+			await test.step('When the reader follows the link with the long path', async () => {
+				await menu.click();
+				await deep.click();
+			});
+			await test.step('Then the nested archive opens', async () => {
+				await expect(page).toHaveURL(/\/ja\/diff\/deleted\//);
+				await expect(body).toHaveText('Archived details.', { useInnerText: true });
+			});
+		});
+
+		test(
+			`keeps pagination between current pages when an archive is listed (${mode})`,
+			sidebarTags,
+			async ({ diffFixture, page }) => {
+				const source = `${sources}/retired.md`;
+				await test.step('Given two current pages and a deleted guide', async () => {
+					const fixture = await diffFixture(
+						(root) => write(root, source, document('title: Retired', 'Old body.')),
+						{
+							sidebar: [
+								{ label: 'Home', link: '/' },
+								{ label: 'Rules', link: '/developer/rules/' },
+							],
+						},
+					);
+					await fixture.git('rm', `docs/${source}`);
+					const origin = await start(fixture);
+					await page.goto(`${origin}/ja/`);
+					await expect(deletedGroup(page).getByRole('link', { name: /Retired/ })).toBeVisible();
+				});
+				const next = page.locator('a[rel="next"]');
+				await test.step('When the reader follows the next page link', () => next.click());
+				await test.step('Then the last current page has no next link to the archive', async () => {
+					await expect(page).toHaveURL(/\/ja\/developer\/rules\/$/);
+					await expect(page.locator('main h1')).toHaveText('ルール一覧');
+					await expect(next).toHaveCount(0);
+				});
+				await test.step('When the reader follows the previous page link', () =>
+					page.locator('a[rel="prev"]').click());
+				await test.step('Then the home page opens again', async () => {
+					await expect(page).toHaveURL(/\/ja\/$/);
+					await expect(page.locator('main h1')).toHaveText('ホーム');
+				});
+			},
+		);
+	}
 });

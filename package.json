@@ -12,12 +12,14 @@
     "format:check": "biome format .",
     "lint": "biome lint --error-on-warnings .",
     "lint:package": "publint --strict ./packages/starlight-diff",
-    "check": "biome check --error-on-warnings . && npm run check:types",
+    "check": "biome check --error-on-warnings . && npm run check:types && npm run check:dependencies",
     "check:types": "npm exec --workspace example -- astro sync && tsc --noEmit -p packages/starlight-diff/tsconfig.json",
     "test:task-plan": "node --test .specify/scripts/validate-task-plan.test.mjs",
     "test": "vitest run --config packages/starlight-diff/vitest.config.ts --coverage",
     "test:e2e": "npm run build:example && playwright test -c packages/starlight-diff/playwright.config.ts",
-    "build:example": "npm run build --workspace example"
+    "build:example": "npm run build --workspace example",
+    "check:dependencies": "depcruise --config .dependency-cruiser.cjs packages/starlight-diff/src --output-type err",
+    "test:dependencies": "node --test scripts/test-dependency-rules.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
@@ -25,6 +27,7 @@
     "@types/jsdom": "^28.0.3",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
+    "dependency-cruiser": "^18.9.1",
     "jsdom": "^29.1.1",
     "publint": "^0.3.25",
     "typescript": "^7.1.2",

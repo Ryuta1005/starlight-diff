@@ -1,4 +1,4 @@
-import { fileURLToPath } from 'node:url';
+import { markdownContentEntrypoint } from '../../src/body-diff/api';
 import { expect, test } from '../diff-fixture';
 import { document, sources, write } from '../document-fixture';
 
@@ -73,8 +73,12 @@ test('shows all three kinds of change in the rendered development rules', {
 	await expect(main.locator('.starlight-diff-source, .d2h-diff-table')).toHaveCount(0);
 	await expect(body.getByText(unchangedParagraph, { exact: true })).toHaveCount(1);
 	const added = body.locator('.starlight-diff-added');
-	await expect(added).toHaveCount(1);
-	await expect(added).toHaveCSS('border-left-width', '2px');
+	await expect(added).toHaveCount(4);
+	for (const block of await added.all()) {
+		await expect(block).toBeVisible();
+		await expect(block).toHaveCSS('border-left-width', '2px');
+	}
+	await expect(added.filter({ hasText: '以下のコマンドを使う。' })).toHaveCount(1);
 	await expect(added.locator('h2')).toHaveText('新しい開発ガイド');
 	await expect(added.locator('li')).toHaveText('インストールの準備');
 	await expect(added.locator('.expressive-code pre')).toContainText('npm ci');
@@ -92,7 +96,7 @@ test('shows all three kinds of change in the rendered development rules', {
 	await expect(page.locator('starlight-toc').getByText('自動テストの実行')).toHaveCount(0);
 	const revised = body.locator('p').filter({ hasText: 'Node.js' });
 	await expect(revised.locator('del')).toHaveText('22');
-	await expect(revised.locator('ins')).toHaveText('24');
+	await expect(revised.getByText('24', { exact: true })).toHaveText('24');
 	await expect(revised).toHaveText('Node.js 2224、npm、Git を用意する。');
 	await expect(revised.locator('del')).toHaveCSS('text-decoration-line', 'line-through');
 	const backgrounds = [];
@@ -100,7 +104,9 @@ test('shows all three kinds of change in the rendered development rules', {
 		await page.locator('starlight-theme-select select').first().selectOption(theme);
 		await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 		backgrounds.push(
-			await revised.locator('ins').evaluate((node) => getComputedStyle(node).backgroundColor),
+			await revised
+				.getByText('24', { exact: true })
+				.evaluate((node) => getComputedStyle(node).backgroundColor),
 		);
 	}
 	expect(backgrounds[0]).not.toBe(backgrounds[1]);
@@ -109,7 +115,9 @@ test('shows all three kinds of change in the rendered development rules', {
 	await expect(main.locator('h1')).toHaveText('Hero title');
 	await expect(body.locator('.starlight-diff-added')).toHaveText('New hero content');
 	await page.goto(`${origin}/ja/unchanged/`);
+	await expect(page.locator('html')).toHaveAttribute('data-starlight-diff', 'on');
 	await expect(body.locator(diffSelector)).toHaveCount(0);
+	await expect(body).toHaveCSS('border-inline-start-width', '0px');
 	await expect(body).toHaveText('本文はそのままです。');
 });
 
@@ -137,12 +145,7 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 <StarlightPage frontmatter={{ title: 'Synthetic page' }}><p>Synthetic body</p></StarlightPage>
 `,
 			);
-			const component = fileURLToPath(
-				new URL(
-					'../../src/presentation/starlight/components/MarkdownContent.astro',
-					import.meta.url,
-				),
-			);
+			const component = markdownContentEntrypoint;
 			// Exercise Astro.props.entry with the installed Starlight version.
 			await write(
 				root,
@@ -182,10 +185,103 @@ const entry = await getEntry('docs', 'ja/primary');
 	await expect(page.locator('.starlight-diff-inline-added')).toHaveText('updated');
 	await page.goto(`${origin}/ja/synthetic-source/`);
 	await expect(page.locator('.starlight-diff-inline-added')).toHaveText('updated');
+	const body = page.locator('html[data-starlight-diff="on"] main .sl-markdown-content');
 	await page.goto(`${origin}/ja/synthetic/`);
 	await expect(page.locator('main h1')).toHaveText('Synthetic page');
 	await expect(page.locator(diffSelector)).toHaveCount(0);
+	await expect(body).toHaveCSS('border-inline-start-width', '0px');
 	await page.goto(`${origin}/404.html`);
 	await expect(page.locator('main h1')).toHaveText('404');
 	await expect(page.locator(diffSelector)).toHaveCount(0);
+	await expect(body).toHaveCSS('border-inline-start-width', '0px');
+});
+
+test.describe('formatted and multi-paragraph edits in a built guide', {
+	tag: '@001-FR-006',
+}, () => {
+	test.beforeEach(async ({ diffFixture, page }) => {
+		const origin = await test.step('Given two edits separated by unchanged text', async () => {
+			const source = `${sources}/guide.md`;
+			const title = 'title: Build guide';
+			const before = [
+				'Use **legacy** `install` with [quartz](/ja/).',
+				'Next steps',
+				'Read the granite guide.',
+			];
+			const after = [
+				'Use **modern** `build` with [sapphire](/ja/developer/rules/).',
+				'Next steps',
+				'Introduction.',
+				'Read the marble guide.',
+				'Summary.',
+			];
+			const fixture = await diffFixture((root) =>
+				write(root, source, document(title, before.join('\n\n'))),
+			);
+			await write(fixture.siteRoot, source, document(title, after.join('\n\n')));
+			const result = await fixture.build();
+			expect(result.code, result.stdout + result.stderr).toBe(0);
+			return fixture.preview();
+		});
+		await test.step('When opening the guide with changes visible', async () => {
+			await page.goto(`${origin}/ja/guide/`);
+			const toggle = page.getByRole('button', { name: '本文の差分表示' });
+			await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+		});
+	});
+
+	test('keeps current formatting and only links the new word', async ({ page }) => {
+		const body = page.locator('main .sl-markdown-content');
+		await expect(body.locator('p').filter({ hasText: 'Use' })).toHaveText(
+			'Use legacymodern installbuild with quartzsapphire.',
+			{ useInnerText: true },
+		);
+		await expect(body.locator('.starlight-diff-inline-removed')).toHaveText([
+			'legacy',
+			'install',
+			'quartz',
+		]);
+		await expect(body.locator('strong .starlight-diff-inline-added')).toHaveText('modern');
+		await expect(body.locator('code .starlight-diff-inline-added')).toHaveText('build');
+		await expect(body.locator('a .starlight-diff-inline-added')).toHaveText('sapphire');
+		await expect(body.locator('a')).toHaveText(['sapphire']);
+		await test.step('When following the new link, then the current destination opens', async () => {
+			const destination = new URL('/ja/developer/rules/', page.url());
+			await body.getByRole('link', { name: 'sapphire', exact: true }).click();
+			await expect(page).toHaveURL(destination.href);
+		});
+	});
+
+	test('shows the old paragraph followed by all three new paragraphs as blocks', async ({
+		page,
+	}) => {
+		const body = page.locator('main .sl-markdown-content');
+		const previous = 'Read the granite guide.';
+		const current = ['Introduction.', 'Read the marble guide.', 'Summary.'];
+		await expect(body.locator('p')).toHaveText([/^Use /, 'Next steps', previous, ...current], {
+			useInnerText: true,
+		});
+		for (const paragraph of [previous, ...current]) {
+			await expect(body.getByText(paragraph, { exact: true })).toBeVisible();
+		}
+		await expect(body.locator('.starlight-diff-removed')).toHaveText(previous);
+		await expect(body.locator('p.starlight-diff-added')).toHaveText(current);
+	});
+
+	test('Pagefind finds current words and excludes removed words and blocks', async ({ page }) => {
+		await page.getByRole('button', { name: '検索', exact: true }).click();
+		const search = page.getByRole('dialog', { name: '検索' });
+		const input = search.getByRole('textbox');
+		await test.step('When searching for both current words, then the guide appears', async () => {
+			await input.fill('sapphire marble');
+			await expect(search.locator('a[href="/ja/guide/"]')).toHaveText('Build guide');
+			await expect(search.locator('mark')).toHaveText(['sapphire', 'marble']);
+		});
+		for (const word of ['quartz', 'granite']) {
+			await test.step(`When searching for ${word}, then no results appear`, async () => {
+				await input.fill(word);
+				await expect(search).toContainText(`No results for ${word}`);
+			});
+		}
+	});
 });

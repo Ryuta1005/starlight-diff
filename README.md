@@ -20,10 +20,10 @@
 
 ## Features
 
-- Show line-by-line changes to Markdown and MDX against a local Git branch.
-- Identify added, modified, and deleted pages in the sidebar.
-- Toggle diff display directly from the Starlight header.
-- Narrow the sidebar to changed pages only while diff display is on.
+- Compare Markdown and MDX with a local Git branch. Review changed words in a paragraph or compare entire blocks.
+- Find added (`U`), modified (`M`), and deleted (`D`) pages in the filtered sidebar.
+- Open a deleted page to read its previous content.
+- Turn off **Show diffs** in the header to read the current document with the full sidebar and no change markers.
 
 ## Use in AI-Driven Development
 
@@ -62,6 +62,7 @@ Edit a line in a page under `src/content/docs/`, run `npm run dev`, and open the
 
 ## Documentation
 
+- [User guide](./docs/src/content/docs/en/user/index.mdx)
 - [Configuration](./docs/src/content/docs/en/user/configuration.md)
 - [Development guide (Japanese)](./docs/src/content/docs/ja/developer/rules/development.md)
 

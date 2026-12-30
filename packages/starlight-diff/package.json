@@ -30,7 +30,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./components/DiffToggle.astro": "./src/presentation/starlight/components/DiffToggle.astro"
+    "./components/DiffToggle.astro": "./src/display-mode/internal/presentation/DiffToggle.astro"
   },
   "files": [
     "src",
@@ -47,13 +47,9 @@
   },
   "dependencies": {
     "diff": "^9.0.0",
-    "hast-util-from-html": "^2.1.0",
     "hast-util-to-html": "^9.0.7",
-    "mdast-util-from-markdown": "^2.1.0",
-    "mdast-util-gfm": "^3.1.0",
-    "mdast-util-to-hast": "^13.2.2",
-    "micromark-extension-gfm": "^3.0.0",
     "picomatch": "^4.0.7",
+    "satteri": "^0.10.5",
     "simple-git": "^4.3.0"
   },
   "engines": {

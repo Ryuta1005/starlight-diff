@@ -1,11 +1,21 @@
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { Page } from '@playwright/test';
 import { expect, test } from '../diff-fixture';
 import { document, sources, write } from '../document-fixture';
 import { openLivePage } from '../live-page';
 
 const diffSelector =
 	'.starlight-diff-added, .starlight-diff-removed, .starlight-diff-inline-added, .starlight-diff-inline-removed';
+
+async function expectNoBodyDiff(page: Page) {
+	await expect(page.locator('html')).toHaveAttribute('data-starlight-diff', 'on');
+	await expect(page.locator(diffSelector)).toHaveCount(0);
+	await expect(page.locator('main .sl-markdown-content')).toHaveCSS(
+		'border-inline-start-width',
+		'0px',
+	);
+}
 
 test('shows committed, staged, and unstaged edits as distinct browser diffs', {
 	tag: '@005-FR-001',
@@ -51,7 +61,8 @@ test('shows an untracked original as an added sidebar entry and renders its body
 	await expect(addedLink).toHaveAttribute('data-starlight-diff', 'added');
 	await addedLink.click();
 	await expect(page).toHaveURL(/\/ja\/new-file\/$/);
-	const addedPage = page.locator('.sl-markdown-content > .starlight-diff-added');
+	const addedPage = page.locator('main .sl-markdown-content');
+	await expect(addedPage).toHaveCSS('border-left-width', '2px');
 	await expect(addedPage).toHaveCount(1);
 	await expect(addedPage.locator('aside')).toContainText('New note.');
 	await expect(addedPage.locator(':scope > p')).toHaveText('New paragraph.');
@@ -70,7 +81,7 @@ test('renders an ignored untracked original without diff decorations', {
 	expect(result.code, result.stdout + result.stderr).toBe(0);
 	await page.goto(`${await fixture.preview()}/ja/ignored/`);
 	await expect(page.locator('main .sl-markdown-content')).toContainText('ignored body');
-	await expect(page.locator(diffSelector)).toHaveCount(0);
+	await expectNoBodyDiff(page);
 });
 
 test('shows edits to a tracked original that matches a Git ignore pattern', {
@@ -104,7 +115,7 @@ test('renders an unchanged original without diff decorations', {
 	await page.goto(`${await fixture.preview()}/ja/clean/`);
 	await expect(page.locator('main h1')).toHaveText('Clean page');
 	await expect(page.locator('main .sl-markdown-content')).toContainText('clean body');
-	await expect(page.locator(diffSelector)).toHaveCount(0);
+	await expectNoBodyDiff(page);
 });
 
 test('shows current source differences without rebuilding in the dev server', {
@@ -119,7 +130,7 @@ test('shows current source differences without rebuilding in the dev server', {
 	await expect(page.locator('.sl-markdown-content')).toHaveText(
 		'Use Node.js 22 for local preview.',
 	);
-	await expect(page.locator(diffSelector)).toHaveCount(0);
+	await expectNoBodyDiff(page);
 
 	await write(fixture.siteRoot, path, baseline.replace('22', '24'));
 	await expect(page.locator('.starlight-diff-inline-added')).toHaveText('24');
@@ -129,7 +140,7 @@ test('shows current source differences without rebuilding in the dev server', {
 	await expect(page.locator('.sl-markdown-content')).toHaveText(
 		'Use Node.js 22 for local preview.',
 	);
-	await expect(page.locator(diffSelector)).toHaveCount(0);
+	await expectNoBodyDiff(page);
 });
 
 test('refreshes current source diffs on reload when only the comparison branch advances in the dev server', {

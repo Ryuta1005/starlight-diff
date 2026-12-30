@@ -20,10 +20,10 @@
 
 ## 特徴
 
-- Git のローカルブランチを基準に、Markdown・MDX の差分を本文中に行単位で表示します。
-- 追加・変更・削除されたページをサイドバーで確認できます。
-- Starlight のヘッダーから差分表示を切り替えられます。
-- 差分表示中は、サイドバーを変更のあるページだけに絞り込めます。
+- Git のローカルブランチを基準に、Markdown・MDX の変更を段落内の語やブロック単位で確認できます。
+- サイドバーを追加（`U`）・修正（`M`）・削除（`D`）されたページに絞り込めます。
+- 削除されたページを開いて、削除前の内容を読めます。
+- ヘッダーの「差分表示」をオフにすると、変更記号が消え、現在の本文と通常のサイドバー全体を閲覧できます。
 
 ## AI駆動開発での活用
 
@@ -62,6 +62,7 @@ export default defineConfig({
 
 ## ドキュメント
 
+- [ユーザーガイド](./docs/src/content/docs/ja/user/index.mdx)
 - [設定](./docs/src/content/docs/ja/user/configuration.md)
 - [開発ガイド](./docs/src/content/docs/ja/developer/rules/development.md)
 

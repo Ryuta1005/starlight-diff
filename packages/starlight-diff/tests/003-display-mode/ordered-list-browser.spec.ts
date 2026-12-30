@@ -94,27 +94,32 @@ for (const { mode, start } of fixtureModes) {
 
 		const toggle = page.getByRole('button', { name: '本文の差分表示' });
 		const body = page.locator('main .sl-markdown-content');
-		const oldStart = body.locator('.starlight-diff-list-start-change del');
-		const newStart = body.locator('.starlight-diff-list-start-change ins');
-		const currentStart = body.locator('.starlight-diff-list-start-change');
+		const startChange = body.locator('.starlight-diff-list-start-change');
+		const oldStart = startChange.locator('del');
+		const newStart = startChange.locator('ins');
 		const list = body.locator('ol');
+		const item = list.locator('li');
 		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
 		await expect(oldStart).toHaveText('1 →');
 		await expect(newStart).toHaveText('4');
 		await expect(list).toHaveAttribute('start', '4');
-		await expect(list.locator('li')).toHaveText(['Existing item']);
+		await expect(item).toHaveText(['Existing item']);
 
 		await toggle.click();
 		await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-		await expect(oldStart).toBeHidden();
-		await expect(currentStart).toBeVisible();
-		await expect(currentStart).toHaveText('4');
+		await expect(startChange).toHaveCount(0);
+		await expect(list).toBeVisible();
 		await expect(list).toHaveAttribute('start', '4');
-		await expect(list.locator('li')).toHaveText(['Existing item']);
+		await expect(item).toBeVisible();
+		await expect(item).toHaveText(['Existing item']);
 
 		await toggle.click();
 		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
 		await expect(oldStart).toBeVisible();
+		await expect(oldStart).toHaveText('1 →');
 		await expect(newStart).toBeVisible();
+		await expect(newStart).toHaveText('4');
+		await expect(list).toBeVisible();
+		await expect(list).toHaveAttribute('start', '4');
 	});
 }

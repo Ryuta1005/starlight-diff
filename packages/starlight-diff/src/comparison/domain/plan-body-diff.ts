@@ -9,13 +9,13 @@ export interface SourceBlock<Node> {
 	text: string;
 	comparisonKey: string;
 	signature: string;
+	listStart?: number;
 	node: Node;
 }
 
-interface BlockEdit<Node> {
-	kind: 'paragraph' | 'list';
-	before: Node;
-}
+type BlockEdit<Node> =
+	| { kind: 'paragraph' | 'list'; before: Node }
+	| { kind: 'list-start'; before: number; after: number };
 
 interface BlockDiff<Node> {
 	blocks: string[];
@@ -26,24 +26,32 @@ interface BlockDiff<Node> {
 
 export type BodyDiff<Node> = 'new-page' | BlockDiff<Node>;
 
-function comparableBlock<Node>(
+function blockEdit<Node>(
 	before: SourceBlock<Node>,
 	after: SourceBlock<Node>,
 	single: boolean,
-): BlockEdit<Node>['kind'] | undefined {
+): BlockEdit<Node> | undefined {
 	if (before.kind !== after.kind) return;
-	if (before.kind === 'unordered-list' || before.kind === 'ordered-list')
-		return single ? 'list' : undefined;
+	if (before.kind === 'unordered-list' || before.kind === 'ordered-list') {
+		if (!single) return;
+		const itemsUnchanged = before.signature === after.signature;
+		const oldStart = before.listStart;
+		const newStart = after.listStart;
+		if (itemsUnchanged && oldStart !== undefined && newStart !== undefined && oldStart !== newStart)
+			return { kind: 'list-start', before: oldStart, after: newStart };
+		return { kind: 'list', before: before.node };
+	}
 	if (before.kind !== 'paragraph') return;
 	const oldText = before.text;
 	const currentText = after.text;
 	// A markup-only edit needs the block diff because there are no words to highlight.
 	if (oldText === currentText) return;
-	if (single) return 'paragraph';
+	if (single) return { kind: 'paragraph', before: before.node };
 	const common = diffWordsWithSpace(oldText, currentText)
 		.filter((part) => !part.added && !part.removed)
 		.reduce((length, part) => length + part.value.trim().length, 0);
-	if (common > Math.max(oldText.length, currentText.length) / 2) return 'paragraph';
+	if (common > Math.max(oldText.length, currentText.length) / 2)
+		return { kind: 'paragraph', before: before.node };
 }
 
 // Pair edits from both ends of a changed range. Unpaired blocks are insertions or deletions.
@@ -57,18 +65,16 @@ function recordBlockChanges<Node>(
 	let end = start + added.length;
 	while (removed.length && added.length) {
 		const single = removed.length === 1 && added.length === 1;
-		const firstRemoved = removed[0];
-		const first = comparableBlock(firstRemoved, added[0], single);
+		const first = blockEdit(removed[0], added[0], single);
 		if (first) {
-			plan.edited.push([beginning++, { kind: first, before: firstRemoved.node }]);
+			plan.edited.push([beginning++, first]);
 			removed.shift();
 			added.shift();
 			continue;
 		}
-		const lastRemoved = removed[removed.length - 1];
-		const last = comparableBlock(lastRemoved, added[added.length - 1], single);
+		const last = blockEdit(removed[removed.length - 1], added[added.length - 1], single);
 		if (!last) break;
-		plan.edited.push([--end, { kind: last, before: lastRemoved.node }]);
+		plan.edited.push([--end, last]);
 		removed.pop();
 		added.pop();
 	}

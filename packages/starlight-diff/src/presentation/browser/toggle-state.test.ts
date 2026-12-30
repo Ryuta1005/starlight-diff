@@ -4,7 +4,7 @@ import {
 	readToggleState,
 	storageKeyForBase,
 	writeToggleState,
-} from './toggle-state.js';
+} from './toggle-state';
 
 function storage(value: string | null = null): Storage {
 	return {

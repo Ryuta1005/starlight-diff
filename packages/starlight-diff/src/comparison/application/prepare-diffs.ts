@@ -1,14 +1,15 @@
 import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { classifyDocument } from '../domain/document-change.js';
-import { type BodyDiff, planBodyDiff } from '../domain/plan-body-diff.js';
-import { resolveDocsPath } from './document-source-path.js';
+import { classifyDocument } from '../domain/document-change';
+import type { BodyDiff } from '../domain/plan-body-diff';
+import { resolveDocsPath } from './document-source-path';
 import type {
 	ChangedSourceReader,
 	ComparisonProject,
 	SourceOptions,
-} from './ports/changed-source-reader.js';
-import type { MarkdownReader } from './ports/markdown-reader.js';
+} from './ports/changed-source-reader';
+import type { MarkdownReader } from './ports/markdown-reader';
+import { prepareBodyDiff } from './prepare-body-diff';
 
 export interface ComparisonOptions extends SourceOptions {
 	filesOnly?: boolean;
@@ -61,7 +62,7 @@ export async function prepareDiffs<Node>(
 			}
 			files[change.kind].push(sourcePath);
 			if (filesOnly) continue;
-			const diff = planBodyDiff(change.before, change.after, markdown.readBlocks);
+			const diff = prepareBodyDiff(change.before, change.after, markdown.readBlocks);
 			if (diff) diffs.set(sourcePath, diff);
 		} catch (cause) {
 			const detail = cause instanceof Error ? cause.message : String(cause);

@@ -1,7 +1,7 @@
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test } from '../diff-fixture.js';
-import { document, sources, write } from '../document-fixture.js';
+import { expect, test } from '../diff-fixture';
+import { document, sources, write } from '../document-fixture';
 
 const headerPath = `${sources}/header-test.md`;
 const headerBefore = document('title: Header test', '\nBefore text.');

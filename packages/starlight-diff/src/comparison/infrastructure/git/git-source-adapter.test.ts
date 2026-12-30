@@ -6,8 +6,8 @@ import { delimiter, dirname, join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { SimpleGit, SimpleGitOptions } from 'simple-git';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { collectChangedSources, createDocsMatcher, openComparison } from './git-source-adapter.js';
-import { createSimpleGitClient } from './simple-git-client.js';
+import { collectChangedSources, createDocsMatcher, openComparison } from './git-source-adapter';
+import { createSimpleGitClient } from './simple-git-client';
 
 vi.mock('node:crypto', async (importOriginal) => {
 	const crypto = await importOriginal<typeof import('node:crypto')>();

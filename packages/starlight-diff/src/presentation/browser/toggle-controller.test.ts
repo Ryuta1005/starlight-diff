@@ -1,6 +1,6 @@
 import { JSDOM } from 'jsdom';
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
-import { initializeToggleController } from './toggle-controller.js';
+import { initializeToggleController } from './toggle-controller';
 
 const storageKey = 'starlight-diff:/manual/:body-visible';
 const config = { comparisonEnabled: true, defaultVisible: true, storageKey };

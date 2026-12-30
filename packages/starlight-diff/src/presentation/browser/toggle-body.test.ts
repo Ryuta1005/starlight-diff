@@ -1,6 +1,6 @@
 import { JSDOM } from 'jsdom';
 import { afterEach, assert, beforeEach, describe, expect, it } from 'vitest';
-import { releaseBodyDiff, setBodyDiffVisibility } from './toggle-body.js';
+import { releaseBodyDiff, setBodyDiffVisibility } from './toggle-body';
 
 let window: JSDOM['window'];
 let body: HTMLElement;

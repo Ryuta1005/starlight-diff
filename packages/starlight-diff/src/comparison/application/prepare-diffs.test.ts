@@ -4,9 +4,9 @@ import { devNull, tmpdir } from 'node:os';
 import { dirname, join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { collectChangedSources } from '../infrastructure/git/git-source-adapter.js';
-import { markdownReader } from '../infrastructure/markdown/markdown-reader.js';
-import { prepareDiffs } from './prepare-diffs.js';
+import { collectChangedSources } from '../infrastructure/git/git-source-adapter';
+import { markdownReader } from '../infrastructure/markdown/markdown-reader';
+import { prepareDiffs } from './prepare-diffs';
 
 let repoRoot: string;
 let siteRoot: string;

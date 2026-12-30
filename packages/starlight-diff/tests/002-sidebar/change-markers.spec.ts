@@ -1,8 +1,8 @@
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test } from '../diff-fixture.js';
-import { document, sources, write } from '../document-fixture.js';
-import { openLivePage } from '../live-page.js';
+import { expect, test } from '../diff-fixture';
+import { document, sources, write } from '../document-fixture';
+import { openLivePage } from '../live-page';
 
 test('marks added and deleted documents in their existing sidebar section', {
 	tag: ['@002-FR-001', '@002-NFR-001'],

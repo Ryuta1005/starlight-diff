@@ -1,8 +1,8 @@
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test } from '../diff-fixture.js';
-import { document, sources, write } from '../document-fixture.js';
-import { openLivePage } from '../live-page.js';
+import { expect, test } from '../diff-fixture';
+import { document, sources, write } from '../document-fixture';
+import { openLivePage } from '../live-page';
 
 const diffSelector =
 	'.starlight-diff-added, .starlight-diff-removed, .starlight-diff-inline-added, .starlight-diff-inline-removed';

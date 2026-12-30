@@ -7,19 +7,21 @@ sidebar:
 
 [コンテンツページの仕様](../../specs/001_content-page/)のうち、原本との対応付けと本文の差分表示に対応する。[変更データ](../git-comparison/#変更データ)の前後の原本を受け取り、差分付きの本文 HTML を作るまでを扱う。
 
-`comparison/domain/plan-body-diff.ts` が原本から変更計画を作り、`presentation/starlight/render-body-diff.ts` が描画済みの本文に適用する。
+比較のアプリケーション層が原本の行差分を求め、Markdown アダプターから前後の構文木を使ったブロック情報を取得する。`comparison/domain/plan-body-diff.ts` は行差分とブロック情報から変更計画を作り、`presentation/starlight/render-body-diff.ts` が描画済みの本文に適用する。
 
 原本同士の比較には、リンク先や装飾の変更も分かるようにブロックの HTML 全体（`comparisonKey`）を使う。描画後の位置合わせには、Starlight が加えた装飾の影響を受けにくい照合キー（`signature`）を使う。Markdown の解析と照合キーの生成は `markup/parse-markdown.ts` と `markup/block-signature.ts` にまとめる。
 
 ```d2 pad=20 title="原本から変更計画を作り、描画済みの本文に適用する流れ"
 direction: down
 
-plan: "計画：planBodyDiff()" {
+plan: "比較：原本から変更計画へ" {
   before: "変更前の Markdown"
   after: "変更後の Markdown"
   compare: "行とブロックを比較"
-  before -> compare
-  after -> compare
+  prepare: "行差分を求め、markup で解析したブロック情報を準備"
+  before -> prepare
+  after -> prepare
+  prepare -> compare
 }
 
 render: "描画：renderBodyDiff()" {
@@ -179,6 +181,8 @@ plan.edited -> edit
 
 変更後の各ブロックを、描画済み HTML の要素と**種類・テキスト・出現順**で対応付ける。見出しリンクや構文強調を含む現在の HTML をそのまま使い、本文を描画し直さない。
 
+追加ブロックと新規ページの囲みは、共通の HAST 要素として定義する。新規ページでは Starlight が描画した本文をそのまま囲みの子として直列化する。空白だけの本文はそのまま返す。
+
 ```d2 pad=20 title="ON で表示する本文の並び（上から順）"
 grid-columns: 1
 grid-gap: 12
@@ -210,7 +214,13 @@ e: "まとめ（現在の要素）" { class: same }
 | 番号付きリストの既存項目 | `value` を補正し、元の値を記録する      | `list-item`                  | 番号を維持する              |
 | 開始番号の変更           | 変更前後の値をリスト直前に示す          | `list-start-change`          | OFFでは現行リストだけを残す |
 
-`data-starlight-diff-toggle` は、[表示モードの切り替え](../display-mode-switch/#一つの本文を可逆に切り替える)で OFF に戻すための目印になる。
+`presentation/ui/body-diff/markup.ts` は HAST から独立し、本文レンダラーとブラウザーで共有するクラスと目印の値を定義する。共有属性の `data-starlight-diff-toggle`、`data-starlight-diff-original-value`、`data-starlight-diff-original-value-present` も同じモジュールが定義し、HTML の属性名と HAST のプロパティ名を対で持つ。本文レンダラーは HAST のプロパティ名を使って既存の HTML と同じ属性名・値を出力し、ブラウザーは HTML の属性名を使う。
+
+同じディレクトリの `elements.ts` がタグ、クラス、属性の組み合わせを型付きの HAST 要素定義として持つ。本文レンダラーはこれらの定義を使って、上表の HTML を生成する。
+
+[表示モードの切り替え](../display-mode-switch/#一つの本文を可逆に切り替える)では、`browser/body-diff-selectors.ts` が共有の目印から用途別のセレクターを作り、`toggle-body.ts` が選択した要素を操作する。
+
+`list-item` は、削除項目を差し込んだときに番号を維持するため、`value` を補正した既存項目に付ける。ブラウザーは差分表示を OFF にすると、共有の `data-starlight-diff-original-value` と `data-starlight-diff-original-value-present` を読み、元の `value` を復元する。
 
 | 例外的な条件                         | 扱い                                                                 |
 | ------------------------------------ | -------------------------------------------------------------------- |

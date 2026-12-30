@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { renderDeletedMarkdown } from './render-deleted-markdown.js';
+import { markdownBody } from '../../markup/parse-markdown';
+import { renderDeletedBody } from './render-deleted-body';
 
 describe('deleted Markdown rendering', () => {
 	it('renders static historical text and uses matching anchors in the table of contents', () => {
@@ -10,7 +11,7 @@ describe('deleted Markdown rendering', () => {
 			'> ### Nested heading\n\n' +
 			'<em>Raw HTML</em>\n';
 
-		expect(renderDeletedMarkdown(source)).toEqual({
+		expect(renderDeletedBody(markdownBody(source))).toEqual({
 			html:
 				'<h2 id="section-1">Archive <strong>overview</strong></h2>\n' +
 				'<p>Former link and Former image.</p>\n' +

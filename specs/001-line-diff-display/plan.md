@@ -2,6 +2,18 @@
 
 ## 変更履歴
 
+- 2026-12-30 [モジュール間の依存](../../docs/src/content/docs/ja/developer/design/architecture.md#責務と依存方向)と[削除ページの生成](../../docs/src/content/docs/ja/developer/design/sidebar-diff-display.md#削除ページの生成)を更新。Markdown の解釈を `markup/` に集約し、削除ページへ構文木を渡す。
+
+- 2026-12-30 [本文差分の要素定義](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#描画済み本文への適用)を、UI の構造を定義する `presentation/ui/body-diff/` に移す。
+
+- 2026-12-30 [本文差分の要素定義](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#描画済み本文への適用)を `presentation/body-diff/` にまとめ、ブラウザーのセレクターと DOM 操作を分離する。
+
+- 2026-12-30 [本文差分の目印](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#描画済み本文への適用)を更新。本文レンダラーとブラウザーが使う目印の値を一か所で定義する。
+
+- 2026-12-30 [全体アーキテクチャの依存図](../../docs/src/content/docs/ja/developer/design/architecture.md#責務と依存方向)を更新。モジュール間の関係と、比較・描画の主要ファイルから契約型や `markup/` を使う関係を図にした。
+
+- 2026-12-30 [描画済み本文への適用](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#描画済み本文への適用)を更新。追加ブロックと新規ページで、追加表示の囲みの要素定義を共有する。
+
 - 2026-12-27 行単位の差分表示の設計を、[全体アーキテクチャ](../../docs/src/content/docs/ja/developer/design/architecture.md)、[Git比較と変更データ](../../docs/src/content/docs/ja/developer/design/git-comparison.md)、[本文差分の生成と描画](../../docs/src/content/docs/ja/developer/design/line-diff-display.md)、[サイドバーと削除ページ](../../docs/src/content/docs/ja/developer/design/sidebar-diff-display.md)に分割し、図と表を中心に再構成。製品の動作は変更せず、旧アンカーは移転案内として維持する。
 
 - 2026-11-29 [追加・削除ファイルのサイドメニュー](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#ページ変更種別とサイドメニューの表示)を追加。既存の比較結果と Markdown パーサーをサイドメニューと削除ページに使う。

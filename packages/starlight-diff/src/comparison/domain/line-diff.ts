@@ -1,6 +1,6 @@
 import { diffLines } from 'diff';
 
-interface LineChange {
+export interface LineChange {
 	oldStart: number;
 	oldCount: number;
 	newStart: number;

@@ -1,4 +1,4 @@
-import type { SourceBlock } from '../../domain/plan-body-diff.js';
+import type { SourceBlock } from '../../domain/plan-body-diff';
 
 export interface MarkdownReader<Node> {
 	readBlocks(source: string): SourceBlock<Node>[];

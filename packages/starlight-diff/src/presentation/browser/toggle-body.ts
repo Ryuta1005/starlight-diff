@@ -1,3 +1,10 @@
+import { bodyDiffAttribute, bodyDiffClass } from '../ui/body-diff/markup';
+import {
+	additionWrapperSelector,
+	diffOnlySelector,
+	listItemDiffSelector,
+} from './body-diff-selectors';
+
 type RemovedNode = { node: Element; placeholder: Comment };
 type AddedWrapper = { wrapper: Element; placeholder: Comment; children: Node[] };
 type ListItemSnapshot = {
@@ -15,27 +22,21 @@ type BodyState = {
 };
 
 const bodyStates = new WeakMap<HTMLElement, BodyState>();
-const removedSelector = [
-	'[data-starlight-diff-toggle="removed-block"]',
-	'[data-starlight-diff-toggle="removed-item"]',
-	'[data-starlight-diff-toggle="inline-removed"]',
-	'[data-starlight-diff-toggle="list-start-change"]',
-].join(',');
 
 // Items renumbered or marked by the renderer carry the original value as metadata;
 // items without it keep whatever value they have when first read.
 function snapshotListItem(item: HTMLElement): ListItemSnapshot {
-	const hasOriginalValueMetadata = item.hasAttribute('data-starlight-diff-original-value-present');
+	const originalValueFlag = item.getAttribute(bodyDiffAttribute.originalValuePresent.html);
 	return {
 		item,
 		className: item.getAttribute('class'),
 		value: item.getAttribute('value'),
-		originalValue: hasOriginalValueMetadata
-			? (item.dataset.starlightDiffOriginalValue ?? null)
-			: item.getAttribute('value'),
-		originalValuePresent: hasOriginalValueMetadata
-			? item.dataset.starlightDiffOriginalValuePresent === 'true'
-			: item.hasAttribute('value'),
+		originalValue:
+			originalValueFlag !== null
+				? item.getAttribute(bodyDiffAttribute.originalValue.html)
+				: item.getAttribute('value'),
+		originalValuePresent:
+			originalValueFlag === null ? item.hasAttribute('value') : originalValueFlag === 'true',
 	};
 }
 
@@ -46,9 +47,7 @@ function stateFor(body: HTMLElement): BodyState {
 		removed: [],
 		wrappers: [],
 		listItems: Array.from(
-			body.querySelectorAll<HTMLElement>(
-				'[data-starlight-diff-toggle="list-item"], [data-starlight-diff-toggle="added-item"]',
-			),
+			body.querySelectorAll<HTMLElement>(listItemDiffSelector),
 			snapshotListItem,
 		),
 	};
@@ -57,7 +56,7 @@ function stateFor(body: HTMLElement): BodyState {
 }
 
 function hideRemovedContent(body: HTMLElement, state: BodyState) {
-	for (const node of body.querySelectorAll(removedSelector)) {
+	for (const node of body.querySelectorAll(diffOnlySelector)) {
 		if (state.removed.some(({ node: current }) => current === node)) continue;
 		const placeholder = body.ownerDocument.createComment('starlight-diff-removed');
 		node.replaceWith(placeholder);
@@ -73,9 +72,7 @@ function showRemovedContent(state: BodyState) {
 }
 
 function unwrapAdditions(body: HTMLElement, state: BodyState) {
-	for (const wrapper of body.querySelectorAll<HTMLElement>(
-		'[data-starlight-diff-toggle="added-wrapper"], [data-starlight-diff-toggle="inline-added"]',
-	)) {
+	for (const wrapper of body.querySelectorAll<HTMLElement>(additionWrapperSelector)) {
 		if (state.wrappers.some(({ wrapper: current }) => current === wrapper)) continue;
 		const placeholder = body.ownerDocument.createComment('starlight-diff-added');
 		const parent = wrapper.parentNode;
@@ -109,7 +106,7 @@ function setListItemDisplay(state: BodyState, visible: boolean) {
 			else item.setAttribute('value', value);
 		} else {
 			const classes = (className ?? '').split(/\s+/).filter(Boolean);
-			const withoutAdded = classes.filter((name) => name !== 'starlight-diff-added');
+			const withoutAdded = classes.filter((name) => name !== bodyDiffClass.added);
 			if (withoutAdded.length) item.setAttribute('class', withoutAdded.join(' '));
 			else item.removeAttribute('class');
 			if (originalValuePresent && originalValue !== null) item.setAttribute('value', originalValue);

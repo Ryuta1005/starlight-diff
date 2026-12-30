@@ -1,1 +1,1 @@
-export { default, type StarlightDiffConfig } from './integration/astro/plugin.js';
+export { default, type StarlightDiffConfig } from './integration/astro/plugin';

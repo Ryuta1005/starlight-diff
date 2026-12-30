@@ -1,18 +1,16 @@
 import { fileURLToPath } from 'node:url';
 import type { AstroConfig, AstroIntegration } from 'astro';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
-import { planBodyDiff } from './comparison/domain/plan-body-diff.js';
-import { collectChangedSources } from './comparison/infrastructure/git/git-source-adapter.js';
-import starlightDiff, { type StarlightDiffConfig } from './index.js';
+import { planBodyDiff } from './comparison/domain/plan-body-diff';
+import { collectChangedSources } from './comparison/infrastructure/git/git-source-adapter';
+import starlightDiff, { type StarlightDiffConfig } from './index';
 
-vi.mock('./comparison/infrastructure/git/git-source-adapter.js', async (importOriginal) => ({
-	...(await importOriginal<
-		typeof import('./comparison/infrastructure/git/git-source-adapter.js')
-	>()),
+vi.mock('./comparison/infrastructure/git/git-source-adapter', async (importOriginal) => ({
+	...(await importOriginal<typeof import('./comparison/infrastructure/git/git-source-adapter')>()),
 	collectChangedSources: vi.fn(),
 }));
-vi.mock('./comparison/domain/plan-body-diff.js', async (importOriginal) => {
-	const bodyDiff = await importOriginal<typeof import('./comparison/domain/plan-body-diff.js')>();
+vi.mock('./comparison/domain/plan-body-diff', async (importOriginal) => {
+	const bodyDiff = await importOriginal<typeof import('./comparison/domain/plan-body-diff')>();
 	return { ...bodyDiff, planBodyDiff: vi.fn(bodyDiff.planBodyDiff) };
 });
 
@@ -298,7 +296,9 @@ describe('starlightDiff', () => {
 
 		const moduleSource = astro.moduleSource(filesId);
 		assert.isDefined(moduleSource);
-		const serialized = moduleSource.match(/^const files = routeFileChanges\((.*), routing\);$/m);
+		const serialized = moduleSource.match(
+			/^const reader = createFileChangesReader\((.*), routing\);$/m,
+		);
 		assert.isNotNull(serialized);
 		expect(JSON.parse(serialized[1])).toEqual({
 			added: [],
@@ -463,8 +463,8 @@ describe('diff build outcomes', () => {
 			{
 				repoPath: 'nested/src/content/docs/item.md',
 				sourcePath: 'src/content/docs/item.md',
-				before: '',
-				after: '',
+				before: 'Before.\n',
+				after: 'After.\n',
 			},
 		]);
 		vi.mocked(planBodyDiff).mockImplementationOnce(() => {

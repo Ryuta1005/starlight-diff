@@ -119,7 +119,7 @@ server: "サーバー側" {
   prepare -> virtual
   virtual -> body: "本文差分"
   virtual -> sidebar: "変更一覧"
-  virtual -> deleted: "削除原本"
+  virtual -> deleted: "削除本文の構文木とメタデータ"
 }
 
 browser: "ブラウザー" {
@@ -137,76 +137,82 @@ server.sidebar -> browser.toggle: "変更状態の属性"
 
 ### 責務と依存方向
 
-冒頭の概念図と同じ工程ごとに担当ファイルを示す。実線の矢印は利用元から利用先へ向き、破線は比較結果の受け渡しを示す。公開入口の `index.ts` は `integration/astro/plugin.ts` からプラグインと設定型を公開する。
+依存図の矢印は、利用する側から利用される側へ向く。開発時とビルド時にどの順で処理するかは、[ビルド時と開発時の流れ](#ビルド時と開発時の流れ)を参照する。
 
-`integration/astro/` の `compare-documents.ts` が、開発時とビルド時の呼び出しを共通の比較処理に接続する。`comparison/` の中で、`application/ports/` が原本の取得と解析の契約を定め、`infrastructure/git/` と `infrastructure/markdown/` がそれぞれ実装する。
+#### モジュール間の依存
 
-`presentation/starlight/` の描画処理は、`integration/astro/virtual-modules.ts` が提供する仮想モジュールを使う。開発時は必要なデータを取得する関数を呼び、ビルド時は計算済みの結果を参照する。
+`src/` の公開入口と各ディレクトリの責務を示す。`integration/astro/` は表示部品を登録し、表示側は連携層が用意した仮想モジュールやルート情報を使う。`presentation/ui/` は表示要素の構造を定義し、本文差分の要素と目印を `body-diff/` に置く。`markup/` は Markdown 原本を構文木へ変換し、frontmatter を読み取る。比較と描画は構文木の照合キーを共有する。[本文差分の設計](../line-diff-display/)を参照。
 
-```d2 pad=20 title="開発サーバーの起動、ビルドの開始、Git 比較、ページの描画の責務と依存方向"
+```d2 pad=20 title="公開入口と各モジュールの依存"
 direction: down
 
-dev: "開発サーバーの起動" {
-  request: "virtual-modules.ts\n要求時に文書または一覧を比較する"
+entry: "index.ts\nプラグインと設定型を公開"
+astro: "integration/astro/\n設定・登録・比較の呼び出し"
+compare: "comparison/\n原本の取得と差分の計算"
+starlight: "presentation/starlight/\n本文・サイドバー・削除ページの描画"
+browser: "presentation/browser/\n描画後の表示切り替え" {
+  style: { fill: "#ede9fe"; stroke: "#7c3aed"; font-color: "#4c1d95" }
 }
+bodyMarkup: "presentation/ui/body-diff/\n本文差分の要素と目印の定義"
+markup: "markup/\nMarkdown 解析とブロックの照合"
 
-build: "ビルドの開始" {
-  start: "plugin.ts\n全体を一度比較し、結果を保持する"
-}
-
-compare: "Git 比較" {
-  label.near: top-left
-  plan: "domain/plan-body-diff.ts\n変更行とブロックを対応付ける"
-  reader: "ports/changed-source-reader.ts\n原本の取得契約"
-  markdown: "markdown/markdown-reader.ts\n本文とメタデータを読む"
-  adapter: "git/git-source-adapter.ts\n比較前後の原本を取得する"
-  client: "git/simple-git-client.ts\nGit クライアントを設定する"
-  lines: "domain/line-diff.ts\n変更のある行を特定する"
-  prepare: "application/prepare-diffs.ts\n変更一覧と必要な本文差分をまとめる"
-  parser: "ports/markdown-reader.ts\nMarkdown の解析契約"
-  classify: "domain/document-change.ts\n追加・修正・削除を判定する"
-  connect: "compare-documents.ts\n原本の取得と解析を接続する"
-
-  connect -> markdown: "Markdown の実装"
-  prepare -> parser: "ブロックとメタデータ"
-  connect -> prepare: "比較条件と各実装"
-  adapter -> reader: "実装"
-  adapter -> client: "クライアント"
-  prepare -> plan: "文書の差分"
-  connect -> adapter: "Git の実装"
-  prepare -> classify: "変更種別"
-  prepare -> reader: "原本"
-  plan -> lines: "変更行の範囲"
-  markdown -> parser: "実装"
-}
-
-render: "ページの描画" {
-  sidebar: "sidebar.ts\n変更種別と削除リンクを付ける"
-  body: "MarkdownContent.astro\n対象文書の本文差分を取得する"
-  modules: "virtual-modules.ts\ndiffs と file-changes を提供する"
-  groups: "sidebar-groups.ts\n削除ページの配置を決める"
-  markdown: "render-deleted-markdown.ts\n削除内容を HTML に変換する"
-  deleted: "DeletedPage.astro\n削除ページを表示する"
-  apply: "render-body-diff.ts\n本文に差分の目印を付ける"
-
-  body -> apply: "本文と差分"
-  deleted -> markdown: "削除ページの HTML"
-  apply -> markdown: "削除された内容"
-  body -> modules: "本文差分"
-  sidebar -> modules: "変更一覧"
-  deleted -> modules: "削除原本"
-  sidebar -> groups: "配置先"
-}
-
-dev.request -> compare.connect: "対象文書または変更一覧"
-build.start -> compare.connect: "全原本"
-
-compare -> render: "本文差分と変更一覧" {style.stroke-dash: 4}
+entry -> astro: "公開 API"
+astro -> compare: "比較の実装を接続"
+astro -> starlight: "表示部品を登録"
+starlight -> astro: "仮想モジュールとルート情報"
+astro -> browser: "起動と保存キーの生成"
+starlight -> compare: "差分の型と原本パスの正規化"
+starlight -> bodyMarkup: "要素定義から HTML を組み立てる"
+browser -> bodyMarkup: "markup.ts のみを参照"
+compare -> markup: "解析と照合キー"
+astro -> markup: "選ばれた削除原本の解析"
+starlight -> markup: "構文木の照合キーとテキスト"
 ```
+
+#### 比較・描画の主要ファイル間の依存
+
+`compare-documents.ts` が `prepareDiffs()` に Git と Markdown の実装を渡す。`prepareDiffs()` と各実装は同じ `application/ports/` の契約型を参照する。`MarkdownReader` が返す `SourceBlock` と、描画側が受け取る `BodyDiff` は `plan-body-diff.ts` が定義する。
+
+```d2 pad=20 layout=elk title="比較の契約、共有処理、描画の主要な依存"
+direction: down
+
+connect: "integration/astro/\ncompare-documents.ts"
+prepare: "comparison/application/\nprepare-diffs.ts"
+git: "comparison/infrastructure/git/\ngit-source-adapter.ts"
+markdown: "comparison/infrastructure/markdown/\nmarkdown-reader.ts"
+ports: "comparison/application/ports/\nChangedSourceReader・MarkdownReader"
+plan: "comparison/domain/\nplan-body-diff.ts"
+body: "presentation/starlight/\nrender-body-diff.ts"
+deletedPage: "presentation/starlight/\nDeletedPage.astro"
+deleted: "presentation/starlight/\nrender-deleted-body.ts"
+archive: "integration/astro/\nfile-changes.ts"
+parser: "markup/\n本文と frontmatter の解析"
+signature: "markup/\nblock-signature.ts"
+
+connect -> prepare: "実装を渡す"
+connect -> git
+connect -> markdown
+prepare -> ports
+git -> ports: "実装"
+markdown -> ports: "実装"
+ports -> plan: "SourceBlock 型"
+prepare -> plan
+body -> plan: "BodyDiff 型"
+body -> deleted: "本文の削除箇所"
+markdown -> parser
+markdown -> signature
+body -> signature
+deletedPage -> archive: "仮想モジュール経由で構文木を受け取る"
+deletedPage -> deleted: "構文木を渡す"
+archive -> parser: "一致する削除原本だけを読む"
+deleted -> signature
+```
+
+#### ブラウザーでの表示切り替え
 
 ブラウザーの表示切り替えは `presentation/browser/` に置く。押下前と押下後は同じ `syncPage()` を使い、本文とサイドバーに付けた目印をもとに表示を更新する。
 
-```d2 pad=20 title="表示切り替えの押下前・押下後の責務と依存方向"
+```d2 pad=20 title="ボタンの押下前と押下後に表示を更新する流れ"
 direction: down
 
 classes: {
@@ -294,7 +300,7 @@ base -> on: "あり"
 
 削除前の既定 ID の復元にも同じサーバーモジュールを使う。公開されている `astro/package.json` を起点に、その Astro インストールの `dist/content/utils.js` にある非公開の `getContentEntryIdAndSlug` に解決する。Astro のルート URL を共通の基準ディレクトリとして、原本の相対パスをファイル URL に変換する。このファイル URL は削除原本の相対パスから組み立てる。対応下限とリポジトリで使う Astro のバージョンで、この参照と削除ページのリンクを検証する。
 
-描画時の Starlight ルート取得と、比較結果の削除原本にルート情報を付ける処理は、`integration/astro/route-data.ts` で扱う。削除原本の変換に必要な URL・ロケールの解決関数は `file-changes` 仮想モジュールから渡す。これにより、比較を無効にした状態で手動の切り替えボタンがルート取得用の部品を読み込める。
+描画時の Starlight ルート取得は `integration/astro/route-data.ts` が扱う。削除原本へのルート情報の付与と、ID・ロケールで選んだ原本の構文木の取得は `integration/astro/file-changes.ts` が扱う。URL・ロケールの解決関数は `file-changes` 仮想モジュールから渡す。ビルド時は比較済みのスナップショットから索引を一度作る。
 
 Starlight の公開 API で同じ値を取得できるようになった場合は、連携部分で移行する。対応バージョンに対する開発・静的ビルドの統合テストで、この内部契約が変わった場合に検出する。比較を登録した構成で必要な内部参照を読み込めない場合は、参照先が分かるエラーとして扱う。ブラウザー向けモジュールの入力は既存の表示設定と DOM 属性に限る。
 
@@ -302,16 +308,16 @@ Starlight の公開 API で同じ値を取得できるようになった場合�
 
 差分データ、内部設定、元コンポーネントの参照は `virtual:starlight-diff/` 配下の仮想モジュールで渡す。
 
-| 名前                  | 内容                                           | ビルド時                       | 開発時                               | 利用者                              |
-| --------------------- | ---------------------------------------------- | ------------------------------ | ------------------------------------ | ----------------------------------- |
-| `diffs`               | 原本パスごとの本文差分                         | 計算済みの値                   | 原本1件を比較する関数                | `MarkdownContent.astro`             |
-| `file-changes`        | 変更一覧、削除ページのルート情報、自動生成設定 | 変換済み一覧を返す非同期関数   | 全原本を比較して一覧を返す非同期関数 | `sidebar.ts`・`DeletedPage.astro`   |
-| `config`              | 内部設定                                       | 固定値                         | 固定値                               | `DiffToggle.astro`・`client`        |
-| `original-components` | 登録時点の `Header`・`ThemeSelect`             | 再エクスポート                 | 再エクスポート                       | `Header.astro`・`ThemeSelect.astro` |
-| `markdown-content`    | 登録時点の `MarkdownContent`                   | 再エクスポート                 | 再エクスポート                       | `MarkdownContent.astro`             |
-| `client`              | 制御スクリプトの起動                           | 内部設定を渡して起動するコード | 同左                                 | `page` スクリプト                   |
+| 名前                  | 内容                                       | ビルド時                                     | 開発時                                             | 利用者                              |
+| --------------------- | ------------------------------------------ | -------------------------------------------- | -------------------------------------------------- | ----------------------------------- |
+| `diffs`               | 原本パスごとの本文差分                     | 計算済みの値                                 | 原本1件を比較する関数                              | `MarkdownContent.astro`             |
+| `file-changes`        | 変更一覧、削除ページの構文木、自動生成設定 | 変換済み一覧と選択した構文木を返す非同期関数 | 全原本を再比較して一覧または構文木を返す非同期関数 | `sidebar.ts`・`DeletedPage.astro`   |
+| `config`              | 内部設定                                   | 固定値                                       | 固定値                                             | `DiffToggle.astro`・`client`        |
+| `original-components` | 登録時点の `Header`・`ThemeSelect`         | 再エクスポート                               | 再エクスポート                                     | `Header.astro`・`ThemeSelect.astro` |
+| `markdown-content`    | 登録時点の `MarkdownContent`               | 再エクスポート                               | 再エクスポート                                     | `MarkdownContent.astro`             |
+| `client`              | 制御スクリプトの起動                       | 内部設定を渡して起動するコード               | 同左                                               | `page` スクリプト                   |
 
-`file-changes` の変更一覧取得関数はデフォルトエクスポート、`autogeneratedSections` は名前付きエクスポートとする。ルートと原本の対応はサーバー側で解決する。
+`file-changes` の変更一覧取得関数はデフォルトエクスポート、`autogeneratedSections` と削除ページ取得関数 `getDeletedPage` は名前付きエクスポートとする。ルートと原本の対応はサーバー側で解決する。
 
 ## ビルド時と開発時の流れ
 
@@ -365,7 +371,7 @@ body -> reader: "HTML" { style.stroke-dash: 4 }
 | 編集・基準の更新   | 次のビルドで反映             | 再読み込みで反映                   |
 | 比較の失敗         | ビルドを失敗させる           | その要求のエラーとして伝播する     |
 
-開発時は、サイドバーのあるページで変更一覧を取得する。削除ページは原本の検索にも変更一覧を使う。本文用の比較は、描画する `docs` エントリーとコレクションの原本パスが一致するときに行う。
+開発時は、サイドバーのあるページで変更一覧を取得する。削除ページの取得時も再比較し、一致する原本だけを解析する。本文用の比較は、描画する `docs` エントリーとコレクションの原本パスが一致するときに行う。
 
 ## ブラウザーとの境界
 

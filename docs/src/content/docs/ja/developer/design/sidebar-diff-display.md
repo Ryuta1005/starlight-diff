@@ -16,7 +16,7 @@ classes: {
   deleted: { style: { fill: "#fee2e2"; stroke: "#dc2626"; font-color: "#7f1d1d" } }
 }
 
-changes: "変更一覧" {
+changes: "サーバーの仮想モジュール" {
   added: "added" { class: added }
   modified: "modified" { class: modified }
   deleted: "deleted" { class: deleted }
@@ -119,20 +119,20 @@ ancestor -> p4: "いいえ"
 
 注入するルートは `/[...locale]/diff/deleted/[id]`。アーカイブ ID はプロジェクト相対の原本パスを base64url にした値を使う。削除前のエントリー ID から確定したロケールがある場合は、そのロケールをルートに含める。サイドバーの URL、静的生成のパラメーター、開発時の検索は同じアーカイブ ID とロケールを使う。URL の整形は Starlight に委ねる。
 
-削除原本からこれらの値を求める処理は、[サーバー側の Astro / Starlight 連携](../architecture/#starlight-のルート解決)が引き受ける。静的ビルドでは比較済みの削除一覧をサーバーモジュールで一度変換し、開発時は再比較した結果を取得ごとに変換する。開発時に一致する削除原本が存在した場合と、静的生成で削除原本を受け取った場合は、描画前にリクエストの `Astro.locals` に削除ページであることを記録する。
+削除原本からこれらの値を求める処理は、[サーバー側の Astro / Starlight 連携](../architecture/#starlight-のルート解決)が引き受ける。静的ビルドでは比較済みの削除一覧をサーバーモジュールで一度変換し、開発時は再比較した結果を取得ごとに変換する。サイドバーと静的ルートの列挙にはルート情報とメタデータを渡す。削除ページの描画時は、仮想モジュールが ID とロケールに一致する原本だけを `markup/` で解析し、構文木とメタデータを返す。静的生成では URL の正規化に備え、列挙時の ID とロケールを照合に使う。描画前にリクエストの `Astro.locals` に削除ページであることを記録する。
 
 ```d2 pad=20 title="開発時の例：削除ページを開いてから表示するまで"
 shape: sequence_diagram
 
 reader: "ブラウザー"
 route: "DeletedPage.astro"
-changes: "変更一覧"
-render: "render-deleted-markdown.ts"
+changes: "サーバーの仮想モジュール"
+render: "render-deleted-body.ts"
 
 reader -> route: "id と言語で要求"
 route -> changes: "削除原本を探す"
-changes -> route: "基準側の Markdown" { style.stroke-dash: 4 }
-route -> render: "静的な HTML に変換"
+changes -> route: "基準側の構文木とメタデータ" { style.stroke-dash: 4 }
+route -> render: "構文木を静的な HTML に変換"
 render -> route: "本文 + 目次の見出し" { style.stroke-dash: 4 }
 route -> reader: "StarlightPage で表示" { style.stroke-dash: 4 }
 ```

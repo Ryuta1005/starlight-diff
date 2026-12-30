@@ -1,29 +1,26 @@
 ---
-import getFileChanges from 'virtual:starlight-diff/file-changes';
+import getFileChanges, { getDeletedPage } from 'virtual:starlight-diff/file-changes';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import type { DeletedDocument } from '../../../integration/astro/route-data.js';
-import { renderDeletedMarkdown } from '../render-deleted-markdown.js';
+import { renderDeletedBody } from '../render-deleted-body';
 
 interface Props {
-	document?: DeletedDocument;
+	archiveKey?: { id: string; locale?: string };
 }
 
 export async function getStaticPaths() {
 	const { deleted } = await getFileChanges();
-	return deleted.map((document) => ({
-		params: { id: document.id, locale: document.locale },
-		props: { document },
-	}));
+	return deleted.map(({ id, locale }) => {
+		const archiveKey = { id, locale };
+		return { params: { ...archiveKey }, props: { archiveKey } satisfies Props };
+	});
 }
 
-const document =
-	Astro.props.document ??
-	(await getFileChanges()).deleted.find(
-		({ id, locale }) => id === Astro.params.id && locale === Astro.params.locale,
-	);
+// Astro normalizes static route parameters, but the archive lookup needs the original key.
+const { id, locale } = Astro.props.archiveKey ?? Astro.params;
+const document = await getDeletedPage(id, locale);
 if (!document) return new Response(null, { status: 404 });
 Astro.locals.starlightDiffDeletedPage = true;
-const { html, headings } = renderDeletedMarkdown(document.markdown);
+const { html, headings } = renderDeletedBody(document.body);
 ---
 
 <StarlightPage

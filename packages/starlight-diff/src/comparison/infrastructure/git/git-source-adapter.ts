@@ -3,10 +3,10 @@ import { readFile, realpath, stat } from 'node:fs/promises';
 import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import picomatch from 'picomatch';
-import { resolveDocsPath } from '../../application/document-source-path.js';
-import type { ChangedSourceReader } from '../../application/ports/changed-source-reader.js';
-import type { SourceChange } from '../../domain/document-change.js';
-import { createSimpleGitClient } from './simple-git-client.js';
+import { resolveDocsPath } from '../../application/document-source-path';
+import type { ChangedSourceReader } from '../../application/ports/changed-source-reader';
+import type { SourceChange } from '../../domain/document-change';
+import { createSimpleGitClient } from './simple-git-client';
 
 interface ComparisonBase {
 	name: string;

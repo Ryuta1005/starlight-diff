@@ -1,10 +1,7 @@
-import type { ComparisonProject } from '../../comparison/application/ports/changed-source-reader.js';
-import {
-	type ComparisonOptions,
-	prepareDiffs,
-} from '../../comparison/application/prepare-diffs.js';
-import { collectChangedSources } from '../../comparison/infrastructure/git/git-source-adapter.js';
-import { markdownReader } from '../../comparison/infrastructure/markdown/markdown-reader.js';
+import type { ComparisonProject } from '../../comparison/application/ports/changed-source-reader';
+import { type ComparisonOptions, prepareDiffs } from '../../comparison/application/prepare-diffs';
+import { collectChangedSources } from '../../comparison/infrastructure/git/git-source-adapter';
+import { markdownReader } from '../../comparison/infrastructure/markdown/markdown-reader';
 
 export function compareDocuments(
 	project: ComparisonProject,

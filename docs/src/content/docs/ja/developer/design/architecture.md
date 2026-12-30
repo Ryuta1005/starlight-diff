@@ -45,6 +45,41 @@ links -> browser
 
 比較に Astro や HTML の型を持ち込まない。本文と削除ページは、過去の Markdown を静的な要素に変換する処理を共有する。サイドバーは過去の本文を解析しない。各機能のスタイルが共通の表示状態を参照する。
 
+## Feature の公開境界と内部構造
+
+以下は移行先の設計である。現行コードには移行前の直接参照が残る。
+
+`body-diff`、`comparison`、`deleted-pages`、`display-mode`、`markup`、`sidebar` を Feature とする。各 Feature は `api/index.ts` を他 Feature と Astro 統合に公開し、実装を `internal/` に置く。各 Feature 内には必要なレイヤーだけを設ける。npm 利用者への公開は別の境界であり、`package.json` の `exports` を正とする。既存の `starlight-diff/components/DiffToggle.astro` は実体を直接指し、公開用ラッパーを追加しない。
+
+| 依存元         | 同一 Feature 内で依存できるレイヤー               |
+| -------------- | ------------------------------------------------- |
+| api            | presentation、infrastructure、application、domain |
+| presentation   | application、domain                               |
+| infrastructure | application、domain                               |
+| application    | domain                                            |
+| domain         | なし                                              |
+
+同一レイヤー内の依存も許可する。他 Feature の `internal/` は型だけでも参照しない。型依存を含め Feature 間の循環を禁止する。処理を提供するファイル名は原則として動詞で始め、モデルやデータ構造は名詞で表す。HAST のように処理の中心となる既存表現は必要に応じて使い、形式をそろえるためだけの中間モデルやレイヤーを作らない。
+
+### Feature 間の依存
+
+- `integration/astro` は各 Feature の API を組み立てる。
+- `body-diff` は `comparison` と `markup`、`deleted-pages` は `comparison` と `markup`、`sidebar` は `comparison` の API に依存する。
+- `comparison` は Markdown の行補正を求めるため `markup` の API に依存する。`markup` は比較結果に依存しない。
+- `display-mode` は独立した表示状態を管理する。`markup` は過去の Markdown の安全な変換と位置合わせを提供する。
+
+`comparison/api` は Git adapter を生成し、変更原本を読む契約と共に application の比較処理を呼び出す。application は具体的な Git 実装を参照しない。公開対象は呼び出し側に必要な比較操作、原本パス操作と結果型とし、reader や Git の内部型は公開しない。
+
+### Astro の接続とリソース
+
+Astro への登録が必要なコンポーネント、middleware、CSS のパスは所有 Feature の API が提供し、統合層はその値を使用する。Feature の内部パスを統合層で組み立てない。Feature 内で完結する描画補助処理は公開しない。
+
+現在のルート情報を読む契約は、`body-diff` と `display-mode` がそれぞれ必要な情報を定義し、所有する。本文側には route の有無、entry の collection・id・filePath、Content の有無を渡し、表示切り替え側には collection・filePath・Content の有無を渡す。各契約の宣言は所有 Feature に置き、Astro 統合が契約を実装して virtual module を供給する。統合層は `Astro.locals.starlightRoute` の取得と、Starlight ページ外で発生する既知の例外を未取得として扱う処理を担う。取得不能時の既存の props と entry 照合、削除ページの印、404 判定は維持する。virtual module の宣言、提供元、利用先を依存契約として記録し、Feature から統合層への逆依存を含む静的解析で見えない接続も検査・レビューする。契約の分離に不要な実装や抽象化は強制しない。
+
+### 依存の自動検証
+
+dependency-cruiser を TypeScript の依存検査の第一候補とする。型だけの依存を含む設定とフォルダ単位の循環検査を使い、Feature 境界とレイヤー方向を検査する。通常・型 import、再 export、静的文字列の動的 import と、意図的な違反を含む fixture で確認する。`.astro` の内部、生成された virtual module、動的に組み立てたパスは検査対象から漏れ得る。既存ツールで Astro 内の import を補完できるか実装時に確認し、TypeScript と Astro にまたがる循環も含め検出範囲と未検出範囲を明示する。大規模な独自解析器は導入しない。
+
 ## ビルド時と開発時の流れ
 
 |                            | 開発サーバー                                               | 静的ビルド                                   |
@@ -57,7 +92,7 @@ Astro が再利用する HTML に比較結果を焼き込まない。変更行�
 
 ## プラグイン設定
 
-[公開設定](../../specs/004_plugin-configuration/#設定項目)のうち、`baseBranch` の省略で比較を無効にする。手動配置したボタンが無効状態を判別できるよう内部設定だけは供給する。空白だけのブランチ名は比較エラー、boolean 以外の `defaultVisible` は設定エラーとする。
+[公開設定](../../specs/004_plugin-configuration/#設定項目)のうち、`baseBranch` の省略で比較を無効にする。手動配置したボタンが無効状態を判別できるよう内部設定を供給し、`DiffToggle.astro` の静的 import が解決できる対応する virtual module も登録する。比較無効の設定で手動配置した `DiffToggle` のビルドと動作を確認する。空白だけのブランチ名は比較エラー、boolean 以外の `defaultVisible` は設定エラーとする。
 
 有効時は Markdown 変換、本文、ヘッダー、テーマ選択、CSS、初期状態と操作用スクリプトを登録し、既存のコンポーネントを包む。ルート middleware が使えるときはサイドバーと削除ページのルートも登録する。初期表示が OFF でも比較する。
 

@@ -1,4 +1,5 @@
 import type { ChangeRange } from '../../comparison/domain/change-range';
+import { compareText } from './text-diff';
 
 export interface BlockRange {
 	isParagraph: boolean;
@@ -8,6 +9,30 @@ export interface BlockRange {
 
 function overlap<T extends BlockRange>(blocks: T[], start: number, count: number) {
 	return blocks.filter((block) => block.start < start + count && block.end >= start);
+}
+
+function sharedWordLength(before: string, after: string) {
+	return compareText(before, after)
+		.filter((part) => !part.added && !part.removed)
+		.reduce((length, part) => length + part.value.trim().length, 0);
+}
+
+// A hunk can include an insertion or deletion on either side of an edit.
+function preferTrailingParagraph<T extends BlockRange>(
+	before: T[],
+	after: T[],
+	paragraphText?: (block: T) => string,
+) {
+	if (before.length === after.length) return false;
+	const oldLast = before.at(-1);
+	const newLast = after.at(-1);
+	if (!oldLast?.isParagraph || !newLast?.isParagraph) return false;
+	if (before[0].isParagraph !== after[0].isParagraph) return true;
+	if (!before[0].isParagraph || !paragraphText) return false;
+	return (
+		sharedWordLength(paragraphText(oldLast), paragraphText(newLast)) >
+		sharedWordLength(paragraphText(before[0]), paragraphText(after[0]))
+	);
 }
 
 // A zero count names the preceding line. Extend the boundary by one unchanged line
@@ -29,6 +54,7 @@ export function* changedBlocks<T extends BlockRange>(
 	previous: T[],
 	current: T[],
 	ranges: ChangeRange[],
+	paragraphText?: (block: T) => string,
 ) {
 	const seen = new Set<T>();
 	for (const { oldStart, oldCount, newStart, newCount } of ranges) {
@@ -44,17 +70,9 @@ export function* changedBlocks<T extends BlockRange>(
 		for (const block of [...before, ...after]) seen.add(block);
 		if (!after.length && !before.length) continue;
 		const next = current.find((block) => block.start >= newStart + (newCount || 1));
-		// A heading can be added or removed just before an edited paragraph in the same hunk.
-		const oldLast = before.at(-1);
-		const newLast = after.at(-1);
-		if (
-			oldLast?.isParagraph &&
-			newLast?.isParagraph &&
-			before.length !== after.length &&
-			before[0].isParagraph !== after[0].isParagraph
-		) {
-			yield { before: before.slice(0, -1), after: after.slice(0, -1), next: newLast };
-			yield { before: [oldLast], after: [newLast], next };
+		if (preferTrailingParagraph(before, after, paragraphText)) {
+			yield { before: before.slice(0, -1), after: after.slice(0, -1), next: after.at(-1) };
+			yield { before: before.slice(-1), after: after.slice(-1), next };
 		} else {
 			yield { before, after, next };
 		}

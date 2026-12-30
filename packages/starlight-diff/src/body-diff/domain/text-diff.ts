@@ -22,3 +22,16 @@ function itemText(value: string) {
 export function compareItems(before: string[], after: string[]) {
 	return diffArrays(before.map(itemText), after.map(itemText));
 }
+
+interface List {
+	items: string[];
+	start: number | undefined;
+}
+
+export function compareList(before: List, after: List) {
+	const edits = compareItems(before.items, after.items);
+	if (edits.some(({ added, removed }) => added || removed)) return { edits };
+	if (before.start !== undefined && after.start !== undefined && before.start !== after.start)
+		return { startChange: { before: before.start, after: after.start } };
+	return {};
+}

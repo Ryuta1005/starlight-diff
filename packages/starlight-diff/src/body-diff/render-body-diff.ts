@@ -63,7 +63,8 @@ function decorate(root: Root, diff: Exclude<BodyDiff, string>) {
 		insertions.set(anchor, elements);
 	}
 	let edited = false;
-	for (const { before, after, next } of changedBlocks(previous, current, diff.ranges)) {
+	const changes = changedBlocks(previous, current, diff.ranges, (block) => text(block.node));
+	for (const { before, after, next } of changes) {
 		for (const [index, block] of after.entries()) {
 			const node = block.node;
 			const old = before[index]?.node;

@@ -1,7 +1,8 @@
 // Astro's Markdown loader trims the body. MDX retains the original line numbers.
 export function frontmatterEnd(source: string) {
-	const match = /^\uFEFF?---[\t ]*\r?\n[\s\S]*?^---[\t ]*(?=\r?$)/m.exec(source);
-	return match?.index === 0 ? match[0].length : 0;
+	// Astro accepts a BOM or blank lines before the opening YAML or TOML fence.
+	const match = /^(?:\uFEFF?|\s*\n)(---|\+\+\+)[\s\S]*?\n\1/.exec(source);
+	return match?.[0].length ?? 0;
 }
 
 export function lineOffset(sourcePath: string, source: string) {

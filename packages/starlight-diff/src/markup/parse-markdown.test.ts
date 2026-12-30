@@ -17,9 +17,17 @@ describe('archived Markdown metadata', () => {
 		expect(readMetadata(source).slug).toBe(slug);
 	});
 
-	it('preserves body line positions after CRLF frontmatter with a byte order mark', () => {
-		const source = '\uFEFF---\r\ntitle: Hidden metadata\r\n---\r\n\r\n# Visible\r\n';
-
+	it.each([
+		{
+			format: 'CRLF frontmatter with a byte order mark',
+			source: '\uFEFF---\r\ntitle: Hidden metadata\r\n---\r\n\r\n# Visible\r\n',
+		},
+		{ format: 'TOML frontmatter', source: '+++\ntitle = "Hidden"\n+++\n\n# Visible\n' },
+		{
+			format: 'a blank line and YAML frontmatter',
+			source: '\n---\ntitle: Hidden\n---\n# Visible\n',
+		},
+	])('preserves only the body at its original line after $format', ({ source }) => {
 		expect(markdownBody(source)).toMatchObject({
 			type: 'root',
 			children: [

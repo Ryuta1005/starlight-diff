@@ -185,6 +185,47 @@ describe('paragraphs', () => {
 				'<p data-sl-lines="3-3">Use Node.js <del class="starlight-diff-inline-removed" data-starlight-diff-toggle="inline-removed">22</del><ins class="starlight-diff-inline-added" data-starlight-diff-toggle="inline-added">24</ins>.</p>',
 		);
 	});
+	describe('a paragraph edit and another paragraph in the same hunk', () => {
+		const versionEdit =
+			'Use Node.js <del class="starlight-diff-inline-removed" data-starlight-diff-toggle="inline-removed">22</del><ins class="starlight-diff-inline-added" data-starlight-diff-toggle="inline-added">24</ins>.';
+
+		it('marks only the preceding paragraph as added and keeps the edit inline', () => {
+			const result = replace(
+				'Use Node.js 22.',
+				'<p data-sl-lines="1-1">Intro.</p><p data-sl-lines="3-3">Use Node.js 24.</p>',
+				1,
+				3,
+			);
+			expect(result).toBe(
+				'<div class="starlight-diff-added" data-starlight-diff-toggle="added-wrapper"><p data-sl-lines="1-1">Intro.</p></div>' +
+					`<p data-sl-lines="3-3">${versionEdit}</p>`,
+			);
+		});
+		it('marks only the following paragraph as added and keeps the edit inline', () => {
+			const result = replace(
+				'Use Node.js 22.',
+				'<p data-sl-lines="1-1">Use Node.js 24.</p><p data-sl-lines="3-3">Intro.</p>',
+				1,
+				3,
+			);
+			expect(result).toBe(
+				`<p data-sl-lines="1-1">${versionEdit}</p>` +
+					'<div class="starlight-diff-added" data-starlight-diff-toggle="added-wrapper"><p data-sl-lines="3-3">Intro.</p></div>',
+			);
+		});
+		it('restores only the preceding paragraph as removed and keeps the edit inline', () => {
+			const result = replace(
+				'Intro.\n\nUse Node.js 22.',
+				'<p data-sl-lines="1-1">Use Node.js 24.</p>',
+				3,
+				1,
+			);
+			expect(result).toBe(
+				'<div class="starlight-diff-removed" data-starlight-diff-toggle="removed-block" data-pagefind-ignore><p>Intro.</p></div>' +
+					`<p data-sl-lines="1-1">${versionEdit}</p>`,
+			);
+		});
+	});
 	it('separates an edited paragraph from an added section in one hunk', () => {
 		const result = replace(
 			'Use Node.js 22.',

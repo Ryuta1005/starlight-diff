@@ -6,7 +6,7 @@ import {
 	bodyDiffMarker,
 } from '../presentation/ui/body-diff/markup';
 import { ascendingListStart, classes, listItems, removedContent, text } from './content';
-import { compareItems } from './domain/text-diff';
+import { compareList } from './domain/text-diff';
 
 function listStartNote(before: number, after: number): Element {
 	return createBodyDiffElement(bodyDiffElement.listStartChange, [
@@ -24,19 +24,13 @@ function listStartNote(before: number, after: number): Element {
 export function applyListDiff(current: Element, previous: Element) {
 	const oldItems = listItems(previous);
 	const newItems = listItems(current);
-	const edits = compareItems(oldItems.map(text), newItems.map(text));
-	if (edits.every(({ added, removed }) => !added && !removed)) {
-		const before = ascendingListStart(previous);
-		const after = ascendingListStart(current);
-		if (
-			before !== undefined &&
-			after !== undefined &&
-			before !== after &&
-			Number(current.properties.dataSlStart) === after
-		)
-			return { changed: true, note: listStartNote(before, after) };
-		return { changed: false };
-	}
+	const { edits, startChange } = compareList(
+		{ items: oldItems.map(text), start: ascendingListStart(previous) },
+		{ items: newItems.map(text), start: ascendingListStart(current) },
+	);
+	if (startChange && Number(current.properties.dataSlStart) === startChange.after)
+		return { changed: true, note: listStartNote(startChange.before, startChange.after) };
+	if (!edits) return { changed: false };
 	if (current.tagName === 'ol' && edits.some(({ removed }) => removed)) {
 		// Keep the current numbering when historical items are inserted into the list.
 		const step = current.properties.reversed ? -1 : 1;

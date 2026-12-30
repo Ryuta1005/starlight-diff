@@ -139,8 +139,9 @@ function listDiff(current: Element, previous: Element): ListDiff {
 	const edits = diffArrays(oldItems, newItems, {
 		comparator: (a, b) => signature(a) === signature(b),
 	});
-	if (edits.length === 1 && !edits[0].added && !edits[0].removed) {
-		const isOrderedList = current.tagName === 'ol';
+	const itemsUnchanged = edits.every(({ added, removed }) => !added && !removed);
+	if (itemsUnchanged) {
+		const hasNumberedItems = current.tagName === 'ol' && newItems.length > 0;
 		const isAscending =
 			current.properties.reversed === undefined && previous.properties.reversed === undefined;
 		const hasExplicitFirstNumber =
@@ -148,7 +149,7 @@ function listDiff(current: Element, previous: Element): ListDiff {
 		const before = Number(previous.properties.start ?? 1);
 		const after = Number(current.properties.start ?? 1);
 		const startChanged =
-			isOrderedList && isAscending && !hasExplicitFirstNumber && before !== after;
+			hasNumberedItems && isAscending && !hasExplicitFirstNumber && before !== after;
 		return startChanged ? { changed: true, startChange: [before, after] } : { changed: false };
 	}
 	if (current.tagName === 'ol' && edits.some(({ removed }) => removed)) {

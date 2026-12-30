@@ -6,6 +6,7 @@ import type { BodyDiff } from '../../comparison/domain/plan-body-diff.js';
 import {
 	ascendingListStart,
 	blockSignature,
+	listItems,
 	normalizeQuotes,
 	text,
 } from '../../markup/block-signature.js';
@@ -58,6 +59,15 @@ function element(
 	};
 }
 
+function removedInlineText(value: string): Element {
+	return element(
+		'del',
+		'starlight-diff-inline-removed',
+		[{ type: 'text', value }],
+		'inline-removed',
+	);
+}
+
 // Rewrites the rendered paragraph in place against the old one's text, because the rendered
 // text, not the source, is what the reader sees. Returns false when nothing differs.
 function applyInlineDiff(current: Element, previous: Element) {
@@ -88,14 +98,7 @@ function applyInlineDiff(current: Element, previous: Element) {
 			while (offset < child.value.length && index < parts.length) {
 				const part = parts[index];
 				if (part.removed) {
-					result.push(
-						element(
-							'del',
-							'starlight-diff-inline-removed',
-							[{ type: 'text', value: part.value }],
-							'inline-removed',
-						),
-					);
+					result.push(removedInlineText(part.value));
 					index++;
 					continue;
 				}
@@ -121,15 +124,7 @@ function applyInlineDiff(current: Element, previous: Element) {
 	if (descendants(current, (node) => node.tagName === 'img').length) return false;
 	rewrite(current);
 	for (const part of parts.slice(index)) {
-		if (part.removed)
-			(last ?? current.children).push(
-				element(
-					'del',
-					'starlight-diff-inline-removed',
-					[{ type: 'text', value: part.value }],
-					'inline-removed',
-				),
-			);
+		if (part.removed) (last ?? current.children).push(removedInlineText(part.value));
 	}
 	return true;
 }
@@ -137,12 +132,8 @@ function applyInlineDiff(current: Element, previous: Element) {
 // Matches the rendered list items to the old ones and marks removed and added items in place.
 // Returns false when no item differs.
 function applyListDiff(current: Element, previous: Element) {
-	const items = (list: Element) =>
-		list.children.filter(
-			(child): child is Element => child.type === 'element' && child.tagName === 'li',
-		);
-	const oldItems = items(previous);
-	const newItems = items(current);
+	const oldItems = listItems(previous);
+	const newItems = listItems(current);
 	const edits = diffArrays(oldItems, newItems, {
 		comparator: (a, b) => signature(a) === signature(b),
 	});
@@ -226,7 +217,7 @@ function placeDeletions(
 	return insertions;
 }
 
-function listStartChange(before: number, after: number): Element {
+function listStartNote(before: number, after: number): Element {
 	const change = element(
 		'span',
 		'starlight-diff-list-start-change',
@@ -247,7 +238,7 @@ function plannedListStartChange(
 	edit: Extract<PlannedEdit, { kind: 'list-start' }>,
 ): Element | undefined {
 	if (ascendingListStart(node) !== edit.after) return;
-	return listStartChange(edit.before, edit.after);
+	return listStartNote(edit.before, edit.after);
 }
 
 export function renderBodyDiff(html: string, diff: BodyDiff<Element>): string {

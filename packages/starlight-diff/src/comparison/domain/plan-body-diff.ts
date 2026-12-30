@@ -26,10 +26,6 @@ interface BlockDiff<Node> {
 
 export type BodyDiff<Node> = 'new-page' | BlockDiff<Node>;
 
-function isList(kind: SourceBlock<unknown>['kind']) {
-	return kind === 'unordered-list' || kind === 'ordered-list';
-}
-
 // Length of the words both texts keep. Whitespace is excluded so spacing alone is not similarity.
 function sharedWordLength(oldText: string, currentText: string) {
 	return diffWordsWithSpace(oldText, currentText)
@@ -37,76 +33,79 @@ function sharedWordLength(oldText: string, currentText: string) {
 		.reduce((length, part) => length + part.value.trim().length, 0);
 }
 
-// An edit pairs a removed block with an added block. Only a sole replacement is paired
-// without further evidence; otherwise the two blocks must share more than half of their text.
+function sharesMostText(before: SourceBlock<unknown>, after: SourceBlock<unknown>) {
+	const longerLength = Math.max(before.text.length, after.text.length);
+	return sharedWordLength(before.text, after.text) * 2 > longerLength;
+}
+
+// Whether a removed and an added block are the same block edited, rather than a deletion
+// plus an insertion. A sole replacement is trusted by position; otherwise a paragraph needs
+// shared text, and lists, which have no words to compare, are never paired.
+function canPairAsEdit(
+	before: SourceBlock<unknown>,
+	after: SourceBlock<unknown>,
+	isSoleReplacement: boolean,
+) {
+	if (before.kind !== after.kind) return false;
+	switch (before.kind) {
+		case 'paragraph':
+			// A markup-only edit has no words to highlight, so it needs the block diff.
+			return before.text !== after.text && (isSoleReplacement || sharesMostText(before, after));
+		case 'ordered-list':
+		case 'unordered-list':
+			return isSoleReplacement;
+		default:
+			return false;
+	}
+}
+
+// A list whose items are unchanged differs only in its start number.
+function listStartChange(before: SourceBlock<unknown>, after: SourceBlock<unknown>) {
+	if (before.signature !== after.signature) return;
+	const { listStart: oldStart } = before;
+	const { listStart: newStart } = after;
+	if (oldStart === undefined || newStart === undefined || oldStart === newStart) return;
+	return { kind: 'list-start' as const, before: oldStart, after: newStart };
+}
+
 function blockEdit<Node>(
 	before: SourceBlock<Node>,
 	after: SourceBlock<Node>,
 	isSoleReplacement: boolean,
 ): BlockEdit<Node> | undefined {
-	if (before.kind !== after.kind) return;
-	if (isList(before.kind)) {
-		if (!isSoleReplacement) return;
-		const itemsUnchanged = before.signature === after.signature;
-		const oldStart = before.listStart;
-		const newStart = after.listStart;
-		if (itemsUnchanged && oldStart !== undefined && newStart !== undefined && oldStart !== newStart)
-			return { kind: 'list-start', before: oldStart, after: newStart };
-		return { kind: 'list', before: before.node };
-	}
-	if (before.kind !== 'paragraph') return;
-	// A markup-only edit needs the block diff because there are no words to highlight.
-	if (before.text === after.text) return;
-	if (isSoleReplacement) return { kind: 'paragraph', before: before.node };
-	const longerLength = Math.max(before.text.length, after.text.length);
-	if (sharedWordLength(before.text, after.text) * 2 > longerLength)
-		return { kind: 'paragraph', before: before.node };
+	if (!canPairAsEdit(before, after, isSoleReplacement)) return;
+	if (before.kind === 'paragraph') return { kind: 'paragraph', before: before.node };
+	return listStartChange(before, after) ?? { kind: 'list', before: before.node };
 }
 
 // Pair edits from both ends of a changed range. Unpaired blocks are insertions or deletions.
-// `unpaired` keeps the offsets of blocks not yet paired; `first` is inclusive and `end` exclusive.
 function recordBlockChanges<Node>(
 	plan: BlockDiff<Node>,
-	newStart: number,
+	start: number,
 	removed: SourceBlock<Node>[],
 	added: SourceBlock<Node>[],
 ) {
-	const unpaired = {
-		removed: { first: 0, end: removed.length },
-		added: { first: 0, end: added.length },
-	};
-	const remaining = (side: { first: number; end: number }) => side.end - side.first;
-	while (remaining(unpaired.removed) && remaining(unpaired.added)) {
-		const isSoleReplacement = remaining(unpaired.removed) === 1 && remaining(unpaired.added) === 1;
-		const front = blockEdit(
-			removed[unpaired.removed.first],
-			added[unpaired.added.first],
-			isSoleReplacement,
-		);
+	// Indices into the current blocks; the unpaired added blocks lie in [firstUnpaired, endUnpaired).
+	let firstUnpaired = start;
+	let endUnpaired = start + added.length;
+	while (removed.length && added.length) {
+		const isSoleReplacement = removed.length === 1 && added.length === 1;
+		const front = blockEdit(removed[0], added[0], isSoleReplacement);
 		if (front) {
-			plan.edited.push([newStart + unpaired.added.first, front]);
-			unpaired.removed.first++;
-			unpaired.added.first++;
+			plan.edited.push([firstUnpaired++, front]);
+			removed.shift();
+			added.shift();
 			continue;
 		}
-		const back = blockEdit(
-			removed[unpaired.removed.end - 1],
-			added[unpaired.added.end - 1],
-			isSoleReplacement,
-		);
+		const back = blockEdit(removed[removed.length - 1], added[added.length - 1], isSoleReplacement);
 		if (!back) break;
-		unpaired.removed.end--;
-		unpaired.added.end--;
-		plan.edited.push([newStart + unpaired.added.end, back]);
+		plan.edited.push([--endUnpaired, back]);
+		removed.pop();
+		added.pop();
 	}
-	const unpairedRemoved = removed.slice(unpaired.removed.first, unpaired.removed.end);
-	if (unpairedRemoved.length)
-		plan.deleted.push({
-			anchor: newStart + unpaired.added.first,
-			nodes: unpairedRemoved.map((block) => block.node),
-		});
-	for (let index = unpaired.added.first; index < unpaired.added.end; index++)
-		plan.added.push(newStart + index);
+	if (removed.length)
+		plan.deleted.push({ anchor: firstUnpaired, nodes: removed.map((block) => block.node) });
+	for (let index = firstUnpaired; index < endUnpaired; index++) plan.added.push(index);
 }
 
 function overlapsLines<Node>(blocks: SourceBlock<Node>[], start: number, count: number) {

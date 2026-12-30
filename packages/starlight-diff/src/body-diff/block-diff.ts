@@ -1,4 +1,4 @@
-import type { ChangeRange, LineRange } from '../comparison/prepare-diffs';
+import type { ChangeRange, LineRange } from '../comparison/domain/range';
 
 function isEmpty(range: LineRange) {
 	return range.start === range.end;

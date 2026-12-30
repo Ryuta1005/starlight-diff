@@ -1,5 +1,6 @@
 import { collectChangedSources } from '../../comparison/git/git-source-adapter';
-import type { ComparisonProject, SourceOptions } from '../../comparison/prepare-diffs';
+import type { SourceOptions } from '../../comparison/domain/source';
+import type { ComparisonProject } from '../../comparison/prepare-diffs';
 import { prepareDiffs } from '../../comparison/prepare-diffs';
 
 export function compareDocuments(

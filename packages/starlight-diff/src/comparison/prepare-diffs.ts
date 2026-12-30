@@ -1,32 +1,13 @@
 import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lineOffset } from '../markup/source-position';
+import type { ChangeRange } from './domain/range';
+import type { SourceChange, SourceOptions } from './domain/source';
 import { resolveDocsPath } from './document-source-path';
-
-export interface LineRange {
-	start: number;
-	end: number;
-}
-
-export interface ChangeRange {
-	before: LineRange;
-	after: LineRange;
-}
-
-export type SourceChange = { sourcePath: string } & (
-	| { kind: 'added' }
-	| { kind: 'modified'; before: string; after: string; ranges: ChangeRange[] }
-	| { kind: 'deleted'; before: string }
-);
 
 export interface ComparisonProject {
 	root: URL;
 	srcDir: URL;
-}
-
-export interface SourceOptions {
-	docsDir?: string;
-	docsPattern?: string[];
 }
 
 export type ChangedSourceReader = (

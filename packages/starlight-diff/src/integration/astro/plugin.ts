@@ -7,6 +7,7 @@ import { resolveDocsPath } from '../../comparison/api';
 import { deletedPageEntrypoint } from '../../deleted-pages/api';
 import type { ToggleConfig } from '../../display-mode/toggle-controller';
 import { storageKeyForBase } from '../../display-mode/toggle-state';
+import { sidebarMiddlewareEntrypoint, sidebarStylesheet } from '../../sidebar/api';
 import { compareDocuments } from './compare-documents';
 import { sourcePositions } from './markdown-plugin';
 import { clientModuleId, createVirtualModules } from './virtual-modules';
@@ -107,7 +108,7 @@ export default function starlightDiff(options: StarlightDiffConfig): StarlightPl
 			options.hastPlugins.unshift(sourcePositions(resolveDocsPath(astroConfig, selection.docsDir)));
 		}
 		const registerSidebar = typeof addRouteMiddleware === 'function';
-		if (registerSidebar) addRouteMiddleware({ entrypoint: starlightFile('sidebar/sidebar.ts') });
+		if (registerSidebar) addRouteMiddleware({ entrypoint: sidebarMiddlewareEntrypoint });
 
 		// Astro supplies its final project settings after Vite registers the virtual modules.
 		let finalConfig: AstroConfig;
@@ -146,7 +147,7 @@ export default function starlightDiff(options: StarlightDiffConfig): StarlightPl
 		});
 
 		updateConfig({
-			customCss: [...(config.customCss ?? []), starlightFile('sidebar/sidebar-diff.css')],
+			customCss: [...(config.customCss ?? []), sidebarStylesheet],
 			components: {
 				...original,
 				Header: starlightFile('display-mode/Header.astro'),

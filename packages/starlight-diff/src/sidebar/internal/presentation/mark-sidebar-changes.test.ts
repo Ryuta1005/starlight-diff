@@ -1,7 +1,7 @@
 import type getFileChanges from 'virtual:starlight-diff/file-changes';
 import type { StarlightRouteData } from '@astrojs/starlight/route-data';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { onRequest } from './sidebar';
+import { onRequest } from './mark-sidebar-changes';
 
 type Sidebar = StarlightRouteData['sidebar'];
 type Link = Extract<Sidebar[number], { type: 'link' }>;

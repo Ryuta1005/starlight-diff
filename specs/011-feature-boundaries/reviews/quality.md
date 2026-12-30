@@ -35,3 +35,7 @@
 ## deleted-pages 移行
 
 - API から route entrypoint と公開型・操作を提供。`npm run check`、依存 fixture 20 件、ユニット 208 件、削除ページ E2E 25 件、example ビルド、パッケージ検査は成功。失敗・スキップなし。実装・テストの独立レビューに P1 以上の指摘なし。
+
+## sidebar 移行
+
+- API から middleware と CSS の登録パスを提供。`npm run check`、依存 fixture 20 件、ユニット 208 件、関連 E2E 34 件、example ビルド、パッケージ検査は成功。失敗・スキップなし。実装・テストの独立レビューに P1 以上の指摘なし。

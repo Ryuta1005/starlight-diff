@@ -38,25 +38,34 @@ function sharesMostText(before: SourceBlock<unknown>, after: SourceBlock<unknown
 	return sharedWordLength(before.text, after.text) * 2 > longerLength;
 }
 
-// Whether a removed and an added block are the same block edited, rather than a deletion
-// plus an insertion. A sole replacement is trusted by position; otherwise a paragraph needs
-// shared text, and lists, which have no words to compare, are never paired.
+type PairingRule = (
+	before: SourceBlock<unknown>,
+	after: SourceBlock<unknown>,
+	isSoleReplacement: boolean,
+) => boolean;
+
+// Lists have no words to compare, so only their position can justify pairing them.
+const pairsOnlyAsSoleReplacement: PairingRule = (_before, _after, isSoleReplacement) =>
+	isSoleReplacement;
+
+// When a removed and an added block of the same kind are the same block edited rather than
+// a deletion plus an insertion. A sole replacement is trusted by position; a paragraph can
+// also be paired by shared text. Kinds without a diff, such as code, are never paired.
+const pairingRules: Record<SourceBlock<unknown>['kind'], PairingRule> = {
+	// A markup-only edit has no words to highlight, so it needs the block diff.
+	paragraph: (before, after, isSoleReplacement) =>
+		before.text !== after.text && (isSoleReplacement || sharesMostText(before, after)),
+	'ordered-list': pairsOnlyAsSoleReplacement,
+	'unordered-list': pairsOnlyAsSoleReplacement,
+	other: () => false,
+};
+
 function canPairAsEdit(
 	before: SourceBlock<unknown>,
 	after: SourceBlock<unknown>,
 	isSoleReplacement: boolean,
 ) {
-	if (before.kind !== after.kind) return false;
-	switch (before.kind) {
-		case 'paragraph':
-			// A markup-only edit has no words to highlight, so it needs the block diff.
-			return before.text !== after.text && (isSoleReplacement || sharesMostText(before, after));
-		case 'ordered-list':
-		case 'unordered-list':
-			return isSoleReplacement;
-		default:
-			return false;
-	}
+	return before.kind === after.kind && pairingRules[before.kind](before, after, isSoleReplacement);
 }
 
 // A list whose items are unchanged differs only in its start number.

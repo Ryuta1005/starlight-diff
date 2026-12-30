@@ -2,6 +2,12 @@
 
 ## 変更履歴
 
+- 2026-12-30 [本文差分の要素定義](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#描画済み本文への適用)を、UI の構造を定義する `presentation/ui/body-diff/` に移す。
+
+- 2026-12-30 [本文差分の要素定義](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#描画済み本文への適用)を `presentation/body-diff/` にまとめ、ブラウザーのセレクターと DOM 操作を分離する。
+
+- 2026-12-30 [本文差分の目印](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#描画済み本文への適用)を更新。本文レンダラーとブラウザーが使う目印の値を一か所で定義する。
+
 - 2026-12-30 [全体アーキテクチャの依存図](../../docs/src/content/docs/ja/developer/design/architecture.md#責務と依存方向)を更新。モジュール間の関係と、比較・描画の主要ファイルから契約型や `markup/` を使う関係を図にした。
 
 - 2026-12-30 [描画済み本文への適用](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#描画済み本文への適用)を更新。追加ブロックと新規ページで、追加表示の囲みの要素定義を共有する。

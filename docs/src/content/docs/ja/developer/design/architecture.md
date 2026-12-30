@@ -141,7 +141,7 @@ server.sidebar -> browser.toggle: "変更状態の属性"
 
 #### モジュール間の依存
 
-`src/` の公開入口と各ディレクトリの責務を示す。`integration/astro/` は表示部品を登録し、表示側は連携層が用意した仮想モジュールやルート情報を使う。`markup/` の Markdown 解析と照合キーは、[比較と描画で共有する](../line-diff-display/)。
+`src/` の公開入口と各ディレクトリの責務を示す。`integration/astro/` は表示部品を登録し、表示側は連携層が用意した仮想モジュールやルート情報を使う。`presentation/ui/` は表示要素の構造を定義し、本文差分の要素と目印を `body-diff/` に置く。`markup/` は Markdown 原本を構文木へ変換し、frontmatter を読み取る。比較と描画は構文木の照合キーを共有する。[本文差分の設計](../line-diff-display/)を参照。
 
 ```d2 pad=20 title="公開入口と各モジュールの依存"
 direction: down
@@ -153,6 +153,7 @@ starlight: "presentation/starlight/\n本文・サイドバー・削除ページ�
 browser: "presentation/browser/\n描画後の表示切り替え" {
   style: { fill: "#ede9fe"; stroke: "#7c3aed"; font-color: "#4c1d95" }
 }
+bodyMarkup: "presentation/ui/body-diff/\n本文差分の要素と目印の定義"
 markup: "markup/\nMarkdown 解析とブロックの照合"
 
 entry -> astro: "公開 API"
@@ -161,8 +162,11 @@ astro -> starlight: "表示部品を登録"
 starlight -> astro: "仮想モジュールとルート情報"
 astro -> browser: "起動と保存キーの生成"
 starlight -> compare: "差分の型と原本パスの正規化"
+starlight -> bodyMarkup: "要素定義から HTML を組み立てる"
+browser -> bodyMarkup: "markup.ts のみを参照"
 compare -> markup: "解析と照合キー"
-starlight -> markup: "解析と照合キー"
+astro -> markup: "選ばれた削除原本の解析"
+starlight -> markup: "構文木の照合キーとテキスト"
 ```
 
 #### 比較・描画の主要ファイル間の依存
@@ -180,7 +184,8 @@ ports: "comparison/application/ports/\nChangedSourceReader・MarkdownReader"
 plan: "comparison/domain/\nplan-body-diff.ts"
 body: "presentation/starlight/\nrender-body-diff.ts"
 deleted: "presentation/starlight/\nrender-deleted-markdown.ts"
-parser: "markup/\nparse-markdown.ts"
+archive: "integration/astro/\nroute-data.ts"
+parser: "markup/\n本文と frontmatter の解析"
 signature: "markup/\nblock-signature.ts"
 
 connect -> prepare: "実装を渡す"
@@ -196,7 +201,8 @@ body -> deleted: "本文の削除箇所"
 markdown -> parser
 markdown -> signature
 body -> signature
-deleted -> parser
+deleted -> archive: "仮想モジュール経由で構文木を受け取る"
+archive -> parser: "一致する削除原本だけを読む"
 deleted -> signature
 ```
 

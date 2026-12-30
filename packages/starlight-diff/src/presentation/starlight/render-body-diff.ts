@@ -10,6 +10,8 @@ import {
 	normalizeQuotes,
 	text,
 } from '../../markup/block-signature';
+import { bodyDiffElement, createBodyDiffElement } from '../ui/body-diff/elements';
+import { bodyDiffAttribute, bodyDiffClass, bodyDiffMarker } from '../ui/body-diff/markup';
 import { removedContent } from './render-deleted-markdown';
 
 function classes(node: Element): string[] {
@@ -42,34 +44,8 @@ function signature(node: Element): string {
 	return blockSignature(node);
 }
 
-function element(
-	tagName: string,
-	className: string,
-	children: ElementContent[],
-	toggleKind?: string,
-): Element {
-	return {
-		type: 'element',
-		tagName,
-		properties: {
-			className: [className],
-			...(toggleKind === undefined ? {} : { dataStarlightDiffToggle: toggleKind }),
-		},
-		children,
-	};
-}
-
-function addedWrapper(children: ElementContent[]): Element {
-	return element('div', 'starlight-diff-added', children, 'added-wrapper');
-}
-
 function removedInlineText(value: string): Element {
-	return element(
-		'del',
-		'starlight-diff-inline-removed',
-		[{ type: 'text', value }],
-		'inline-removed',
-	);
+	return createBodyDiffElement(bodyDiffElement.removedInline, [{ type: 'text', value }]);
 }
 
 // Rewrites the rendered paragraph in place against the old one's text, because the rendered
@@ -109,9 +85,7 @@ function applyInlineDiff(current: Element, previous: Element) {
 				const length = Math.min(child.value.length - offset, part.value.length - consumed);
 				const chunk = { type: 'text' as const, value: child.value.slice(offset, offset + length) };
 				result.push(
-					part.added
-						? element('ins', 'starlight-diff-inline-added', [chunk], 'inline-added')
-						: chunk,
+					part.added ? createBodyDiffElement(bodyDiffElement.addedInline, [chunk]) : chunk,
 				);
 				offset += length;
 				consumed += length;
@@ -148,12 +122,12 @@ function applyListDiff(current: Element, previous: Element) {
 		let number = Number(current.properties.start ?? (step < 0 ? newItems.length : 1));
 		for (const item of newItems) {
 			const originalValue = item.properties.value;
-			item.properties.dataStarlightDiffOriginalValue =
+			item.properties[bodyDiffAttribute.originalValue.hast] =
 				originalValue === undefined ? '' : String(originalValue);
-			item.properties.dataStarlightDiffOriginalValuePresent =
+			item.properties[bodyDiffAttribute.originalValuePresent.hast] =
 				originalValue === undefined ? 'false' : 'true';
-			if (item.properties.dataStarlightDiffToggle === undefined)
-				item.properties.dataStarlightDiffToggle = 'list-item';
+			if (item.properties[bodyDiffAttribute.marker.hast] === undefined)
+				item.properties[bodyDiffAttribute.marker.hast] = bodyDiffMarker.renumberedListItem;
 			number = Number(item.properties.value ?? number);
 			item.properties.value = String(number);
 			number += step;
@@ -163,19 +137,17 @@ function applyListDiff(current: Element, previous: Element) {
 	current.children = edits.flatMap(({ added, removed, value }) => {
 		if (removed)
 			return value.map((item) =>
-				element(
-					'li',
-					'starlight-diff-removed',
+				createBodyDiffElement(
+					bodyDiffElement.removedListItem,
 					item.children.flatMap(removedContent),
-					'removed-item',
 				),
 			);
 		const nodes = newItems.slice(offset, offset + value.length);
 		offset += value.length;
 		if (added)
 			for (const node of nodes) {
-				node.properties.className = [...classes(node), 'starlight-diff-added'];
-				node.properties.dataStarlightDiffToggle = 'added-item';
+				node.properties.className = [...classes(node), bodyDiffClass.added];
+				node.properties[bodyDiffAttribute.marker.hast] = bodyDiffMarker.addedListItem;
 			}
 		return nodes;
 	});
@@ -222,17 +194,14 @@ function placeDeletions(
 }
 
 function listStartNote(before: number, after: number): Element {
-	const change = element(
-		'span',
-		'starlight-diff-list-start-change',
-		[
-			element('del', 'starlight-diff-inline-removed', [{ type: 'text', value: `${before} →` }]),
-			element('ins', 'starlight-diff-inline-added', [{ type: 'text', value: String(after) }]),
-		],
-		'list-start-change',
-	);
-	change.properties.dataPagefindIgnore = true;
-	return change;
+	return createBodyDiffElement(bodyDiffElement.listStartChange, [
+		createBodyDiffElement(bodyDiffElement.previousListStart, [
+			{ type: 'text', value: `${before} →` },
+		]),
+		createBodyDiffElement(bodyDiffElement.currentListStart, [
+			{ type: 'text', value: String(after) },
+		]),
+	]);
 }
 
 // Another plugin may renumber the rendered list, so the note is shown only while the
@@ -249,7 +218,10 @@ export function renderBodyDiff(html: string, diff: BodyDiff<Element>): string {
 	if (diff === 'new-page') {
 		if (!html.trim()) return html;
 		// Preserve the rendered Starlight slot exactly inside the wrapper.
-		return toHtml(addedWrapper([{ type: 'raw', value: html }]), { allowDangerousHtml: true });
+		const wrapper = createBodyDiffElement(bodyDiffElement.addedWrapper, [
+			{ type: 'raw', value: html },
+		]);
+		return toHtml(wrapper, { allowDangerousHtml: true });
 	}
 	const root = fromHtml(html, { fragment: true });
 	const rootIndexByBlock = locateBlocks(root, diff.blocks);
@@ -263,9 +235,7 @@ export function renderBodyDiff(html: string, diff: BodyDiff<Element>): string {
 		const deleted = insertions.get(index);
 		if (deleted) {
 			added = undefined;
-			const block = element('div', 'starlight-diff-removed', deleted, 'removed-block');
-			block.properties.dataPagefindIgnore = true;
-			output.push(block);
+			output.push(createBodyDiffElement(bodyDiffElement.removedBlock, deleted));
 		}
 		const node = root.children[index];
 		if (!node) break;
@@ -284,7 +254,7 @@ export function renderBodyDiff(html: string, diff: BodyDiff<Element>): string {
 		}
 		if (node.type === 'element' && additions.has(index)) {
 			if (!added) {
-				added = addedWrapper([]);
+				added = createBodyDiffElement(bodyDiffElement.addedWrapper, []);
 				output.push(added);
 			}
 			changed = true;

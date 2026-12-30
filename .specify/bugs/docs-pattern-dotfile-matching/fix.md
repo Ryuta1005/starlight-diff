@@ -3,7 +3,8 @@
 - **Slug**: docs-pattern-dotfile-matching
 - **Fixed**: 2026-12-29
 - **Assessment**: ./assessment.md
-- **Status**: applied
+- **Status**: done
+- **Merged**: PR #22 (`fc959cc`), 2026-12-30
 
 ## Summary
 

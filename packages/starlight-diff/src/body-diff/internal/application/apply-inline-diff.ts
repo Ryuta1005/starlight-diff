@@ -1,7 +1,7 @@
 import type { Element, ElementContent } from 'hast';
 import { toHtml } from 'hast-util-to-html';
-import { text } from '../markup/api';
-import { compareText, normalizeQuotes } from './text-diff';
+import { text } from '../../../markup/api';
+import { compareText, normalizeQuotes } from '../domain/compare-text';
 
 // Typography applies to visible text only. Keep attributes such as href verbatim.
 function normalizeTextQuotes(node: ElementContent): ElementContent {

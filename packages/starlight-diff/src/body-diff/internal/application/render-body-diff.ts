@@ -1,10 +1,10 @@
 import type { Element, Root } from 'hast';
 import { toHtml } from 'hast-util-to-html';
 import { htmlToHast } from 'satteri';
-import type { BodyDiff, ChangeRange, LineRange } from '../comparison/api';
-import { markdownBody, removedContent } from '../markup/api';
-import { changedBlocks, completeAdditions } from './block-diff';
-import { applyInlineDiff } from './render-text-diff';
+import type { BodyDiff, ChangeRange, LineRange } from '../../../comparison/api';
+import { markdownBody, removedContent } from '../../../markup/api';
+import { changedBlocks, completeAdditions } from '../domain/find-changed-blocks';
+import { applyInlineDiff } from './apply-inline-diff';
 
 interface Block {
 	range: LineRange;

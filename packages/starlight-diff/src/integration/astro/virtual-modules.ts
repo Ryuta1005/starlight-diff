@@ -85,6 +85,12 @@ export function createVirtualModules(options?: ModuleOptions) {
 	const modules = new Map<string, () => string>();
 	const config: ToggleConfig = options?.browserConfig ?? { comparisonEnabled: false };
 	modules.set(`\0${configModuleId}`, () => `export default ${JSON.stringify(config)};`);
+	const routeData = fileURLToPath(new URL('./route-data.ts', import.meta.url));
+	modules.set(
+		'\0virtual:starlight-diff/body-route',
+		() => `import { getStarlightRoute } from ${JSON.stringify(routeData)};
+export function getBodyRoute(locals) { const route = getStarlightRoute(locals); return route && { entry: route.entry, hasContent: Boolean(route.Content) }; }`,
+	);
 	if (options) {
 		const { components } = options;
 		modules.set(`\0${clientModuleId}`, browserEntry);

@@ -270,7 +270,11 @@ describe('Starlight components and display scripts', () => {
 		expect(components.PageTitle).toBe('/site/PageTitle.astro');
 		expect(components.Header).toMatch(/\/display-mode\/Header\.astro$/);
 		expect(components.ThemeSelect).toMatch(/\/display-mode\/ThemeSelect\.astro$/);
-		expect(components.MarkdownContent).toMatch(/\/body-diff\/MarkdownContent\.astro$/);
+		expect(components.MarkdownContent).toBe(
+			fileURLToPath(
+				new URL('./body-diff/internal/presentation/MarkdownContent.astro', import.meta.url),
+			),
+		);
 		expect(astro.addRouteMiddleware).toHaveBeenCalledOnce();
 		const componentsSource = astro.moduleSource(originalComponentsId);
 		expect(componentsSource).toContain('export { default as Header } from "/site/Header.astro"');

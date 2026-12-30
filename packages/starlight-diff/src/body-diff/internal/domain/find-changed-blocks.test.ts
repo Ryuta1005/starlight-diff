@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changedBlocks } from './block-diff';
+import { changedBlocks } from './find-changed-blocks';
 
 describe('changedBlocks', () => {
 	it('pairs a paragraph only once when separate hunks edit its first and last lines', () => {

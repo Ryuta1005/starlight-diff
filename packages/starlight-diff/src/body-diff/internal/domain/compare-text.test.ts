@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { compareText } from './text-diff';
+import { compareText } from './compare-text';
 
 it('preserves the original quotation marks in removed text', () => {
 	const parts = compareText('“old” guide', 'guide');

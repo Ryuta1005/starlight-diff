@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { HookParameters, StarlightPlugin } from '@astrojs/starlight/types';
 import type { AstroConfig } from 'astro';
+import { markdownContentEntrypoint } from '../../body-diff/api';
 import type { FileChanges } from '../../comparison/api';
 import { resolveDocsPath } from '../../comparison/api';
 import { deletedPageEntrypoint } from '../../deleted-pages/api';
@@ -152,7 +153,7 @@ export default function starlightDiff(options: StarlightDiffConfig): StarlightPl
 				...original,
 				Header: starlightFile('display-mode/Header.astro'),
 				ThemeSelect: starlightFile('display-mode/ThemeSelect.astro'),
-				MarkdownContent: starlightFile('body-diff/MarkdownContent.astro'),
+				MarkdownContent: markdownContentEntrypoint,
 			},
 		});
 	}

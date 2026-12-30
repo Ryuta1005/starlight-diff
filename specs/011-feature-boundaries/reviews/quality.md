@@ -39,3 +39,7 @@
 ## sidebar 移行
 
 - API から middleware と CSS の登録パスを提供。`npm run check`、依存 fixture 20 件、ユニット 208 件、関連 E2E 34 件、example ビルド、パッケージ検査は成功。失敗・スキップなし。実装・テストの独立レビューに P1 以上の指摘なし。
+
+## body-diff 移行
+
+- domain・application・presentation と Feature 所有のルート契約へ整理。`npm run check`、依存 fixture 20 件、ユニット 208 件、本文差分 E2E 5 件、example ビルド、パッケージ検査は成功。失敗・スキップなし。旧登録パスを検査するテストを移行先の正確なパスへ更新し、実装・テストの独立レビューと修正箇所の再確認で P1 残件なし。

@@ -1,4 +1,4 @@
-import { fileURLToPath } from 'node:url';
+import { markdownContentEntrypoint } from '../../src/body-diff/api';
 import { expect, test } from '../diff-fixture';
 import { document, sources, write } from '../document-fixture';
 
@@ -145,9 +145,7 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 <StarlightPage frontmatter={{ title: 'Synthetic page' }}><p>Synthetic body</p></StarlightPage>
 `,
 			);
-			const component = fileURLToPath(
-				new URL('../../src/body-diff/MarkdownContent.astro', import.meta.url),
-			);
+			const component = markdownContentEntrypoint;
 			// Exercise Astro.props.entry with the installed Starlight version.
 			await write(
 				root,

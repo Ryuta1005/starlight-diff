@@ -1,14 +1,15 @@
-import type { Element, Root, RootContent } from 'hast';
+import type { Element, Root } from 'hast';
 import { toHtml } from 'hast-util-to-html';
 import { htmlToHast } from 'satteri';
 import type { BodyDiff, ChangeRange } from '../comparison/prepare-diffs';
 import { markdownBody, removedContent } from '../markup/removed-content';
-import { bodyDiffElement, createBodyDiffElement } from '../presentation/ui/body-diff/elements';
+
 import { type BlockRange, changedBlocks } from './block-diff';
 import { applyInlineDiff } from './render-text-diff';
 
 interface Block extends BlockRange {
 	node: Element;
+	parent: Root | Element;
 }
 
 function classes(node: Element) {
@@ -16,13 +17,18 @@ function classes(node: Element) {
 	return Array.isArray(value) ? value : [];
 }
 
-function positioned(node: Element, lineOffset: number, marker = node): Block | undefined {
+function positioned(
+	parent: Root | Element,
+	node: Element,
+	lineOffset: number,
+	marker = node,
+): Block | undefined {
 	const lines = String(marker.properties.dataSlLines).match(/^(\d+)-(\d+)$/);
 	if (!lines) return;
 	const start = Number(lines[1]);
 	const end = Number(lines[2]);
 	if (start < 1 || end < start || !Number.isSafeInteger(end)) return;
-	return { node, start: start + lineOffset, end: end + lineOffset };
+	return { parent, node, start: start + lineOffset, end: end + lineOffset };
 }
 
 function readBlocks(parent: Root | Element, lineOffset: number): Block[] {
@@ -33,15 +39,16 @@ function readBlocks(parent: Root | Element, lineOffset: number): Block[] {
 			classes(node).includes('sl-heading-wrapper') &&
 			node.children.find((child) => child.type === 'element' && /^h[1-6]$/.test(child.tagName));
 		const marker = heading && heading.type === 'element' ? heading : node;
-		const block = positioned(node, lineOffset, marker);
+		const block = positioned(parent, node, lineOffset, marker);
 		return block ? [block] : readBlocks(node, lineOffset);
 	});
 }
 
 function previousBlocks(before: string): Block[] {
-	return markdownBody(before).children.flatMap((node) =>
+	const parent = markdownBody(before);
+	return parent.children.flatMap((node) =>
 		node.type === 'element' && node.position
-			? [{ node, start: node.position.start.line, end: node.position.end.line }]
+			? [{ parent, node, start: node.position.start.line, end: node.position.end.line }]
 			: [],
 	);
 }
@@ -53,7 +60,7 @@ function addedItems(list: Element, ranges: ChangeRange[], lineOffset: number) {
 	const additions: Element[] = [];
 	for (const item of list.children) {
 		if (item.type !== 'element') continue;
-		const block = positioned(item, lineOffset);
+		const block = positioned(list, item, lineOffset);
 		if (item.tagName !== 'li' || !block) return [];
 		const range = ranges.find(
 			({ newStart, newCount }) => block.start < newStart + newCount && block.end >= newStart,
@@ -90,18 +97,12 @@ function decorate(root: Root, diff: Exclude<BodyDiff, string>) {
 		previous.length === 1 &&
 		previous[0].node.tagName === 'p'
 	) {
-		current.push({ ...previous[0], node: only[0] });
+		current.push({ ...previous[0], parent: root, node: only[0] });
 	}
 	// If the renderer replaced the entire body, there is no reliable insertion point.
 	if (!current.length && only.length) return false;
-	const additions = new Set<Element>();
-	const insertions = new Map<Element | undefined, Element[]>();
-	function insert(anchor: Element | undefined, node: Element) {
-		const elements = insertions.get(anchor) ?? [];
-		elements.push(node);
-		insertions.set(anchor, elements);
-	}
 	let edited = false;
+	let removal: { anchor: Block | undefined; node: Element } | undefined;
 	for (const { before, after, next, ranges } of changedBlocks(previous, current, diff.ranges)) {
 		if (before.length === 1 && after.length === 1) {
 			const old = before[0].node;
@@ -116,71 +117,48 @@ function decorate(root: Root, diff: Exclude<BodyDiff, string>) {
 			if (old.tagName === node.tagName && (node.tagName === 'ol' || node.tagName === 'ul')) {
 				const items = addedItems(node, ranges, diff.lineOffset);
 				if (items.length) {
-					for (const item of items)
-						item.properties.className = [...classes(item), 'starlight-diff-added'];
+					for (const item of items) markAdded(item);
 					edited = true;
 					continue;
 				}
 			}
 		}
 		if (before.length) {
-			const content = before.flatMap((block) => removedContent(block.node));
-			insert(
-				(after[0] ?? next)?.node,
-				createBodyDiffElement(bodyDiffElement.removedBlock, content),
-			);
+			// Separate hunks at one position must leave only one hidden sibling between headings.
+			const anchor = after[0] ?? next;
+			if (!removal || removal.anchor !== anchor) {
+				removal = { anchor, node: insertRemoval(root, anchor) };
+			}
+			for (const block of before) removal.node.children.push(...removedContent(block.node));
 		}
-		for (const block of after) additions.add(block.node);
+		for (const block of after) markAdded(block.node);
+		edited = true;
 	}
-	if (!insertions.size && !additions.size) return edited;
-	root.children = applyBlockChanges(root.children, insertions, additions);
-	root.children.push(...(insertions.get(undefined) ?? []));
-	return true;
+	return edited;
 }
 
-// Group adjacent additions at their original nesting depth, even inside MDX components.
-function applyBlockChanges<T extends RootContent>(
-	children: T[],
-	insertions: Map<Element | undefined, Element[]>,
-	additions: Set<Element>,
-): (T | Element)[] {
-	const output: (T | Element)[] = [];
-	let added: Element | undefined;
-	for (const node of children) {
-		if (node.type === 'element') {
-			const inserted = insertions.get(node);
-			if (inserted) {
-				output.push(...inserted);
-				added = undefined;
-			}
-			if (additions.has(node)) {
-				if (!added) {
-					added = createBodyDiffElement(bodyDiffElement.addedWrapper, []);
-					output.push(added);
-				}
-				added.children.push(node);
-				continue;
-			}
-			node.children = applyBlockChanges(node.children, insertions, additions);
-		}
-		if (added && node.type === 'text' && !node.value.trim()) added.children.push(node);
-		else {
-			added = undefined;
-			output.push(node);
-		}
-	}
-	return output;
+function insertRemoval(root: Root, anchor: Block | undefined) {
+	const removed: Element = {
+		type: 'element',
+		tagName: 'div',
+		properties: { className: ['starlight-diff-removed'], dataPagefindIgnore: true },
+		children: [],
+	};
+	if (anchor) {
+		const siblings = anchor.parent.children;
+		siblings.splice(siblings.indexOf(anchor.node), 0, removed);
+	} else root.children.push(removed);
+	return removed;
+}
+
+function markAdded(node: Element) {
+	node.properties.className = [...classes(node), 'starlight-diff-added'];
 }
 
 export function renderBodyDiff(html: string, diff: BodyDiff): string {
-	if (diff === 'new-page') {
-		if (!html.trim()) return html;
-		// Only this slot is trusted markup. Old Markdown always passes through removedContent.
-		return toHtml(
-			createBodyDiffElement(bodyDiffElement.addedWrapper, [{ type: 'raw', value: html }]),
-			{ allowDangerousHtml: true },
-		);
-	}
+	// Mark the slot at the end to leave its first element and spacing intact.
+	if (diff === 'new-page')
+		return html.trim() ? `${html}<span hidden data-starlight-diff-new></span>` : html;
 	if (!diff.ranges.length) return html;
 	const root = htmlToHast(html, { fragment: true });
 	if (root.type !== 'root') throw new Error('Expected an HTML fragment');

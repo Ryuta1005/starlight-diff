@@ -7,8 +7,8 @@ const config = { comparisonEnabled: true, defaultVisible: true, storageKey };
 const pageHtml =
 	'<button disabled data-starlight-diff-toggle-button data-starlight-diff-on-label="On" data-starlight-diff-off-label="Off">' +
 	'<span data-starlight-diff-toggle-label>Initial</span></button>' +
-	'<main><div class="sl-markdown-content"><del data-starlight-diff-toggle="inline-removed">Old</del>' +
-	'<ins data-starlight-diff-toggle="inline-added">New</ins></div></main>';
+	'<main><div class="sl-markdown-content"><del class="starlight-diff-inline-removed">Old</del>' +
+	'<span class="starlight-diff-inline-added">New</span></div></main>';
 
 let window: JSDOM['window'];
 let document: Document;
@@ -49,7 +49,7 @@ describe('toggle controller', () => {
 		expect(window.localStorage.getItem(storageKey)).toBeNull();
 	});
 
-	it('updates the body, labels and saved preference only for an enabled toggle click', () => {
+	it('updates the mode, labels and saved preference only for an enabled toggle click', () => {
 		window.localStorage.setItem(storageKey, 'off');
 		const button = element<HTMLButtonElement>('button');
 		const label = element('button span');
@@ -59,14 +59,14 @@ describe('toggle controller', () => {
 		expect(button.getAttribute('aria-pressed')).toBe('false');
 		expect(button.disabled).toBe(false);
 		expect(label.textContent).toBe('Off');
-		expect(body.textContent).toBe('New');
+		expect(document.documentElement.dataset.starlightDiff).toBe('off');
 
 		document.dispatchEvent(new window.MouseEvent('click'));
 		body.click();
 		button.disabled = true;
 		label.click();
 		expect(window.localStorage.getItem(storageKey)).toBe('off');
-		expect(body.textContent).toBe('New');
+		expect(document.documentElement.dataset.starlightDiff).toBe('off');
 
 		button.disabled = false;
 		label.click();
@@ -95,9 +95,9 @@ describe('toggle controller', () => {
 		});
 		initializeToggleController({ ...config, defaultVisible: false });
 
-		expect(element('.sl-markdown-content').textContent).toBe('New');
+		expect(document.documentElement.dataset.starlightDiff).toBe('off');
 		element('button').click();
-		expect(element('.sl-markdown-content').textContent).toBe('OldNew');
+		expect(document.documentElement.dataset.starlightDiff).toBe('on');
 		expect(element('button').getAttribute('aria-pressed')).toBe('true');
 	});
 
@@ -111,7 +111,7 @@ describe('toggle controller', () => {
 
 		expect(incoming.documentElement.dataset.starlightDiff).toBe('off');
 		expect(element('button', incoming).getAttribute('aria-pressed')).toBe('false');
-		expect(element('.sl-markdown-content', incoming).textContent).toBe('New');
+
 		expect(document.documentElement.dataset.starlightDiff).toBe('on');
 	});
 
@@ -120,18 +120,18 @@ describe('toggle controller', () => {
 		document.dispatchEvent(new window.Event('astro:before-swap'));
 		window.localStorage.setItem(storageKey, 'off');
 		document.dispatchEvent(new window.Event('astro:page-load'));
-		expect(element('.sl-markdown-content').textContent).toBe('New');
+		expect(document.documentElement.dataset.starlightDiff).toBe('off');
 
 		window.dispatchEvent(new window.PageTransitionEvent('pagehide', { persisted: true }));
 		window.localStorage.setItem(storageKey, 'on');
 		window.dispatchEvent(new window.PageTransitionEvent('pageshow', { persisted: true }));
 
-		expect(element('.sl-markdown-content').textContent).toBe('OldNew');
+		expect(document.documentElement.dataset.starlightDiff).toBe('on');
 		expect(element('button').getAttribute('aria-pressed')).toBe('true');
 
 		window.localStorage.setItem(storageKey, 'off');
 		window.dispatchEvent(new window.PageTransitionEvent('pageshow'));
-		expect(element('.sl-markdown-content').textContent).toBe('OldNew');
+		expect(document.documentElement.dataset.starlightDiff).toBe('on');
 	});
 
 	it('restores the author label or the implicit name and switches the archive title', () => {

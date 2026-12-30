@@ -19,9 +19,7 @@ function document() {
 function testInitialState(
 	label: string,
 	defaultVisible: unknown,
-	expected: string,
-	oldTextCount: number,
-	diffCount: number,
+	expected: { pressed: string; deletedWords: string[]; highlighted: boolean },
 ) {
 	test(`uses defaultVisible=${label} on the first rendered page`, { tag: '@004-FR-003' }, async ({
 		diffFixture,
@@ -39,17 +37,29 @@ function testInitialState(
 		await page.goto(`${await fixture.preview()}/ja/config-toggle/`);
 
 		const toggle = page.getByRole('button', { name: '本文の差分表示' });
-		await expect(toggle).toHaveAttribute('aria-pressed', expected);
+		await expect(toggle).toHaveAttribute('aria-pressed', expected.pressed);
 		const body = page.locator('main .sl-markdown-content');
-		await expect(body).toContainText('After text.');
-		await expect(body.getByText('Before', { exact: true })).toHaveCount(oldTextCount);
-		await expect(body.locator(diffSelector)).toHaveCount(diffCount);
+		await expect(body).toContainText('After text.', { useInnerText: true });
+		await expect(body.getByRole('deletion')).toHaveText(expected.deletedWords);
+		await expect(body.getByText('Before', { exact: true }).filter({ visible: true })).toHaveCount(
+			expected.deletedWords.length,
+		);
+		const currentWord = body.getByText('After', { exact: true });
+		await expect(currentWord).toBeVisible();
+		const highlighted = await currentWord.evaluate(
+			(word) => getComputedStyle(word).backgroundColor !== 'rgba(0, 0, 0, 0)',
+		);
+		expect(highlighted).toBe(expected.highlighted);
 	});
 }
 
-testInitialState('true', true, 'true', 1, 2);
-testInitialState('false', false, 'false', 0, 0);
-testInitialState('omitted', undefined, 'true', 1, 2);
+testInitialState('true', true, { pressed: 'true', deletedWords: ['Before'], highlighted: true });
+testInitialState('false', false, { pressed: 'false', deletedWords: [], highlighted: false });
+testInitialState('omitted', undefined, {
+	pressed: 'true',
+	deletedWords: ['Before'],
+	highlighted: true,
+});
 
 for (const { saved, defaultVisible, transform } of [
 	{ saved: 'off', defaultVisible: true, transform: 'none' },

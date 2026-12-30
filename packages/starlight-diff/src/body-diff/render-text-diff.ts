@@ -1,7 +1,7 @@
 import type { Element, ElementContent } from 'hast';
 import { toHtml } from 'hast-util-to-html';
 import { text } from '../markup/removed-content';
-import { bodyDiffElement, createBodyDiffElement } from '../presentation/ui/body-diff/elements';
+
 import { compareText, normalizeQuotes } from './text-diff';
 
 // Typography applies to visible text only. Keep attributes such as href verbatim.
@@ -34,11 +34,12 @@ export function applyInlineDiff(current: Element, previous: Element) {
 	function emitRemoval(output: ElementContent[], inLink: boolean) {
 		if (!parts[index]?.removed) return;
 		if (inLink) insideLinkDeletion = true;
-		output.push(
-			createBodyDiffElement(bodyDiffElement.removedInline, [
-				{ type: 'text', value: parts[index++].value },
-			]),
-		);
+		output.push({
+			type: 'element',
+			tagName: 'del',
+			properties: { className: ['starlight-diff-inline-removed'], dataPagefindIgnore: true },
+			children: [{ type: 'text', value: parts[index++].value }],
+		});
 	}
 
 	function rewrite(parent: Element, inLink: boolean): ElementContent[] {
@@ -60,7 +61,14 @@ export function applyInlineDiff(current: Element, previous: Element) {
 						value: child.value.slice(offset, offset + length),
 					};
 					result.push(
-						part.added ? createBodyDiffElement(bodyDiffElement.addedInline, [chunk]) : chunk,
+						part.added
+							? {
+									type: 'element',
+									tagName: 'span',
+									properties: { className: ['starlight-diff-inline-added'] },
+									children: [chunk],
+								}
+							: chunk,
 					);
 					offset += length;
 					consumed += length;

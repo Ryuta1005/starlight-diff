@@ -73,8 +73,12 @@ test('shows all three kinds of change in the rendered development rules', {
 	await expect(main.locator('.starlight-diff-source, .d2h-diff-table')).toHaveCount(0);
 	await expect(body.getByText(unchangedParagraph, { exact: true })).toHaveCount(1);
 	const added = body.locator('.starlight-diff-added');
-	await expect(added).toHaveCount(1);
-	await expect(added).toHaveCSS('border-left-width', '2px');
+	await expect(added).toHaveCount(4);
+	for (const block of await added.all()) {
+		await expect(block).toBeVisible();
+		await expect(block).toHaveCSS('border-left-width', '2px');
+	}
+	await expect(added.filter({ hasText: '以下のコマンドを使う。' })).toHaveCount(1);
 	await expect(added.locator('h2')).toHaveText('新しい開発ガイド');
 	await expect(added.locator('li')).toHaveText('インストールの準備');
 	await expect(added.locator('.expressive-code pre')).toContainText('npm ci');
@@ -92,7 +96,7 @@ test('shows all three kinds of change in the rendered development rules', {
 	await expect(page.locator('starlight-toc').getByText('自動テストの実行')).toHaveCount(0);
 	const revised = body.locator('p').filter({ hasText: 'Node.js' });
 	await expect(revised.locator('del')).toHaveText('22');
-	await expect(revised.locator('ins')).toHaveText('24');
+	await expect(revised.getByText('24', { exact: true })).toHaveText('24');
 	await expect(revised).toHaveText('Node.js 2224、npm、Git を用意する。');
 	await expect(revised.locator('del')).toHaveCSS('text-decoration-line', 'line-through');
 	const backgrounds = [];
@@ -100,7 +104,9 @@ test('shows all three kinds of change in the rendered development rules', {
 		await page.locator('starlight-theme-select select').first().selectOption(theme);
 		await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 		backgrounds.push(
-			await revised.locator('ins').evaluate((node) => getComputedStyle(node).backgroundColor),
+			await revised
+				.getByText('24', { exact: true })
+				.evaluate((node) => getComputedStyle(node).backgroundColor),
 		);
 	}
 	expect(backgrounds[0]).not.toBe(backgrounds[1]);
@@ -138,10 +144,7 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 `,
 			);
 			const component = fileURLToPath(
-				new URL(
-					'../../src/presentation/starlight/components/MarkdownContent.astro',
-					import.meta.url,
-				),
+				new URL('../../src/body-diff/MarkdownContent.astro', import.meta.url),
 			);
 			// Exercise Astro.props.entry with the installed Starlight version.
 			await write(
@@ -259,9 +262,7 @@ test.describe('formatted and multi-paragraph edits in a built guide', {
 			await expect(body.getByText(paragraph, { exact: true })).toBeVisible();
 		}
 		await expect(body.locator('.starlight-diff-removed')).toHaveText(previous);
-		await expect(body.locator('p.starlight-diff-added, .starlight-diff-added p')).toHaveText(
-			current,
-		);
+		await expect(body.locator('p.starlight-diff-added')).toHaveText(current);
 	});
 
 	test('Pagefind finds current words and excludes removed words and blocks', async ({ page }) => {

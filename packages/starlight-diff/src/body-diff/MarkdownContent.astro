@@ -1,11 +1,11 @@
 ---
 import Content from 'virtual:starlight-diff/markdown-content';
-import { renderBodyDiff } from '../../../body-diff/render-body-diff';
-import { getStarlightRoute } from '../../../integration/astro/route-data';
-import '../styles/body-diff.css';
+import { getStarlightRoute } from '../integration/astro/route-data';
+import { renderBodyDiff } from './render-body-diff';
+import './body-diff.css';
 import { getEntry } from 'astro:content';
 import comparison from 'virtual:starlight-diff/diffs';
-import { normalizeDocumentSourcePath } from '../../../comparison/document-source-path';
+import { normalizeDocumentSourcePath } from '../comparison/document-source-path';
 
 type Entry = { collection?: string; id?: string; filePath?: string };
 interface Props {

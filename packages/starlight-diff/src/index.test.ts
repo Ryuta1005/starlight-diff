@@ -195,7 +195,7 @@ describe('starlightDiff', () => {
 		expect(update.components.Header).toMatch(/\/display-mode\/Header\.astro$/);
 		expect(update.components.ThemeSelect).toMatch(/\/display-mode\/ThemeSelect\.astro$/);
 		expect(update.components.MarkdownContent).toMatch(
-			/packages\/starlight-diff\/src\/presentation\/starlight\/components\/MarkdownContent\.astro$/,
+			/packages\/starlight-diff\/src\/body-diff\/MarkdownContent\.astro$/,
 		);
 		expect(addRouteMiddleware).toHaveBeenCalledOnce();
 

@@ -61,71 +61,91 @@ test('toggles added, removed, and inline changes reversibly without duplicating 
 	const toggle = page.getByRole('button', { name: '本文の差分表示' });
 	const body = page.locator('main .sl-markdown-content');
 	const sidebar = page.locator('#starlight__sidebar');
-	await expect(sidebar.getByRole('link', { name: 'Toggle changes' })).toBeVisible();
 	const deletedPageLink = sidebar.getByRole('link', { name: 'Retired page' });
-	await expect(deletedPageLink).toBeVisible();
-	await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-	await expect(body.locator('.starlight-diff-removed')).toContainText('Retired section');
-	await expect(body.locator('.starlight-diff-inline-removed').filter({ hasText: '22' })).toHaveText(
-		'22',
-	);
+	const oldVersion = body.getByText('22', { exact: true });
+	const currentVersion = body.getByText('24', { exact: true });
+	const newSection = body.locator('.sl-heading-wrapper').filter({ hasText: 'New section' });
 
-	await toggle.click();
-	await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-	await expect(body.locator(diffSelector)).toHaveCount(0);
-	await expect(body).toContainText('Use Node.js 24.');
-	await expect(body).not.toContainText('Use Node.js 22.');
-	await expect(body.getByRole('heading', { name: 'Retired section' })).toHaveCount(0);
-	await expect(body.getByRole('heading', { name: 'New section' })).toHaveCount(1);
-	await expect(body.getByRole('heading', { name: 'Keep reading' })).toHaveCount(1);
+	async function expectDifferences() {
+		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+		await expect(body.getByRole('heading', { name: 'Retired section' })).toBeVisible();
+		await expect(body.getByRole('heading', { name: 'New section' })).toBeVisible();
+		await expect(body.getByText('Old', { exact: true })).toBeVisible();
+		await expect(oldVersion).toBeVisible();
+		await expect(oldVersion).toHaveCSS('text-decoration-line', 'line-through');
+		await expect(currentVersion).toBeVisible();
+		await expect(currentVersion).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+		await expect(newSection).toHaveCSS('border-inline-start-width', '2px');
+	}
 
-	await toggle.click();
-	await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-	await expect(body.locator('.starlight-diff-removed')).toContainText('Retired section');
-	await expect(body.locator('.starlight-diff-inline-removed').filter({ hasText: '22' })).toHaveText(
-		'22',
-	);
-	await expect(body.getByRole('heading', { name: 'New section' })).toHaveCount(1);
+	await test.step('Given the modified page opens with differences visible', async () => {
+		await expect(sidebar.getByRole('link', { name: 'Toggle changes' })).toBeVisible();
+		await expect(deletedPageLink).toBeVisible();
+		await expectDifferences();
+	});
 
-	await toggle.click();
-	await expect(body.locator(diffSelector)).toHaveCount(0);
-	await expect(body.getByRole('heading', { name: 'New section' })).toHaveCount(1);
-	await toggle.click();
-	await expect(body.locator('.starlight-diff-removed')).toContainText('Retired section');
-	await expect(body.getByRole('heading', { name: 'New section' })).toHaveCount(1);
-	await toggle.click();
-	await expect(body.locator(diffSelector)).toHaveCount(0);
-	await expect(body.getByRole('heading', { name: 'New section' })).toHaveCount(1);
-	await toggle.click();
-	await expect(body.locator('.starlight-diff-removed')).toContainText('Retired section');
-	await expect(body.getByRole('heading', { name: 'New section' })).toHaveCount(1);
+	for (const round of [1, 2, 3]) {
+		await test.step(`Round ${round} off shows and reads only current text and links`, async () => {
+			await toggle.click();
+			await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+			await expect(body.getByText('Retired section', { exact: true })).toBeHidden();
+			await expect(body.getByText('Old', { exact: true })).toBeHidden();
+			await expect(oldVersion).toBeHidden();
+			await expect(currentVersion).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+			await expect(newSection).toHaveCSS('border-inline-start-width', '0px');
+			await expect(body.getByRole('heading')).toHaveText([
+				'Version',
+				'New section',
+				'Keep reading',
+			]);
+			await expect(body.getByRole('paragraph')).toHaveText(
+				['Use Node.js 24.', 'New instructions.', 'This paragraph stays.'],
+				{ useInnerText: true },
+			);
+			const accessibleText = await body.ariaSnapshot();
+			expect(accessibleText).toContain('Use Node.js 24.');
+			expect(accessibleText).not.toMatch(/Retired section|Old|22|insertion|deletion/);
+			await body.locator('a[href="#version"]').press('Tab');
+			await expect(body.locator('a[href="#new-section"]')).toBeFocused();
+		});
+		await test.step(`Round ${round} on restores each difference once`, async () => {
+			await toggle.click();
+			await expectDifferences();
+		});
+	}
 
-	await page.evaluate(() => localStorage.removeItem('starlight-diff:/:body-visible'));
-	await page.goto(`${origin}/ja/new/`);
-	const newPageToggle = page.getByRole('button', { name: '本文の差分表示' });
-	await expect(newPageToggle).toHaveAttribute('aria-pressed', 'true');
-	await newPageToggle.click();
-	await expect(page.locator('main .sl-markdown-content')).toContainText('New page body.');
-	await expect(page.locator('main .sl-markdown-content .starlight-diff-added')).toHaveCount(0);
+	await test.step('New page keeps its text while the addition border toggles', async () => {
+		await page.evaluate(() => localStorage.removeItem('starlight-diff:/:body-visible'));
+		await page.goto(`${origin}/ja/new/`);
+		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+		await expect(body).toHaveCSS('border-inline-start-width', '2px');
+		await toggle.click();
+		await expect(body.getByText('New page body.')).toBeVisible();
+		await expect(body).toHaveCSS('border-inline-start-width', '0px');
+		await expect(deletedPageLink).toBeHidden();
+		await toggle.click();
+		await expect(body).toHaveCSS('border-inline-start-width', '2px');
+	});
 
-	await expect(deletedPageLink).toBeHidden();
-	await newPageToggle.click();
-	await deletedPageLink.click();
-	const archivedToggle = page.getByRole('button', { name: '本文の差分表示' });
-	await expect(archivedToggle).toBeVisible();
-	await expect(archivedToggle).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.getByText('Archived baseline content.')).toBeVisible();
-	await archivedToggle.click();
-	await expect(archivedToggle).toHaveAttribute('aria-pressed', 'false');
-	await expect(page.getByText('Archived baseline content.')).toBeHidden();
-	await expect(page.getByText('このページは削除されています。', { exact: false })).toBeVisible();
-	await archivedToggle.click();
-	await expect(archivedToggle).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.getByText('Archived baseline content.')).toBeVisible();
+	await test.step('Deleted page switches between the archive and the notice', async () => {
+		await deletedPageLink.click();
+		await expect(toggle).toBeVisible();
+		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.getByText('Archived baseline content.')).toBeVisible();
+		await toggle.click();
+		await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+		await expect(page.getByText('Archived baseline content.')).toBeHidden();
+		await expect(page.getByText('このページは削除されています。', { exact: false })).toBeVisible();
+		await toggle.click();
+		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.getByText('Archived baseline content.')).toBeVisible();
+	});
 
-	await page.goto(`${origin}/ja/unchanged/`);
-	const unchangedToggle = page.getByRole('button', { name: '本文の差分表示' });
-	await expect(unchangedToggle).toBeVisible();
-	await expect(unchangedToggle).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.locator(`main .sl-markdown-content ${diffSelector}`)).toHaveCount(0);
+	await test.step('Unchanged page has the toggle without differences', async () => {
+		await page.goto(`${origin}/ja/unchanged/`);
+		await expect(toggle).toBeVisible();
+		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+		await expect(body.locator(diffSelector)).toHaveCount(0);
+		await expect(body).toHaveCSS('border-inline-start-width', '0px');
+	});
 });

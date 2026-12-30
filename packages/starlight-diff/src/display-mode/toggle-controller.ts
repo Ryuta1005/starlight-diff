@@ -1,4 +1,3 @@
-import { releaseBodyDiff, setBodyDiffVisibility } from './toggle-body';
 import { readToggleState, writeToggleState } from './toggle-state';
 
 export interface ToggleConfig {
@@ -8,7 +7,6 @@ export interface ToggleConfig {
 }
 
 const buttonSelector = '[data-starlight-diff-toggle-button]';
-const bodySelector = 'main .sl-markdown-content';
 
 function browserStorage(): Storage | undefined {
 	try {
@@ -85,8 +83,6 @@ function syncPage(
 	root: Document = document,
 ): void {
 	root.documentElement.dataset.starlightDiff = visible ? 'on' : 'off';
-	for (const body of root.querySelectorAll<HTMLElement>(bodySelector))
-		setBodyDiffVisibility(body, visible);
 	syncReadingMode(root, visible);
 	syncButtons(visible, root);
 	if (persist && config.storageKey !== undefined)
@@ -112,7 +108,6 @@ export function initializeToggleController(config: ToggleConfig): void {
 	});
 
 	document.addEventListener('astro:before-swap', (event) => {
-		for (const body of document.querySelectorAll<HTMLElement>(bodySelector)) releaseBodyDiff(body);
 		const newDocument = (event as Event & { newDocument?: Document }).newDocument;
 		if (newDocument) {
 			currentVisible = getSavedVisibility(config);
@@ -137,7 +132,6 @@ export function initializeToggleController(config: ToggleConfig): void {
 	window.addEventListener('pagehide', (event) => {
 		if (event.persisted) return;
 		visibilityObserver.disconnect();
-		for (const body of document.querySelectorAll<HTMLElement>(bodySelector)) releaseBodyDiff(body);
 	});
 
 	initializePage();

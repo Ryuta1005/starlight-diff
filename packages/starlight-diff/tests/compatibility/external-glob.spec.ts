@@ -68,7 +68,9 @@ async function expectExternalGlobDiffs(page: Page, origin: string) {
 	await expect(page.locator('main .sl-markdown-content')).toContainText(retiredBody);
 	await addedLink.click();
 	await expect(page).toHaveURL(/\/new\/$/);
-	await expect(page.locator('main .starlight-diff-added')).toHaveText('New external content.');
+	const addedBody = page.locator('main .sl-markdown-content');
+	await expect(addedBody).toHaveText('New external content.');
+	await expect(addedBody).toHaveCSS('border-left-width', '2px');
 	// Compute the excluded URL independently; never obtain it from a sidebar link.
 	for (const { body, filePath } of excludedReadmes) {
 		const excludedId = Buffer.from(filePath).toString('base64url');

@@ -51,7 +51,8 @@ test('shows an untracked original as an added sidebar entry and renders its body
 	await expect(addedLink).toHaveAttribute('data-starlight-diff', 'added');
 	await addedLink.click();
 	await expect(page).toHaveURL(/\/ja\/new-file\/$/);
-	const addedPage = page.locator('.sl-markdown-content > .starlight-diff-added');
+	const addedPage = page.locator('main .sl-markdown-content');
+	await expect(addedPage).toHaveCSS('border-left-width', '2px');
 	await expect(addedPage).toHaveCount(1);
 	await expect(addedPage.locator('aside')).toContainText('New note.');
 	await expect(addedPage.locator(':scope > p')).toHaveText('New paragraph.');

@@ -161,9 +161,7 @@ export default function starlightDiff(options: StarlightDiffConfig): StarlightPl
 							...original,
 							Header: starlightFile('display-mode/Header.astro'),
 							ThemeSelect: starlightFile('display-mode/ThemeSelect.astro'),
-							MarkdownContent: starlightFile(
-								'presentation/starlight/components/MarkdownContent.astro',
-							),
+							MarkdownContent: starlightFile('body-diff/MarkdownContent.astro'),
 						},
 					});
 			},

@@ -1,7 +1,7 @@
 import type { ChangeRange } from '../../comparison/domain/change-range';
 
 export interface BlockRange {
-	isParagraph?: boolean;
+	isParagraph: boolean;
 	start: number;
 	end: number;
 }

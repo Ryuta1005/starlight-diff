@@ -3,8 +3,8 @@ import { changedBlocks } from './block-diff';
 
 describe('changedBlocks', () => {
 	it('pairs a paragraph only once when separate hunks edit its first and last lines', () => {
-		const paragraph = { start: 1, end: 3 };
-		const tail = { start: 5, end: 5 };
+		const paragraph = { start: 1, end: 3, isParagraph: true };
+		const tail = { start: 5, end: 5, isParagraph: true };
 		const changes = changedBlocks(
 			[paragraph, tail],
 			[{ ...paragraph }, tail],
@@ -15,11 +15,11 @@ describe('changedBlocks', () => {
 		);
 		expect([...changes]).toEqual([{ before: [paragraph], after: [paragraph], next: tail }]);
 	});
-	it('targets a newly inserted paragraph, even when the text on either side is the same', () => {
-		const next = { start: 5, end: 6 };
-		const inserted = { start: 3, end: 3 };
+	it('targets the inserted paragraph and identifies the next block by line number', () => {
+		const next = { start: 5, end: 6, isParagraph: true };
+		const inserted = { start: 3, end: 3, isParagraph: true };
 		const changes = changedBlocks(
-			[{ start: 3, end: 4 }],
+			[{ start: 3, end: 4, isParagraph: true }],
 			[inserted, next],
 			[{ oldStart: 2, oldCount: 0, newStart: 3, newCount: 2 }],
 		);
@@ -40,9 +40,9 @@ describe('changedBlocks', () => {
 		]);
 	});
 	it('places an entire removed section before the next block', () => {
-		const heading = { start: 3, end: 3 };
-		const paragraph = { start: 5, end: 5 };
-		const next = { start: 3, end: 3 };
+		const heading = { start: 3, end: 3, isParagraph: false };
+		const paragraph = { start: 5, end: 5, isParagraph: true };
+		const next = { start: 3, end: 3, isParagraph: true };
 		const changes = changedBlocks(
 			[heading, paragraph],
 			[next],
@@ -52,10 +52,10 @@ describe('changedBlocks', () => {
 	});
 	it('keeps both paragraphs unmarked when only a separator was inserted', () => {
 		const changes = changedBlocks(
-			[{ start: 1, end: 2 }],
+			[{ start: 1, end: 2, isParagraph: true }],
 			[
-				{ start: 1, end: 1 },
-				{ start: 3, end: 3 },
+				{ start: 1, end: 1, isParagraph: true },
+				{ start: 3, end: 3, isParagraph: true },
 			],
 			[{ oldStart: 1, oldCount: 0, newStart: 2, newCount: 1 }],
 		);
@@ -64,20 +64,20 @@ describe('changedBlocks', () => {
 	it.each([
 		{
 			name: 'first line',
-			before: { start: 1, end: 3 },
-			after: { start: 1, end: 2 },
+			before: { start: 1, end: 3, isParagraph: true },
+			after: { start: 1, end: 2, isParagraph: true },
 			range: { oldStart: 1, oldCount: 1, newStart: 0, newCount: 0 },
 		},
 		{
 			name: 'middle line',
-			before: { start: 1, end: 3 },
-			after: { start: 1, end: 2 },
+			before: { start: 1, end: 3, isParagraph: true },
+			after: { start: 1, end: 2, isParagraph: true },
 			range: { oldStart: 2, oldCount: 1, newStart: 1, newCount: 0 },
 		},
 		{
 			name: 'last line',
-			before: { start: 1, end: 3 },
-			after: { start: 1, end: 2 },
+			before: { start: 1, end: 3, isParagraph: true },
+			after: { start: 1, end: 2, isParagraph: true },
 			range: { oldStart: 3, oldCount: 1, newStart: 2, newCount: 0 },
 		},
 	])('keeps the block paired on deletion of its $name', ({ before, after, range }) => {

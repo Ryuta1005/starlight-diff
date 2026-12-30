@@ -3,7 +3,7 @@
 - **Slug** `deleted-page-required-frontmatter`
 - **Created** 2026-12-29
 - **Source** マスタ仕様・設計・実装の照合
-- **Verdict** valid
+- **Verdict** invalid（仕様対象外）
 - **Severity** high
 - **確認** `6ebd2c5` の隔離サイトで、削除前のビルド成功と削除後の失敗を確認
 
@@ -27,4 +27,8 @@
 
 ## 関連箇所と修正の観点
 
-削除ページは `StarlightPage` に `title` と `pagefind` だけを渡す。拡張スキーマに必須項目がある場合の扱いを設計に定め、拡張スキーマ付きの隔離サイトでビルドと削除ページへの遷移を確認する。 [削除ページ実装](../../../packages/starlight-diff/src/components/DeletedPage.astro#L25-L33) · [削除ページの設計](../../../docs/src/content/docs/ja/developer/design/sidebar-diff-display.md#削除ページの生成)
+削除ページは `StarlightPage` に `title` と `pagefind` だけを渡す。拡張スキーマの必須項目を満たすことは保証対象外とする。 [削除ページ実装](../../../packages/starlight-diff/src/presentation/starlight/components/DeletedPage.astro#L25-L33) · [削除ページの設計](../../../docs/src/content/docs/ja/developer/design/sidebar-diff-display.md#削除ページの生成)
+
+## 判定更新
+
+この事象は再現するが、削除ページ生成では基準側の追加 frontmatter を保持・転送せず、拡張 schema の必須項目を満たすことも保証しない。対象外の制約として仕様と設計に明記し、必須拡張項目がある場合に生成ページの検証でビルドが失敗することを許容する。

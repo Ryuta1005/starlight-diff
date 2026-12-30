@@ -167,7 +167,7 @@ route -> reader: "StarlightPage で表示" { style.stroke-dash: 4 }
 | サイト内検索 | Pagefind の対象から外す                                                                |
 | 表示モード   | ON／OFF どちらでも、本文と目次を同じように表示する                                     |
 
-`StarlightPage` には基準側のタイトル（取得できない場合は `docsDir` 相対パス）と `pagefind: false` を frontmatter として渡す。コレクションの拡張スキーマがほかの必須項目を持つ場合、生成ページの検証でエラーになる。
+`StarlightPage` には基準側のタイトル（取得できない場合は `docsDir` 相対パス）と `pagefind: false` を frontmatter として渡す。基準側の追加 frontmatter は保持・転送せず、コレクションの拡張スキーマにほかの必須項目がある場合の値も補完しない。この場合、生成ページの検証でエラーになることがある。拡張 schema の必須項目を満たすことは削除ページ生成の保証対象外とする。
 
 ## 設計判断
 

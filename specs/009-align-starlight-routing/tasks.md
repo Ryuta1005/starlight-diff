@@ -1,0 +1,14 @@
+# Starlight のルートと原本の対応付け
+
+[仕様変更履歴](spec.md) · [設計変更履歴](plan.md) · [品質記録](reviews/quality.md)
+
+## 実装と回帰検証
+
+- [x] T001 マスタ仕様・設計と実装単位を確定し、独立設計レビューを完了する。 <!-- depends: none -->
+- [ ] T002 [P] [002-FR-001](../../docs/src/content/docs/ja/developer/specs/002_sidebar.md#fr-001追加修正削除ページの識別と移動) の削除リンクを `tests/002-sidebar/deleted-routes.spec.ts` で検証する。標準スラッグ、元の位置、Astro の i18n、削除ページへの遷移、フォールバックの現行リンク維持を観測する。 <!-- depends: T001 -->
+- [ ] T003 [P] `tests/002-sidebar/translation-fallback.spec.ts` と `tests/003-display-mode/toggle-page-types.spec.ts` で 002-FR-001、003-FR-004、003-FR-001 の本文・サイドバーとボタンの対象判定を検証する。 <!-- depends: T001 -->
+- [ ] T004 [P] `src/integration/astro/` と `src/comparison/` に Starlight のルート参照と基準側エントリー ID 復元を導入し、`sidebar.ts` と `DeletedPage.astro` で元のリンクと削除ページのロケールを揃える。旧ロケール取得と URL 組み立てを取り除く。 <!-- depends: T001 -->
+- [ ] T005 `sidebar.ts` と `MarkdownContent.astro` の原本パスを揃え、現行ルートが実際に使う原本で翻訳フォールバックの状態を判定する。 <!-- depends: T004 -->
+- [ ] T006 `DiffToggle.astro` と `DeletedPage.astro` で HTTP 404 とプラグイン生成ページの識別を使う。 <!-- depends: T004 -->
+- [ ] T007 影響する FR の E2E、全回帰テスト、実ブラウザーでの操作、比較元との差分量と性能を確認し、必要な実装・テストの独立レビューと指摘対応を品質記録に残す。 <!-- depends: T002,T003,T005,T006 -->
+- [ ] T008 設計・リファクタリング・バグ修正単位のコミットを揃え、ブランチをプッシュして PR を作成する。 <!-- depends: T007 -->

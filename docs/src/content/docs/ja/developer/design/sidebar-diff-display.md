@@ -70,10 +70,10 @@ middleware は `data-starlight-diff` と読み上げ名を設定する。削除�
 
 [比較処理が渡す基準側の原本](../git-comparison/#変更データ)から、標準の Astro ローダーと Starlight の二段階で削除前の URL を求める。
 
-1. Astro の標準ローダーが付けるエントリー ID を復元する。明示 `slug` があれば比較処理から渡された文字列をそのまま使う。既定 ID は `docsDir` 相対パスの拡張子を外し、各セグメントに `github-slugger` の `slug()` を適用して `/` でつなぎ、末尾の `/index` を一段だけ除いて得る。ルート直下の `index.md` の ID は `index` のままになる。
+1. Astro の標準ローダーが付けるエントリー ID を復元する。明示 `slug` があれば比較処理から渡された文字列をそのまま使う。既定 ID は `docsDir` 相対の原本パスを、標準ローダーが使う Astro の `getContentEntryIdAndSlug` に渡して得る。ファイル URL は共通の基準ディレクトリから組み立て、関数が返す `slug` をエントリー ID として使う。この段階では末尾の `/index` が一段除かれ、ルート直下の `index.md` の ID は `index` のままになる。
 2. エントリー ID を Starlight の `slugToPathname` と `formatPath` に渡す。Starlight がルートの `index` と末尾の `/index` を処理し、Unicode 正規化や Astro の `base`、URL の形式を適用する。例えば `guides/index/index.md` は Astro で `guides/index` になり、Starlight で `/guides` になる（末尾 `/` なしの設定）。削除ページのロケールも同じ ID を Starlight のロケール解決に渡して求める。原本の先頭ディレクトリと明示 `slug` が異なる場合も、元のルートに対応するロケールになる。 `file` 形式では、`.html` で終わるスラッグにも Astro の出力拡張子を付けて照合する。
 
-Astro の標準 ID 生成関数は非公開のため、パスの空白・大文字・記号の変換を揃えるには既存の lockfile で Astro も使用する `github-slugger` 2.0.0（ISC）を直接依存に加える。復元範囲は標準の `docsLoader()` と明示 `slug` とする。カスタムの `generateId` で決まった過去の URL は復元範囲外で、削除ページへのリンクは既存の配置規則で追加できる。
+パスの空白・大文字・記号の変換を標準ローダーと揃えるため、[サーバー側の連携](../architecture/#starlight-のルート解決)からインストール済みの Astro の実装を呼び出す。復元範囲は標準の `docsLoader()` と明示 `slug` とする。カスタムの `generateId` で決まった過去の URL は復元範囲外で、削除ページへのリンクは既存の配置規則で追加できる。
 
 描画中のページのロケールに一致する削除原本を照合する。明示 `link` の URL に現行ルートがあれば、翻訳フォールバックの場合もそのリンク先を維持する。現行ルートがなく、元の URL に対応する削除原本を一意に特定できる明示 `link` は、元の位置で `D` のリンクに差し替える。差し替えに使わなかった削除原本の `D` リンクは、[配置規則](#削除項目の配置)の自動生成、既存階層、サイドバー直下の順で追加する。
 

@@ -1,6 +1,8 @@
-import { posix } from 'node:path';
-import { routeHref, slugToLocaleData } from 'virtual:starlight-diff/starlight-routing';
-import { slug } from 'github-slugger';
+import {
+	defaultEntryId,
+	routeHref,
+	slugToLocaleData,
+} from 'virtual:starlight-diff/starlight-routing';
 import type { DeletedSource, FileChanges } from '../../comparison/application/prepare-diffs.js';
 
 export type DeletedDocument = Omit<DeletedSource, 'slug'> & {
@@ -11,15 +13,6 @@ export type DeletedDocument = Omit<DeletedSource, 'slug'> & {
 };
 
 export type RoutedFileChanges = Omit<FileChanges, 'deleted'> & { deleted: DeletedDocument[] };
-
-function defaultEntryId(path: string) {
-	const withoutExtension = path.slice(0, path.length - posix.extname(path).length);
-	return withoutExtension
-		.split('/')
-		.map((segment) => slug(segment))
-		.join('/')
-		.replace(/\/index$/, '');
-}
 
 export function routeFileChanges(files: FileChanges): RoutedFileChanges {
 	return {

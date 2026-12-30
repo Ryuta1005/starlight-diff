@@ -35,15 +35,24 @@ interface ModuleOptions {
 	getBuildResult(): ComparisonResult;
 }
 
-function starlightRoutingModule(buildFormat: AstroConfig['build']['format']) {
+function starlightRoutingModule({ build, root }: Pick<AstroConfig, 'build' | 'root'>) {
 	// Starlight's public middleware API only exposes the current page's route.
 	const entry = import.meta.resolve('@astrojs/starlight/route-data');
 	const modulePath = (file: string) => JSON.stringify(fileURLToPath(new URL(file, entry)));
-	return `import { routes as starlightRoutes } from ${modulePath('utils/routing/index.js')};
+	const astroContent = fileURLToPath(
+		new URL('dist/content/utils.js', import.meta.resolve('astro/package.json')),
+	);
+	return `import { getContentEntryIdAndSlug } from ${JSON.stringify(astroContent)};
+import { routes as starlightRoutes } from ${modulePath('utils/routing/index.js')};
 export { slugToLocaleData } from ${modulePath('utils/slugs.js')};
 import { slugToPathname } from ${modulePath('utils/slugs.js')};
 import { formatPath } from ${modulePath('utils/format-path.js')};
-export const fileOutput = ${buildFormat === 'file'};
+export const fileOutput = ${build.format === 'file'};
+const contentDir = new URL(${JSON.stringify(root.href)});
+export function defaultEntryId(path) {
+	const entry = new URL('./' + path.split('/').map(encodeURIComponent).join('/'), contentDir);
+	return getContentEntryIdAndSlug({ entry, contentDir, collection: '' }).slug;
+}
 export function routeHref(id) {
 	const pathname = slugToPathname(id);
 	// Astro adds an output extension even when the slug already ends in .html.
@@ -114,7 +123,7 @@ export { default as ThemeSelect } from ${JSON.stringify(components.ThemeSelect)}
 					if (options.isDev) return developmentModule(options, false);
 					return `export default ${JSON.stringify(options.getBuildResult().diffs)};`;
 				case `\0${routesModuleId}`:
-					return starlightRoutingModule(options.getConfig().build.format);
+					return starlightRoutingModule(options.getConfig());
 				case `\0${filesModuleId}`: {
 					const routing = fileURLToPath(new URL('./deleted-routes.ts', import.meta.url));
 					const header = `import { routeFileChanges } from ${JSON.stringify(routing)};

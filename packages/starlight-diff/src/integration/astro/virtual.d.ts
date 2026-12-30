@@ -34,6 +34,7 @@ declare module 'virtual:starlight-diff/starlight-routing' {
 		href: string;
 		filePath?: string;
 	}[];
+	export function defaultEntryId(path: string): string;
 	export function slugToLocaleData(id: string): { locale?: string };
 	export function routeHref(id: string): string;
 }

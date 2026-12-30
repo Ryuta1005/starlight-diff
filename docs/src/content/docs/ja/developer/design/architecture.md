@@ -290,7 +290,9 @@ base -> on: "あり"
 
 現行ページには Starlight が確定したルート ID と描画原本がある。現在のページは `Astro.locals.starlightRoute` を、サイドバーのリンク先は Starlight のルート一覧を参照する。削除原本のエントリーは現行のコレクションにないので、[基準側のデータからエントリー ID を求め](../sidebar-diff-display/#削除原本の元の-url)、Starlight にロケール解決と URL の整形を委ねる。比較処理は原本パスと内容を所有し、フレームワークのルート情報はサーバー側の連携で扱う。
 
-現在ページのデータと middleware の登録には公開の `@astrojs/starlight/route-data` を使う。ルート一覧、ID に対するロケール解決、URL の整形はこの公開口には含まれない。これらをサーバー専用の Vite モジュール一つで公開済みのパッケージ入口から同一インストール内の実装に解決する。利用側に渡す値はルートの URL・原本パスと、削除原本のロケール・URL の生成結果に絞る。内部実装の参照は、`utils/routing/index.js` の `routes`、`utils/slugs.js` の `slugToLocaleData` と `slugToPathname`、`utils/format-path.js` の `formatPath` に限定する。これらは Starlight の確定済み設定を参照するため、Astro の `i18n` から導出されるロケールも利用できる。
+現在ページのデータと middleware の登録には公開の `@astrojs/starlight/route-data` を使う。ルート一覧、ID に対するロケール解決、URL の整形はこの公開口には含まれない。これらをサーバー専用の Vite モジュール一つで公開済みのパッケージ入口から同一インストール内の実装に解決する。利用側に渡す値はルートの URL・原本パスと、削除原本のロケール・URL の生成結果に絞る。Starlight の内部実装の参照は、`utils/routing/index.js` の `routes`、`utils/slugs.js` の `slugToLocaleData` と `slugToPathname`、`utils/format-path.js` の `formatPath` に限定する。これらは Starlight の確定済み設定を参照するため、Astro の `i18n` から導出されるロケールも利用できる。
+
+削除前の既定 ID の復元にも同じサーバーモジュールを使う。公開されている `astro/package.json` を起点に、その Astro インストールの `dist/content/utils.js` にある非公開の `getContentEntryIdAndSlug` に解決する。Astro のルート URL を共通の基準ディレクトリとして、原本の相対パスをファイル URL に変換する。このファイル URL は削除原本の相対パスから組み立てる。対応下限とリポジトリで使う Astro のバージョンで、この参照と削除ページのリンクを検証する。
 
 Starlight の公開 API で同じ値を取得できるようになった場合は、連携部分で移行する。対応バージョンに対する開発・静的ビルドの統合テストで、この内部契約が変わった場合に検出する。比較を登録した構成で必要な内部参照を読み込めない場合は、参照先が分かるエラーとして扱う。ブラウザー向けモジュールの入力は既存の表示設定と DOM 属性に限る。
 

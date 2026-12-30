@@ -1,6 +1,6 @@
 # 表示簡素化の品質記録
 
-T012 まで重大な残件なし。最終の検証と評価は[実装評価](evaluation.md)を参照。
+T001〜T013 完了。独立レビューで重大な残件なし。[実装評価](evaluation.md)と [PR #29](https://github.com/Ryuta1005/starlight-diff/pull/29) を参照。
 
 ## 変更前
 
@@ -50,3 +50,7 @@ UT19ファイルと E2E20ファイル、設定を確認。選択パターンを�
 ## T012　最終差分
 
 7da9003 から 3ebcb13 の製品・テストを独立確認。新規ページに従来の追加クラスが付かず、除外・無変更・更新を戻した状態などの誤装飾を検知できないテストの P1 を修正。削除ページの OFF で非表示の見出しへ向いていた標準スキップリンクの P2 も修正し、保存状態の UT と開発・ビルド両方での Enter 移動を追加。修正と直接影響を両ラインで独立再確認し、指摘は解消。0ff94d3 までの全検査で型・Biome、publint、タスク検証13、UT206、E2E93、example と docs が成功。最終計測・未通過分岐・実ブラウザー対照・全ケースの差は実装評価に記載。
+
+## T013　PR と GitHub 検証
+
+既存の PR #29 の英語タイトルと本文を更新。Git 移行からの変更、閲覧時の影響・互換性、3時点比較、検証結果、全件一覧へのリンクを API から読み戻して照合した。21a6b79 で [CI](https://github.com/Ryuta1005/starlight-diff/actions/runs/52807453325/job/163460300732) と [CodeQL](https://github.com/Ryuta1005/starlight-diff/runs/163460557842) が成功。Actions、Python、JavaScript/TypeScript の解析完了、変更箇所に新規アラートなし。開発・ビルドの対照5ページと削除案内への移動・フォーカスも最終版で再確認。マージは行わない。完了記録の追加後の結果は [PR の Checks](https://github.com/Ryuta1005/starlight-diff/pull/29/checks) と最終報告を参照。

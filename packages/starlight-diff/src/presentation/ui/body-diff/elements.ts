@@ -25,19 +25,6 @@ export const bodyDiffElement = {
 		marker: bodyDiffMarker.removedBlock,
 		excludeFromSearch: true,
 	},
-	removedListItem: {
-		tagName: 'li',
-		className: bodyDiffClass.removed,
-		marker: bodyDiffMarker.removedListItem,
-	},
-	listStartChange: {
-		tagName: 'span',
-		className: bodyDiffClass.listStartChange,
-		marker: bodyDiffMarker.listStartChange,
-		excludeFromSearch: true,
-	},
-	previousListStart: removedText,
-	currentListStart: addedText,
 } as const satisfies Record<string, BodyDiffElementDefinition>;
 
 export function createBodyDiffElement(

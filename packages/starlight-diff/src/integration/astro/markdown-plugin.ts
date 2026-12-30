@@ -37,7 +37,6 @@ const markLines: HastPluginDefinition = {
 				return;
 			}
 			ctx.setProperty(node, 'data-sl-lines', lines);
-			if (node.tagName === 'ol') ctx.setProperty(node, 'data-sl-start', node.properties.start ?? 1);
 		},
 	},
 };

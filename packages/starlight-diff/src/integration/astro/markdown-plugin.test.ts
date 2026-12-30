@@ -10,10 +10,10 @@ it('marks source ranges, the original ordered list start and the wrapper around 
 		hastPlugins: [positions],
 	});
 	expect(html).toContain('<h2 data-sl-lines="1-1">Heading</h2>');
-	expect(html).toContain('<ol start="4" data-sl-lines="3-3" data-sl-start="4">');
+	expect(html).toContain('<ol start="4" data-sl-lines="3-3">');
 	expect(html).toContain('<li data-sl-lines="3-3">Item</li>');
 	expect(html).toContain('<div data-sl-lines="5-7"><pre>');
-	expect(html).toContain('<ol data-sl-lines="9-9" data-sl-start="1">');
+	expect(html).toContain('<ol data-sl-lines="9-9">');
 });
 it.each([
 	undefined,

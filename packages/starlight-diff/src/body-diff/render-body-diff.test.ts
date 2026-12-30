@@ -222,83 +222,67 @@ describe('ambiguous paragraph edits', () => {
 		},
 	);
 });
-describe('lists', () => {
-	it('marks only the new item at the end of an existing list in a component', () => {
+describe('additions to existing lists', () => {
+	it('marks complete direct items across blank lines, nesting and multiple hunks', () => {
 		const html =
-			'<section><ol class="sl-steps" data-sl-lines="1-2"><li>Existing item</li><li>Added item</li></ol></section>';
-		expect(
-			renderBodyDiff(html, {
-				before: '1. Existing item',
-				lineOffset: 0,
-				ranges: [{ oldStart: 1, oldCount: 0, newStart: 2, newCount: 1 }],
-			}),
-		).toBe(
-			'<section><ol class="sl-steps" data-sl-lines="1-2"><li>Existing item</li><li class="starlight-diff-added" data-starlight-diff-toggle="added-item">Added item</li></ol></section>',
-		);
-	});
-	it('preserves a reversed numbered list with an explicit value through deletion and addition', () => {
-		const html = replace(
-			'1. Old\n2. Keep\n3. End',
-			'<ol data-sl-lines="1-3" reversed><li>New</li><li value="7">Keep</li><li>End</li></ol>',
-		);
-		expect(html).toBe(
-			'<ol data-sl-lines="1-3" reversed><li class="starlight-diff-removed" data-starlight-diff-toggle="removed-item">Old</li>' +
-				'<li data-starlight-diff-original-value="" data-starlight-diff-original-value-present="false" data-starlight-diff-toggle="added-item" value="3" class="starlight-diff-added">New</li>' +
-				'<li value="7" data-starlight-diff-original-value="7" data-starlight-diff-original-value-present="true" data-starlight-diff-toggle="list-item">Keep</li>' +
-				'<li data-starlight-diff-original-value="" data-starlight-diff-original-value-present="false" data-starlight-diff-toggle="list-item" value="6">End</li></ol>',
-		);
-	});
-	it('keeps the default first number after the first ordered item is deleted', () => {
-		const result = renderBodyDiff('<ol data-sl-lines="1-1"><li>Keep</li></ol>', {
-			before: '1. Remove\n1. Keep',
-			lineOffset: 0,
-			ranges: [{ oldStart: 1, oldCount: 1, newStart: 0, newCount: 0 }],
+			'<section><ul data-sl-lines="1-7"><li data-sl-lines="1-1">A</li>\n' +
+			'<li data-sl-lines="2-3" class="task">New<ul><li data-sl-lines="3-3">Child</li></ul></li>' +
+			'<li data-sl-lines="5-5">More</li><li data-sl-lines="6-6">B</li><li data-sl-lines="7-7">Last</li></ul></section>';
+		const result = renderBodyDiff(html, {
+			before: '---\ntitle: Test\n---\n- A\n- B',
+			lineOffset: 3,
+			ranges: [
+				{ oldStart: 4, oldCount: 0, newStart: 5, newCount: 4 },
+				{ oldStart: 5, oldCount: 0, newStart: 10, newCount: 1 },
+			],
 		});
 		expect(result).toBe(
-			'<ol data-sl-lines="1-1"><li class="starlight-diff-removed" data-starlight-diff-toggle="removed-item">Remove</li><li data-starlight-diff-original-value="" data-starlight-diff-original-value-present="false" data-starlight-diff-toggle="list-item" value="1">Keep</li></ol>',
-		);
-	});
-	it('preserves existing item numbers and metadata when deleting an ordered item', () => {
-		const html = replace(
-			'4. Remove this\n5. Keep this\n6. Keep this too',
-			'<ol data-sl-lines="1-2" start="4" data-origin="current"><li class="current-item" data-origin="item">Keep this</li><li>Keep this too</li></ol>',
-			3,
-			2,
-		);
-		expect(html).toBe(
-			'<ol data-sl-lines="1-2" start="4" data-origin="current"><li class="starlight-diff-removed" data-starlight-diff-toggle="removed-item">Remove this</li>' +
-				'<li class="current-item" data-origin="item" data-starlight-diff-original-value="" data-starlight-diff-original-value-present="false" data-starlight-diff-toggle="list-item" value="4">Keep this</li>' +
-				'<li data-starlight-diff-original-value="" data-starlight-diff-original-value-present="false" data-starlight-diff-toggle="list-item" value="5">Keep this too</li></ol>',
-		);
-	});
-	it('keeps unordered items unnumbered', () => {
-		expect(
-			replace(
-				'- Keep\n- Remove',
-				'<ul data-sl-lines="1-2"><li>Keep</li><li class="task">Add</li></ul>',
-				2,
-			),
-		).toBe(
-			'<ul data-sl-lines="1-2"><li>Keep</li><li class="starlight-diff-removed" data-starlight-diff-toggle="removed-item">Remove</li><li class="task starlight-diff-added" data-starlight-diff-toggle="added-item">Add</li></ul>',
+			html
+				.replace('class="task"', 'class="task starlight-diff-added"')
+				.replace('>More', ' class="starlight-diff-added">More')
+				.replace('>Last', ' class="starlight-diff-added">Last'),
 		);
 	});
 	it.each([
-		[1, 4],
-		[0, 1],
-		[1, 0],
-	])('shows the change from %i to %i before the list', (before, after) => {
-		const html = `<ol data-sl-lines="1-1" data-sl-start="${after}" start="${after}"><li>Keep</li></ol>`;
-		expect(replace(`${before}. Keep`, html)).toBe(
-			'<span class="starlight-diff-list-start-change" data-starlight-diff-toggle="list-start-change" data-pagefind-ignore>' +
-				`<del class="starlight-diff-inline-removed">${before} →</del><ins class="starlight-diff-inline-added">${after}</ins></span>` +
-				html,
-		);
+		{ case: 'continuation of an existing item', items: '<li data-sl-lines="1-2">Keep\nmore</li>' },
+		{
+			case: 'a nested item alone',
+			items: '<li data-sl-lines="1-2">Keep<ul><li data-sl-lines="2-2">Nested</li></ul></li>',
+		},
+		{ case: 'missing positions', items: '<li data-sl-lines="1-1">Keep</li><li>New</li>' },
+	])('keeps both lists for $case', ({ items }) => {
+		const html = `<ul data-sl-lines="1-2">${items}</ul>`;
+		const result = renderBodyDiff(html, {
+			before: '- Keep',
+			lineOffset: 0,
+			ranges: [{ oldStart: 1, oldCount: 0, newStart: 2, newCount: 1 }],
+		});
+		expect(result.replaceAll('\n', '')).toContain('<ul><li>Keep</li></ul>');
+		expect(result).toContain(html);
+		expect(result).toContain('starlight-diff-removed');
 	});
-	it.each([
-		'<ol data-sl-lines="1-1" data-sl-start="4" start="7"><li>Keep</li></ol>',
-		'<ol data-sl-lines="1-1" data-sl-start="4" start="4" reversed><li>Keep</li></ol>',
-		'<ol data-sl-lines="1-1" data-sl-start="4" start="4"><li value="7">Keep</li></ol>',
-	])('leaves an incompatible customized list untouched: %s', (html) => {
-		expect(replace('1. Keep', html)).toBe(html);
+});
+describe('whole list changes', () => {
+	it('shows both lists without touching reversed numbering, explicit values or links', () => {
+		const html =
+			'<ol data-sl-lines="1-2" start="4" reversed><li value="7"><a href="/now">Keep</a></li><li>New</li></ol>';
+		const result = replace('4. Old\n5. Keep', html, 2);
+		expect(result.replaceAll('\n', '')).toContain('<ol start="4"><li>Old</li><li>Keep</li></ol>');
+		expect(result).toContain(html);
+		expect(result.match(/value=/g)).toHaveLength(1);
+	});
+	it('uses the entire list when a deletion follows an insertion', () => {
+		const html =
+			'<ul data-sl-lines="1-2"><li data-sl-lines="1-1">New</li><li data-sl-lines="2-2">Keep</li></ul>';
+		const result = renderBodyDiff(html, {
+			before: '- Keep\n- Old',
+			lineOffset: 0,
+			ranges: [
+				{ oldStart: 0, oldCount: 0, newStart: 1, newCount: 1 },
+				{ oldStart: 2, oldCount: 1, newStart: 2, newCount: 0 },
+			],
+		});
+		expect(result.replaceAll('\n', '')).toContain('<ul><li>Keep</li><li>Old</li></ul>');
+		expect(result).toContain(html);
 	});
 });

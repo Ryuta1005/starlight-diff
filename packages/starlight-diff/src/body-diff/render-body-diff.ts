@@ -1,20 +1,28 @@
 import type { Element, Root, RootContent } from 'hast';
 import { toHtml } from 'hast-util-to-html';
 import { htmlToHast } from 'satteri';
-import type { BodyDiff } from '../comparison/prepare-diffs';
+import type { BodyDiff, ChangeRange } from '../comparison/prepare-diffs';
 import { markdownBody, removedContent } from '../markup/removed-content';
 import { bodyDiffElement, createBodyDiffElement } from '../presentation/ui/body-diff/elements';
 import { type BlockRange, changedBlocks } from './block-diff';
-import { classes } from './content';
-import { applyListDiff } from './render-list-diff';
 import { applyInlineDiff } from './render-text-diff';
 
 interface Block extends BlockRange {
 	node: Element;
 }
 
-function block(node: Element, start: number, end: number): Block {
-	return { node, start, end };
+function classes(node: Element) {
+	const value = node.properties.className;
+	return Array.isArray(value) ? value : [];
+}
+
+function positioned(node: Element, lineOffset: number, marker = node): Block | undefined {
+	const lines = String(marker.properties.dataSlLines).match(/^(\d+)-(\d+)$/);
+	if (!lines) return;
+	const start = Number(lines[1]);
+	const end = Number(lines[2]);
+	if (start < 1 || end < start || !Number.isSafeInteger(end)) return;
+	return { node, start: start + lineOffset, end: end + lineOffset };
 }
 
 function readBlocks(parent: Root | Element, lineOffset: number): Block[] {
@@ -25,18 +33,36 @@ function readBlocks(parent: Root | Element, lineOffset: number): Block[] {
 			classes(node).includes('sl-heading-wrapper') &&
 			node.children.find((child) => child.type === 'element' && /^h[1-6]$/.test(child.tagName));
 		const marker = heading && heading.type === 'element' ? heading : node;
-		const lines = String(marker.properties.dataSlLines).match(/^(\d+)-(\d+)$/);
-		if (!lines) return readBlocks(node, lineOffset);
-		return [block(node, Number(lines[1]) + lineOffset, Number(lines[2]) + lineOffset)];
+		const block = positioned(node, lineOffset, marker);
+		return block ? [block] : readBlocks(node, lineOffset);
 	});
 }
 
 function previousBlocks(before: string): Block[] {
 	return markdownBody(before).children.flatMap((node) =>
 		node.type === 'element' && node.position
-			? [block(node, node.position.start.line, node.position.end.line)]
+			? [{ node, start: node.position.start.line, end: node.position.end.line }]
 			: [],
 	);
+}
+
+// Markdown assigns continuation lines and nested lists to their parent li.
+// Only blank separators lie between the ranges of consecutive direct items.
+function addedItems(list: Element, ranges: ChangeRange[], lineOffset: number) {
+	if (ranges.some((range) => range.oldCount)) return [];
+	const additions: Element[] = [];
+	for (const item of list.children) {
+		if (item.type !== 'element') continue;
+		const block = positioned(item, lineOffset);
+		if (item.tagName !== 'li' || !block) return [];
+		const range = ranges.find(
+			({ newStart, newCount }) => block.start < newStart + newCount && block.end >= newStart,
+		);
+		if (!range) continue;
+		if (block.start < range.newStart || block.end >= range.newStart + range.newCount) return [];
+		additions.push(item);
+	}
+	return additions;
 }
 
 function decorate(root: Root, diff: Exclude<BodyDiff, string>) {
@@ -76,7 +102,7 @@ function decorate(root: Root, diff: Exclude<BodyDiff, string>) {
 		insertions.set(anchor, elements);
 	}
 	let edited = false;
-	for (const { before, after, next } of changedBlocks(previous, current, diff.ranges)) {
+	for (const { before, after, next, ranges } of changedBlocks(previous, current, diff.ranges)) {
 		if (before.length === 1 && after.length === 1) {
 			const old = before[0].node;
 			const node = after[0].node;
@@ -88,10 +114,13 @@ function decorate(root: Root, diff: Exclude<BodyDiff, string>) {
 				}
 			}
 			if (old.tagName === node.tagName && (node.tagName === 'ol' || node.tagName === 'ul')) {
-				const { changed, note } = applyListDiff(node, old);
-				if (note) insert(node, note);
-				edited ||= changed;
-				continue;
+				const items = addedItems(node, ranges, diff.lineOffset);
+				if (items.length) {
+					for (const item of items)
+						item.properties.className = [...classes(item), 'starlight-diff-added'];
+					edited = true;
+					continue;
+				}
 			}
 		}
 		if (before.length) {

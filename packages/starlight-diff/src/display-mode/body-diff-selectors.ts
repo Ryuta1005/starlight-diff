@@ -10,17 +10,11 @@ function bodyDiffSelector(...markers: BodyDiffMarker[]): string {
 
 export const diffOnlySelector = bodyDiffSelector(
 	bodyDiffMarker.removedBlock,
-	bodyDiffMarker.removedListItem,
+
 	bodyDiffMarker.removedInline,
-	bodyDiffMarker.listStartChange,
 );
 
 export const additionWrapperSelector = bodyDiffSelector(
 	bodyDiffMarker.addedWrapper,
 	bodyDiffMarker.addedInline,
-);
-
-export const listItemDiffSelector = bodyDiffSelector(
-	bodyDiffMarker.renumberedListItem,
-	bodyDiffMarker.addedListItem,
 );

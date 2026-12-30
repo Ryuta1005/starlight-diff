@@ -1,5 +1,5 @@
 // Remove the corresponding entry when a feature has been migrated.
-const pendingFeatures = ['body-diff', 'comparison', 'deleted-pages', 'display-mode', 'sidebar'];
+const pendingFeatures = ['body-diff', 'deleted-pages', 'display-mode', 'sidebar'];
 const features = ['body-diff', 'comparison', 'deleted-pages', 'display-mode', 'markup', 'sidebar'];
 const featureRoot =
 	'^packages/starlight-diff/src/(body-diff|comparison|deleted-pages|display-mode|markup|sidebar)';

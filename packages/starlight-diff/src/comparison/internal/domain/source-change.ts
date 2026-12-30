@@ -1,4 +1,4 @@
-import type { ChangeRange } from './range';
+import type { ChangeRange } from './change-range';
 
 export type SourceChange = { sourcePath: string } & (
 	| { kind: 'added' }
@@ -9,4 +9,9 @@ export type SourceChange = { sourcePath: string } & (
 export interface SourceOptions {
 	docsDir?: string;
 	docsPattern?: string[];
+}
+
+export interface ComparisonProject {
+	root: URL;
+	srcDir: URL;
 }

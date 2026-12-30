@@ -49,3 +49,11 @@ it('rejects a non-string base branch from a JavaScript config before reading Git
 	);
 	expect(read).not.toHaveBeenCalled();
 });
+
+it.each(['', '  '])('rejects the blank base branch %j before reading Git', async (baseBranch) => {
+	const read = vi.fn<ChangedSourceReader>();
+	await expect(prepareDiffs(read, project, baseBranch)).rejects.toThrow(
+		/baseBranch.*non-empty local branch name/,
+	);
+	expect(read).not.toHaveBeenCalled();
+});

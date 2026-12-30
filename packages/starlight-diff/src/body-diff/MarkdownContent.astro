@@ -5,7 +5,7 @@ import { renderBodyDiff } from './render-body-diff';
 import './body-diff.css';
 import { getEntry } from 'astro:content';
 import comparison from 'virtual:starlight-diff/diffs';
-import { normalizeDocumentSourcePath } from '../comparison/document-source-path';
+import { normalizeDocumentSourcePath } from '../comparison/api';
 
 type Entry = { collection?: string; id?: string; filePath?: string };
 interface Props {

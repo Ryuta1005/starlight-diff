@@ -1,8 +1,7 @@
 import type { Element, Root } from 'hast';
 import { toHtml } from 'hast-util-to-html';
 import { htmlToHast } from 'satteri';
-import type { ChangeRange, LineRange } from '../comparison/domain/range';
-import type { BodyDiff } from '../comparison/prepare-diffs';
+import type { BodyDiff, ChangeRange, LineRange } from '../comparison/api';
 import { markdownBody, removedContent } from '../markup/api';
 import { changedBlocks, completeAdditions } from './block-diff';
 import { applyInlineDiff } from './render-text-diff';

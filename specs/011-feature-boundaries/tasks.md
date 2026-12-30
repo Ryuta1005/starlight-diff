@@ -12,7 +12,7 @@
 
 - [x] T002 検査基盤の依存ルールと正常・違反 fixture を実装し、型・循環・Astro の検出範囲と段階的な例外を検証する。 <!-- depends: T001 -->
 - [x] T003 `packages/starlight-diff/src/markup/` を API と内部へ移し、全利用側と関連テストを更新し行位置・旧内容の変換を検証する。 <!-- depends: T002 -->
-- [ ] T004 `packages/starlight-diff/src/comparison/` の API で Git を組み立て、内部・利用側・テストを移行し比較と開発時・ビルド時の経路を検証する。 <!-- depends: T003 -->
+- [x] T004 `packages/starlight-diff/src/comparison/` の API で Git を組み立て、内部・利用側・テストを移行し比較と開発時・ビルド時の経路を検証する。 <!-- depends: T003 -->
 - [ ] T005 `packages/starlight-diff/src/deleted-pages/` の API、内部、Astro 登録と利用側・テストを移行し削除ページの URL・本文・目次を検証する。 <!-- depends: T004 -->
 - [ ] T006 `packages/starlight-diff/src/sidebar/` の API、内部、登録と利用側・テストを移行し印・削除リンク・絞り込みを検証する。 <!-- depends: T005 -->
 - [ ] T007 `packages/starlight-diff/src/body-diff/` の API、内部、ルート契約と利用側・テストを移行し本文差分と route 不在時の動作を検証する。 <!-- depends: T006 -->

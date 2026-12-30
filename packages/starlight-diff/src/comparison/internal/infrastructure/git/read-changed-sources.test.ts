@@ -4,8 +4,8 @@ import { devNull, tmpdir } from 'node:os';
 import { delimiter, dirname, join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { collectChangedSources, openComparison } from './git-source-adapter';
-import { createSimpleGitClient } from './simple-git-client';
+import { createSimpleGitClient } from './create-git-client';
+import { collectChangedSources, openComparison } from './read-changed-sources';
 
 vi.mock('node:fs/promises', async (importOriginal) => {
 	const fs = await importOriginal<typeof import('node:fs/promises')>();

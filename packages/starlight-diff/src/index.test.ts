@@ -2,13 +2,13 @@ import { fileURLToPath } from 'node:url';
 import type { HookParameters as StarlightHook } from '@astrojs/starlight/types';
 import type { AstroConfig, HookParameters as AstroHook } from 'astro';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
-import { collectChangedSources } from './comparison/git/git-source-adapter';
+import { prepareDiffs } from './comparison/api';
 import starlightDiff, { type StarlightDiffConfig } from './index';
 import type { createVirtualModules } from './integration/astro/virtual-modules';
 
-vi.mock('./comparison/git/git-source-adapter', async (importOriginal) => ({
-	...(await importOriginal<typeof import('./comparison/git/git-source-adapter')>()),
-	collectChangedSources: vi.fn(),
+vi.mock('./comparison/api', async (importOriginal) => ({
+	...(await importOriginal<typeof import('./comparison/api')>()),
+	prepareDiffs: vi.fn(),
 }));
 const diffsId = 'virtual:starlight-diff/diffs';
 const filesId = 'virtual:starlight-diff/file-changes';
@@ -17,7 +17,7 @@ const configId = 'virtual:starlight-diff/config';
 const clientId = 'virtual:starlight-diff/client';
 const markdownId = 'virtual:starlight-diff/markdown-content';
 const originalComponentsId = 'virtual:starlight-diff/original-components';
-const collect = vi.mocked(collectChangedSources);
+const prepare = vi.mocked(prepareDiffs);
 const finalConfig = {
 	root: new URL('file:///final/'),
 	srcDir: new URL('file:///final/custom/'),
@@ -133,7 +133,7 @@ function setupAstro(
 }
 
 beforeEach(() => {
-	collect.mockReset();
+	prepare.mockReset();
 });
 
 describe('source position registration', () => {
@@ -173,12 +173,12 @@ describe('plugin configuration', () => {
 	});
 
 	it('passes a single docsPattern string to the comparison as a one-element array', async () => {
-		collect.mockResolvedValueOnce([]);
+		prepare.mockResolvedValueOnce({ diffs: {}, deleted: [] });
 		const astro = setupAstro({ baseBranch: 'baseline', docsPattern: 'guides/**/*.md' });
 
 		await astro.build();
 
-		expect(collect).toHaveBeenCalledExactlyOnceWith(finalConfig, 'baseline', {
+		expect(prepare).toHaveBeenCalledExactlyOnceWith(finalConfig, 'baseline', {
 			docsPattern: ['guides/**/*.md'],
 		});
 	});
@@ -215,7 +215,7 @@ describe('plugin configuration', () => {
 
 		expect(astro.browserConfig()).toEqual({ comparisonEnabled: false });
 		expect(hastPlugins).toEqual([]);
-		expect(collect).not.toHaveBeenCalled();
+		expect(prepare).not.toHaveBeenCalled();
 		expect(astro.injectScript).not.toHaveBeenCalled();
 		expect(astro.injectRoute).not.toHaveBeenCalled();
 		expect(astro.updateStarlightConfig).not.toHaveBeenCalled();
@@ -328,18 +328,21 @@ describe('comparison modules', () => {
 	it('publishes deleted sources in the shared comparison', async () => {
 		const englishMarkdown = 'English guide\n';
 		const japaneseMarkdown = '---\nslug: "ja/archived-guide"\n---\n日本語のガイド\n';
-		collect.mockResolvedValueOnce([
-			{
-				sourcePath: 'custom/content/docs/root/guide.md',
-				before: englishMarkdown,
-				kind: 'deleted',
-			},
-			{
-				sourcePath: 'custom/content/docs/ja/guide.md',
-				before: japaneseMarkdown,
-				kind: 'deleted',
-			},
-		]);
+		prepare.mockResolvedValueOnce({
+			diffs: {},
+			deleted: [
+				{
+					path: 'root/guide.md',
+					sourcePath: 'custom/content/docs/root/guide.md',
+					markdown: englishMarkdown,
+				},
+				{
+					path: 'ja/guide.md',
+					sourcePath: 'custom/content/docs/ja/guide.md',
+					markdown: japaneseMarkdown,
+				},
+			],
+		});
 		const astro = setupAstro({ baseBranch: 'baseline' });
 		await astro.build();
 
@@ -371,7 +374,7 @@ describe('comparison modules', () => {
 	] as const)(
 		'exports fileOutput=$fileOutput for the final $format build format',
 		async ({ format, fileOutput }) => {
-			collect.mockResolvedValue([]);
+			prepare.mockResolvedValue({ diffs: {}, deleted: [] });
 			const astro = setupAstro({ baseBranch: 'baseline' });
 			await astro.build({ ...finalConfig, build: { ...finalConfig.build, format } });
 
@@ -380,12 +383,12 @@ describe('comparison modules', () => {
 	);
 
 	it('isolates the build results of two sites', async () => {
-		collect.mockResolvedValueOnce([{ kind: 'added', sourcePath: 'a.md' }]);
+		prepare.mockResolvedValueOnce({ diffs: { 'a.md': 'new-page' }, deleted: [] });
 		const astro = setupAstro({ baseBranch: 'baseline' });
 		const otherSite = setupAstro({ baseBranch: 'other' });
-		expect(collect).not.toHaveBeenCalled();
+		expect(prepare).not.toHaveBeenCalled();
 		await astro.build();
-		expect(collect).toHaveBeenCalledExactlyOnceWith(finalConfig, 'baseline', {});
+		expect(prepare).toHaveBeenCalledExactlyOnceWith(finalConfig, 'baseline', {});
 		expect(astro.moduleSource(diffsId)).toContain('{"a.md":"new-page"}');
 		expect(otherSite.moduleSource(diffsId)).toContain('"diffs":{}');
 	});
@@ -407,12 +410,12 @@ describe('comparison modules', () => {
 		const selection = { docsDir: '..', docsPattern: ['**/*.md', '!viewer/**/*.md'] };
 		const options = { baseBranch: 'baseline', ...selection };
 		const build = setupAstro(options);
-		collect.mockResolvedValueOnce([]);
+		prepare.mockResolvedValueOnce({ diffs: {}, deleted: [] });
 		await build.build();
 		const dev = setupAstro(options, { command: 'dev' });
 		await dev.finishConfig();
 		expect(dev.moduleSource(diffsId)).toContain(JSON.stringify(selection));
-		expect(collect).toHaveBeenCalledExactlyOnceWith(finalConfig, 'baseline', selection);
+		expect(prepare).toHaveBeenCalledExactlyOnceWith(finalConfig, 'baseline', selection);
 	});
 
 	it.each(['build', 'dev'] as const)(
@@ -428,21 +431,23 @@ describe('diff build outcomes', () => {
 	it.each(['', '  '])(
 		'rejects the blank base branch %j before invoking Git',
 		async (baseBranch) => {
+			const actual = await vi.importActual<typeof import('./comparison/api')>('./comparison/api');
+			prepare.mockImplementationOnce(actual.prepareDiffs);
 			await expect(setupAstro({ baseBranch }).build()).rejects.toThrow(
 				/baseBranch.*non-empty local branch name/,
 			);
-			expect(collect).not.toHaveBeenCalled();
+			expect(prepare).toHaveBeenCalledExactlyOnceWith(finalConfig, baseBranch, {});
 		},
 	);
 
 	it('propagates comparison failures', async () => {
 		const failure = new Error('comparison failed');
-		collect.mockRejectedValueOnce(failure);
+		prepare.mockRejectedValueOnce(failure);
 		await expect(setupAstro({ baseBranch: 'baseline' }).build()).rejects.toBe(failure);
 	});
 
 	it('publishes an empty mapping after a successful empty comparison', async () => {
-		collect.mockResolvedValueOnce([]);
+		prepare.mockResolvedValueOnce({ diffs: {}, deleted: [] });
 		const astro = setupAstro({ baseBranch: 'baseline' });
 		await astro.build();
 		expect(astro.moduleSource(diffsId)).toContain('"diffs":{}');

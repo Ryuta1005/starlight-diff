@@ -1,7 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import type { AstroConfig } from 'astro';
-import type { SourceOptions } from '../../comparison/domain/source';
-import type { FileChanges } from '../../comparison/prepare-diffs';
+import type { FileChanges, SourceOptions } from '../../comparison/api';
 import type { ToggleConfig } from '../../display-mode/toggle-controller';
 
 const markdownModuleId = 'virtual:starlight-diff/markdown-content';

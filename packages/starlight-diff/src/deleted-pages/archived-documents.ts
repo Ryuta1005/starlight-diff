@@ -1,5 +1,5 @@
 import type { Root } from 'hast';
-import type { DeletedSource, FileChanges } from '../comparison/prepare-diffs';
+import type { DeletedSource, FileChanges } from '../comparison/api';
 import { markdownBody } from '../markup/api';
 import { readMetadata } from './read-frontmatter';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDocsMatcher } from './document-matcher';
+import { createDocsMatcher } from './match-documents';
 
 describe('default docsLoader selection', () => {
 	const matches = createDocsMatcher();

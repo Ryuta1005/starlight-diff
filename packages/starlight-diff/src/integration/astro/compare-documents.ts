@@ -1,15 +1,4 @@
-import type { SourceOptions } from '../../comparison/domain/source';
-import { collectChangedSources } from '../../comparison/git/git-source-adapter';
-import type { ComparisonProject } from '../../comparison/prepare-diffs';
-import { prepareDiffs } from '../../comparison/prepare-diffs';
-
-export function compareDocuments(
-	project: ComparisonProject,
-	baseBranch: string,
-	options: SourceOptions,
-) {
-	return prepareDiffs(collectChangedSources, project, baseBranch, options);
-}
+export { prepareDiffs as compareDocuments } from '../../comparison/api';
 
 // The sidebar and body can start reading concurrently. Share their in-flight read
 // only for the current Astro request, even if the route and file haven't changed.

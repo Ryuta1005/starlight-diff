@@ -1,7 +1,7 @@
 import getFileChanges from 'virtual:starlight-diff/file-changes';
 import { fileOutput, routes } from 'virtual:starlight-diff/starlight-routing';
 import { defineRouteMiddleware, type StarlightRouteData } from '@astrojs/starlight/route-data';
-import { normalizeDocumentSourcePath } from '../comparison/document-source-path';
+import { normalizeDocumentSourcePath } from '../comparison/api';
 
 type Sidebar = StarlightRouteData['sidebar'];
 type SidebarLink = Extract<Sidebar[number], { type: 'link' }>;

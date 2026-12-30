@@ -2,13 +2,13 @@ import { readFile, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createPatch } from 'diff';
-import { resolveDocsPath } from '../document-source-path';
-import type { ChangeRange, LineRange } from '../domain/range';
-import type { SourceChange } from '../domain/source';
-import type { ChangedSourceReader } from '../prepare-diffs';
-import { createDocsMatcher } from './document-matcher';
+import type { ChangedSourceReader } from '../../application/prepare-diffs';
+import { resolveDocsPath } from '../../application/resolve-document-source-path';
+import type { ChangeRange, LineRange } from '../../domain/change-range';
+import type { SourceChange } from '../../domain/source-change';
+import { createSimpleGitClient } from './create-git-client';
+import { createDocsMatcher } from './match-documents';
 import { type FilePatch, parsePatches, parseRanges } from './parse-patch';
-import { createSimpleGitClient } from './simple-git-client';
 
 async function runOperation<T>(
 	baseBranch: string,

@@ -4,4 +4,4 @@
 
 | 候補 | 概要 | 状態 |
 | --- | --- | --- |
-| [差分表示の OFF 体験と表示処理の整理](./sidebar-diff-display-and-refactor.md) | OFF 時の通常表示 UX と、機能維持を前提にしたコード整理を別候補として整理 | 未着手 |
+| [差分表示の OFF 体験と表示処理の整理](./sidebar-diff-display-and-refactor.md) | OFF の閲覧体験と実装の簡素化 | [ADR 0002](../adr/0002-display-simplification.md) に判断を記録。採用 |

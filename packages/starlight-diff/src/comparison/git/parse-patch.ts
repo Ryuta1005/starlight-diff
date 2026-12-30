@@ -1,6 +1,11 @@
-import type { ChangeRange } from '../prepare-diffs';
+interface GitChangeRange {
+	oldStart: number;
+	oldCount: number;
+	newStart: number;
+	newCount: number;
+}
 
-function readHunkHeader(line: string): ChangeRange {
+function readHunkHeader(line: string): GitChangeRange {
 	// Counts default to one. Only an empty side can refer to the boundary before line 1.
 	const header = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line);
 	if (!header) throw new Error('Invalid hunk header');
@@ -21,7 +26,7 @@ function readHunkHeader(line: string): ChangeRange {
 	return range;
 }
 
-export function parseRanges(patch: string): ChangeRange[] {
+export function parseRanges(patch: string): GitChangeRange[] {
 	// Git separates lines by LF. Unicode separators and "@@" in the text are not headers.
 	return Array.from(patch.matchAll(/(?:^|\n)(@@[^\n]*)/g), ([, line]) => readHunkHeader(line));
 }
@@ -29,7 +34,7 @@ export function parseRanges(patch: string): ChangeRange[] {
 export type FilePatch =
 	| { status: 'A' }
 	| { status: 'D'; oldBlob: string }
-	| { status: 'M'; oldBlob: string; ranges: ChangeRange[] };
+	| { status: 'M'; oldBlob: string; ranges: GitChangeRange[] };
 
 // --raw -z lists paths literally, in patch order. Never parse a quoted diff --git path.
 export function parsePatches(output: string) {

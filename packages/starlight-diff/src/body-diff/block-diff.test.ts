@@ -3,35 +3,35 @@ import { changedBlocks } from './block-diff';
 
 describe('changedBlocks', () => {
 	it('pairs a paragraph only once when separate hunks edit its first and last lines', () => {
-		const paragraph = { start: 1, end: 3 };
-		const tail = { start: 5, end: 5 };
+		const paragraph = { range: { start: 0, end: 3 } };
+		const tail = { range: { start: 4, end: 5 } };
 		const changes = changedBlocks(
 			[paragraph, tail],
 			[{ ...paragraph }, tail],
 			[
-				{ oldStart: 1, oldCount: 1, newStart: 1, newCount: 1 },
-				{ oldStart: 3, oldCount: 1, newStart: 3, newCount: 1 },
+				{ before: { start: 0, end: 1 }, after: { start: 0, end: 1 } },
+				{ before: { start: 2, end: 3 }, after: { start: 2, end: 3 } },
 			],
 		);
 		expect(changes).toMatchObject([{ before: [paragraph], after: [paragraph], next: tail }]);
 	});
 	it('uses every hunk before deciding if a paragraph can be paired', () => {
-		const before = { start: 1, end: 3 };
-		const after = { start: 1, end: 3 };
-		const extra = { start: 5, end: 5 };
+		const before = { range: { start: 0, end: 3 } };
+		const after = { range: { start: 0, end: 3 } };
+		const extra = { range: { start: 4, end: 5 } };
 		const ranges = [
-			{ oldStart: 1, oldCount: 1, newStart: 1, newCount: 1 },
-			{ oldStart: 3, oldCount: 1, newStart: 3, newCount: 3 },
+			{ before: { start: 0, end: 1 }, after: { start: 0, end: 1 } },
+			{ before: { start: 2, end: 3 }, after: { start: 2, end: 5 } },
 		];
 		expect(changedBlocks([before], [after, extra], ranges)).toEqual([
 			{ before: [before], after: [after, extra], ranges, next: undefined },
 		]);
 	});
-	const paragraph = [{ start: 1, end: 4 }];
+	const paragraph = [{ range: { start: 0, end: 4 } }];
 	const split = [
-		{ start: 1, end: 2 },
-		{ start: 4, end: 4 },
-		{ start: 6, end: 7 },
+		{ range: { start: 0, end: 2 } },
+		{ range: { start: 3, end: 4 } },
+		{ range: { start: 5, end: 7 } },
 	];
 	it.each([
 		{
@@ -39,9 +39,9 @@ describe('changedBlocks', () => {
 			before: paragraph,
 			after: split,
 			ranges: [
-				{ oldStart: 1, oldCount: 1, newStart: 1, newCount: 1 },
-				{ oldStart: 2, oldCount: 0, newStart: 3, newCount: 3 },
-				{ oldStart: 4, oldCount: 1, newStart: 7, newCount: 1 },
+				{ before: { start: 0, end: 1 }, after: { start: 0, end: 1 } },
+				{ before: { start: 2, end: 2 }, after: { start: 2, end: 5 } },
+				{ before: { start: 3, end: 4 }, after: { start: 6, end: 7 } },
 			],
 		},
 		{
@@ -49,9 +49,9 @@ describe('changedBlocks', () => {
 			before: split,
 			after: paragraph,
 			ranges: [
-				{ oldStart: 1, oldCount: 1, newStart: 1, newCount: 1 },
-				{ oldStart: 3, oldCount: 3, newStart: 2, newCount: 0 },
-				{ oldStart: 7, oldCount: 1, newStart: 4, newCount: 1 },
+				{ before: { start: 0, end: 1 }, after: { start: 0, end: 1 } },
+				{ before: { start: 2, end: 5 }, after: { start: 2, end: 2 } },
+				{ before: { start: 6, end: 7 }, after: { start: 3, end: 4 } },
 			],
 		},
 	])('groups edits at both ends of a paragraph with $name', ({ before, after, ranges }) => {
@@ -60,68 +60,65 @@ describe('changedBlocks', () => {
 		]);
 	});
 	it('targets the inserted paragraph and identifies the next block by line number', () => {
-		const next = { start: 5, end: 6 };
-		const inserted = { start: 3, end: 3 };
+		const next = { range: { start: 4, end: 6 } };
+		const inserted = { range: { start: 2, end: 3 } };
 		const changes = changedBlocks(
-			[{ start: 3, end: 4 }],
+			[{ range: { start: 2, end: 4 } }],
 			[inserted, next],
-			[{ oldStart: 2, oldCount: 0, newStart: 3, newCount: 2 }],
+			[{ before: { start: 2, end: 2 }, after: { start: 2, end: 4 } }],
 		);
 		expect(changes).toMatchObject([{ before: [], after: [inserted], next }]);
 	});
 	it('groups a removed heading with the edited paragraph in the same hunk', () => {
-		const heading = { start: 1, end: 1 };
-		const paragraph = { start: 3, end: 3 };
-		const edited = { start: 1, end: 1 };
+		const heading = { range: { start: 0, end: 1 } };
+		const paragraph = { range: { start: 2, end: 3 } };
+		const edited = { range: { start: 0, end: 1 } };
 		const changes = changedBlocks(
 			[heading, paragraph],
 			[edited],
-			[{ oldStart: 1, oldCount: 3, newStart: 1, newCount: 1 }],
+			[{ before: { start: 0, end: 3 }, after: { start: 0, end: 1 } }],
 		);
 		expect(changes).toMatchObject([
 			{ before: [heading, paragraph], after: [edited], next: undefined },
 		]);
 	});
 	it('places an entire removed section before the next block', () => {
-		const heading = { start: 3, end: 3 };
-		const paragraph = { start: 5, end: 5 };
-		const next = { start: 3, end: 3 };
+		const heading = { range: { start: 2, end: 3 } };
+		const paragraph = { range: { start: 4, end: 5 } };
+		const next = { range: { start: 2, end: 3 } };
 		const changes = changedBlocks(
 			[heading, paragraph],
 			[next],
-			[{ oldStart: 3, oldCount: 4, newStart: 2, newCount: 0 }],
+			[{ before: { start: 2, end: 6 }, after: { start: 2, end: 2 } }],
 		);
 		expect(changes).toMatchObject([{ before: [heading, paragraph], after: [], next }]);
 	});
 	it('keeps both paragraphs unmarked when only a separator was inserted', () => {
 		const changes = changedBlocks(
-			[{ start: 1, end: 2 }],
-			[
-				{ start: 1, end: 1 },
-				{ start: 3, end: 3 },
-			],
-			[{ oldStart: 1, oldCount: 0, newStart: 2, newCount: 1 }],
+			[{ range: { start: 0, end: 2 } }],
+			[{ range: { start: 0, end: 1 } }, { range: { start: 2, end: 3 } }],
+			[{ before: { start: 1, end: 1 }, after: { start: 1, end: 2 } }],
 		);
 		expect(changes).toMatchObject([]);
 	});
 	it.each([
 		{
 			name: 'first line',
-			before: { start: 1, end: 3 },
-			after: { start: 1, end: 2 },
-			range: { oldStart: 1, oldCount: 1, newStart: 0, newCount: 0 },
+			before: { range: { start: 0, end: 3 } },
+			after: { range: { start: 0, end: 2 } },
+			range: { before: { start: 0, end: 1 }, after: { start: 0, end: 0 } },
 		},
 		{
 			name: 'middle line',
-			before: { start: 1, end: 3 },
-			after: { start: 1, end: 2 },
-			range: { oldStart: 2, oldCount: 1, newStart: 1, newCount: 0 },
+			before: { range: { start: 0, end: 3 } },
+			after: { range: { start: 0, end: 2 } },
+			range: { before: { start: 1, end: 2 }, after: { start: 1, end: 1 } },
 		},
 		{
 			name: 'last line',
-			before: { start: 1, end: 3 },
-			after: { start: 1, end: 2 },
-			range: { oldStart: 3, oldCount: 1, newStart: 2, newCount: 0 },
+			before: { range: { start: 0, end: 3 } },
+			after: { range: { start: 0, end: 2 } },
+			range: { before: { start: 2, end: 3 }, after: { start: 2, end: 2 } },
 		},
 	])('keeps the block paired on deletion of its $name', ({ before, after, range }) => {
 		const [change] = changedBlocks([before], [after], [range]);

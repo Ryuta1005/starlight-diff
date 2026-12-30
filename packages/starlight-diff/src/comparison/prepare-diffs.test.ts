@@ -12,7 +12,7 @@ it('uses one selection for the sidebar, body changes and archived documents', as
 			kind: 'modified',
 			before: 'Old',
 			after: '---\ntitle: A\n---\n\nNew',
-			ranges: [{ oldStart: 1, oldCount: 1, newStart: 1, newCount: 5 }],
+			ranges: [{ before: { start: 0, end: 1 }, after: { start: 0, end: 5 } }],
 		},
 		{
 			sourcePath: '../guide/sub/old.md',
@@ -35,7 +35,7 @@ it('uses one selection for the sidebar, body changes and archived documents', as
 			'../guide/new.md': 'new-page',
 			'../guide/edit.md': {
 				before: 'Old',
-				ranges: [{ oldStart: 1, oldCount: 1, newStart: 1, newCount: 5 }],
+				ranges: [{ before: { start: 0, end: 1 }, after: { start: 0, end: 5 } }],
 				lineOffset: 4,
 			},
 		},

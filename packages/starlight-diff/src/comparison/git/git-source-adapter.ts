@@ -3,7 +3,7 @@ import { isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createPatch } from 'diff';
 import { resolveDocsPath } from '../document-source-path';
-import type { ChangedSourceReader, SourceChange } from '../prepare-diffs';
+import type { ChangedSourceReader, ChangeRange, LineRange, SourceChange } from '../prepare-diffs';
 import { createDocsMatcher } from './document-matcher';
 import { type FilePatch, parsePatches, parseRanges } from './parse-patch';
 import { createSimpleGitClient } from './simple-git-client';
@@ -91,10 +91,18 @@ function compareSource(
 	if (current === 'missing') return { kind: 'deleted', sourcePath, before };
 	const after = current.toString('utf8');
 	// A staged deletion hides any untracked replacement from Git's patch.
-	const ranges =
+	const gitRanges =
 		patch.status === 'D'
 			? parseRanges(createPatch('document', before, after, undefined, undefined, { context: 0 }))
 			: patch.ranges;
+	const toLineRange = (start: number, count: number): LineRange => {
+		const first = count === 0 ? start : start - 1;
+		return { start: first, end: first + count };
+	};
+	const ranges: ChangeRange[] = gitRanges.map(({ oldStart, oldCount, newStart, newCount }) => ({
+		before: toLineRange(oldStart, oldCount),
+		after: toLineRange(newStart, newCount),
+	}));
 	if (ranges.length) return { kind: 'modified', sourcePath, before, after, ranges };
 }
 

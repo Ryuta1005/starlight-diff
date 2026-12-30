@@ -3,12 +3,14 @@ import { fileURLToPath } from 'node:url';
 import { lineOffset } from '../markup/source-position';
 import { resolveDocsPath } from './document-source-path';
 
-// With count 0, start is the line immediately before the insertion or deletion.
+export interface LineRange {
+	start: number;
+	end: number;
+}
+
 export interface ChangeRange {
-	oldStart: number;
-	oldCount: number;
-	newStart: number;
-	newCount: number;
+	before: LineRange;
+	after: LineRange;
 }
 
 export type SourceChange = { sourcePath: string } & (

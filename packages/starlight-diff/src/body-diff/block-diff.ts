@@ -1,68 +1,74 @@
-import type { ChangeRange } from '../comparison/prepare-diffs';
+import type { ChangeRange, LineRange } from '../comparison/prepare-diffs';
 
-export interface BlockRange {
-	start: number;
-	end: number;
+function isEmpty(range: LineRange) {
+	return range.start === range.end;
 }
 
-function overlap<T extends BlockRange>(blocks: T[], start: number, count: number) {
-	return blocks.filter((block) => block.start < start + count && block.end >= start);
+function overlaps(a: LineRange, b: LineRange) {
+	return !isEmpty(a) && !isEmpty(b) && a.start < b.end && b.start < a.end;
 }
 
-// A partial overlap means an existing block continues across the edit.
-// The same rule applies to top-level blocks and to direct list items.
-export function completeAdditions<T extends BlockRange>(
+function overlapping<T extends { range: LineRange }>(blocks: T[], range: LineRange) {
+	return blocks.filter((block) => overlaps(block.range, range));
+}
+
+// Empty ranges are boundaries, so they never overlap. A block on the other
+// side can show whether content continues across that boundary.
+function continuing<T extends { range: LineRange }>(
+	blocks: T[],
+	boundary: number,
+	changed: T[],
+	changedRange: LineRange,
+) {
+	const continuesBefore = changed.some((block) => block.range.start < changedRange.start);
+	const continuesAfter = changed.some((block) => block.range.end > changedRange.end);
+	const adjacent = {
+		start: continuesBefore ? boundary - 1 : boundary,
+		end: continuesAfter ? boundary + 1 : boundary,
+	};
+	return overlapping(blocks, adjacent);
+}
+
+export function completeAdditions<T extends { range: LineRange }>(
 	blocks: T[],
 	ranges: ChangeRange[],
-): T[] | undefined {
+): T[] {
 	const added: T[] = [];
-	for (const { oldCount, newStart, newCount } of ranges) {
-		if (oldCount) return;
-		for (const block of overlap(blocks, newStart, newCount)) {
-			if (block.start < newStart || block.end >= newStart + newCount) return;
-			added.push(block);
-		}
+	for (const { before, after } of ranges) {
+		if (!isEmpty(before)) return [];
+		const changed = overlapping(blocks, after);
+		if (changed.some((block) => block.range.start < after.start || block.range.end > after.end))
+			return [];
+		added.push(...changed);
 	}
 	return added;
 }
 
-// A zero count names the preceding line. A block that extends outside the
-// edited range continues on the unchanged line just before or after it.
-function continuing<T extends BlockRange>(
-	blocks: T[],
-	boundary: number,
-	changed: T[],
-	start: number,
-	count: number,
-) {
-	const first = changed.some((block) => block.start < start) ? boundary : boundary + 1;
-	const last = changed.some((block) => block.end >= start + count) ? boundary + 1 : boundary;
-	return first > last ? [] : overlap(blocks, first, last - first + 1);
-}
-
-export function changedBlocks<T extends BlockRange>(
+export function changedBlocks<T extends { range: LineRange }>(
 	previous: T[],
 	current: T[],
 	ranges: ChangeRange[],
 ) {
 	const groups: { before: T[]; after: T[]; next: T | undefined; ranges: ChangeRange[] }[] = [];
 	for (const range of ranges) {
-		const { oldStart, oldCount, newStart, newCount } = range;
-		const before = oldCount ? overlap(previous, oldStart, oldCount) : [];
-		const after = newCount ? overlap(current, newStart, newCount) : [];
-		if (!oldCount) before.push(...continuing(previous, oldStart, after, newStart, newCount));
-		if (!newCount) after.push(...continuing(current, newStart, before, oldStart, oldCount));
+		const { before: oldLines, after: newLines } = range;
+		const before = overlapping(previous, oldLines);
+		const after = overlapping(current, newLines);
+		if (isEmpty(oldLines)) before.push(...continuing(previous, oldLines.start, after, newLines));
+		if (isEmpty(newLines)) after.push(...continuing(current, newLines.start, before, oldLines));
 		if (!before.length && !after.length) continue;
 
-		const next = current.find((block) => block.start >= newStart + (newCount || 1));
-		// A standalone insertion or deletion can separate edits to the same block.
+		const next = current.find((block) => block.range.start >= newLines.end);
 		const first = groups.findIndex(
 			(group) =>
-				before.some((b) => group.before.includes(b)) || after.some((b) => group.after.includes(b)),
+				before.some((block) => group.before.includes(block)) ||
+				after.some((block) => group.after.includes(block)),
 		);
 		groups.push({ before, after, next, ranges: [range] });
 		if (first === -1) continue;
 
+		// Hunk ranges are in document order. Include intervening edits when the
+		// current hunk touches a block already in an earlier display group.
 		const shared = groups.splice(first);
 		groups.push({
 			before: [...new Set(shared.flatMap((group) => group.before))],

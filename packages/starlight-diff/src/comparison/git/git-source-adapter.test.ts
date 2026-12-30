@@ -178,7 +178,7 @@ describe('tracked Markdown diffs', () => {
 
 					before: 'before\n',
 					after: 'after\n',
-					ranges: [{ oldStart: 1, oldCount: 1, newStart: 1, newCount: 1 }],
+					ranges: [{ before: { start: 0, end: 1 }, after: { start: 0, end: 1 } }],
 				},
 				{ kind: 'added', sourcePath: '../new.md' },
 			]),
@@ -203,15 +203,15 @@ describe('tracked Markdown diffs', () => {
 					before: 'a\nb\nc\n',
 					after: 'b\nc\nd\n',
 					ranges: [
-						{ oldStart: 1, oldCount: 1, newStart: 0, newCount: 0 },
-						{ oldStart: 3, oldCount: 0, newStart: 3, newCount: 1 },
+						{ before: { start: 0, end: 1 }, after: { start: 0, end: 0 } },
+						{ before: { start: 3, end: 3 }, after: { start: 2, end: 3 } },
 					],
 				}),
 				expect.objectContaining({
 					sourcePath: "src/content/docs/nested/a's guide.mdx",
 					before: 'x\n',
 					after: 'y\n',
-					ranges: [{ oldStart: 1, oldCount: 1, newStart: 1, newCount: 1 }],
+					ranges: [{ before: { start: 0, end: 1 }, after: { start: 0, end: 1 } }],
 				}),
 			]),
 		);
@@ -281,9 +281,9 @@ describe('working tree sources', () => {
 				before: original,
 				after: 'A\n-\nB\n-\nC\n',
 				ranges: [
-					{ oldStart: 1, oldCount: 1, newStart: 1, newCount: 1 },
-					{ oldStart: 3, oldCount: 1, newStart: 3, newCount: 1 },
-					{ oldStart: 5, oldCount: 1, newStart: 5, newCount: 1 },
+					{ before: { start: 0, end: 1 }, after: { start: 0, end: 1 } },
+					{ before: { start: 2, end: 3 }, after: { start: 2, end: 3 } },
+					{ before: { start: 4, end: 5 }, after: { start: 4, end: 5 } },
 				],
 			},
 		]);
@@ -317,7 +317,7 @@ describe('working tree sources', () => {
 				sourcePath: 'src/content/docs/document.md',
 				before: 'baseline\n',
 				after: 'baseline\nextra\n',
-				ranges: [{ oldStart: 1, oldCount: 0, newStart: 2, newCount: 1 }],
+				ranges: [{ before: { start: 1, end: 1 }, after: { start: 1, end: 2 } }],
 			},
 		]);
 	});

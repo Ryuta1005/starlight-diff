@@ -1,12 +1,13 @@
 import type { Element, Root } from 'hast';
 import { toHtml } from 'hast-util-to-html';
 import { htmlToHast } from 'satteri';
-import type { BodyDiff, ChangeRange } from '../comparison/prepare-diffs';
+import type { BodyDiff, ChangeRange, LineRange } from '../comparison/prepare-diffs';
 import { markdownBody, removedContent } from '../markup/removed-content';
-import { type BlockRange, changedBlocks, completeAdditions } from './block-diff';
+import { changedBlocks, completeAdditions } from './block-diff';
 import { applyInlineDiff } from './render-text-diff';
 
-interface Block extends BlockRange {
+interface Block {
+	range: LineRange;
 	node: Element;
 	parent: Root | Element;
 }
@@ -27,7 +28,11 @@ function positioned(
 	const start = Number(lines[1]);
 	const end = Number(lines[2]);
 	if (start < 1 || end < start || !Number.isSafeInteger(end)) return;
-	return { parent, node, start: start + lineOffset, end: end + lineOffset };
+	return {
+		parent,
+		node,
+		range: { start: start + lineOffset - 1, end: end + lineOffset },
+	};
 }
 
 function readBlocks(parent: Root | Element, lineOffset: number): Block[] {
@@ -47,7 +52,16 @@ function previousBlocks(before: string): Block[] {
 	const parent = markdownBody(before);
 	return parent.children.flatMap((node) =>
 		node.type === 'element' && node.position
-			? [{ parent, node, start: node.position.start.line, end: node.position.end.line }]
+			? [
+					{
+						parent,
+						node,
+						range: {
+							start: node.position.start.line - 1,
+							end: node.position.end.line,
+						},
+					},
+				]
 			: [],
 	);
 }
@@ -69,9 +83,9 @@ function decorate(root: Root, diff: Exclude<BodyDiff, string>) {
 	const current = readBlocks(root, diff.lineOffset);
 	if (current.length) {
 		const additions = completeAdditions(current, diff.ranges);
-		if (additions) {
+		if (additions.length) {
 			for (const block of additions) markAdded(block.node);
-			return additions.length > 0;
+			return true;
 		}
 	}
 	const previous = previousBlocks(diff.before);

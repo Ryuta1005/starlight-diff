@@ -6,7 +6,12 @@ function replace(before: string, html: string, oldCount = 1, newCount = oldCount
 	return renderBodyDiff(html, {
 		before,
 		lineOffset: 0,
-		ranges: [{ oldStart: 1, oldCount, newStart: 1, newCount }],
+		ranges: [
+			{
+				before: { start: oldCount === 0 ? 1 : 0, end: (oldCount === 0 ? 1 : 0) + oldCount },
+				after: { start: newCount === 0 ? 1 : 0, end: (newCount === 0 ? 1 : 0) + newCount },
+			},
+		],
 	});
 }
 
@@ -49,7 +54,7 @@ describe('rendering a document', () => {
 		const result = renderBodyDiff(html, {
 			before: '',
 			lineOffset: 4,
-			ranges: [{ oldStart: 0, oldCount: 0, newStart: 5, newCount: 5 }],
+			ranges: [{ before: { start: 0, end: 0 }, after: { start: 4, end: 9 } }],
 		});
 		expect(result).toBe(
 			'<div class="sl-heading-wrapper starlight-diff-added"><h2 data-sl-lines="1-1" id="deploy">Deploy</h2></div>\n' +
@@ -66,8 +71,8 @@ describe('rendering a document', () => {
 			before: '## Setup\n\nFirst\n\nSecond\n\n### More',
 			lineOffset: 0,
 			ranges: [
-				{ oldStart: 3, oldCount: 1, newStart: 2, newCount: 0 },
-				{ oldStart: 5, oldCount: 1, newStart: 3, newCount: 0 },
+				{ before: { start: 2, end: 3 }, after: { start: 2, end: 2 } },
+				{ before: { start: 4, end: 5 }, after: { start: 3, end: 3 } },
 			],
 		});
 		expect(result).toContain(`<p>First</p><p>Second</p></div>${heading}`);
@@ -83,7 +88,7 @@ describe('rendering a document', () => {
 			renderBodyDiff(html, {
 				before,
 				lineOffset: 4,
-				ranges: [{ oldStart: 2, oldCount: 1, newStart: 2, newCount: 1 }],
+				ranges: [{ before: { start: 1, end: 2 }, after: { start: 1, end: 2 } }],
 			}),
 		).toBe(html);
 	});
@@ -94,8 +99,8 @@ describe('rendering a document', () => {
 			before: '## Section\n\nRepeat.\nLine two.\n\nRepeat.',
 			lineOffset: 0,
 			ranges: [
-				{ oldStart: 2, oldCount: 0, newStart: 3, newCount: 2 },
-				{ oldStart: 6, oldCount: 1, newStart: 8, newCount: 1 },
+				{ before: { start: 2, end: 2 }, after: { start: 2, end: 4 } },
+				{ before: { start: 5, end: 6 }, after: { start: 7, end: 8 } },
 			],
 		});
 		expect(result).toBe(
@@ -109,7 +114,7 @@ describe('rendering a document', () => {
 			renderBodyDiff(html, {
 				before,
 				lineOffset: 0,
-				ranges: [{ oldStart: 3, oldCount: 4, newStart: 2, newCount: 0 }],
+				ranges: [{ before: { start: 2, end: 6 }, after: { start: 2, end: 2 } }],
 			}),
 		).toBe(
 			'<p data-sl-lines="1-1">Before</p><div class="starlight-diff-removed" data-pagefind-ignore><h2>Old</h2><p>Link Image</p></div><h2 data-sl-lines="3-3">Next</h2>',
@@ -126,7 +131,7 @@ describe('rendering a document', () => {
 			renderBodyDiff(html, {
 				before: '## Keep\n\nRetired',
 				lineOffset: 0,
-				ranges: [{ oldStart: 2, oldCount: 2, newStart: 1, newCount: 0 }],
+				ranges: [{ before: { start: 1, end: 3 }, after: { start: 1, end: 1 } }],
 			}),
 		).toBe(`${html}<div class="starlight-diff-removed" data-pagefind-ignore><p>Retired</p></div>`);
 	});
@@ -139,8 +144,8 @@ describe('paragraphs', () => {
 				before: 'Old start\nKeep\nOld **end**.',
 				lineOffset: 0,
 				ranges: [
-					{ oldStart: 1, oldCount: 1, newStart: 1, newCount: 1 },
-					{ oldStart: 3, oldCount: 1, newStart: 3, newCount: 1 },
+					{ before: { start: 0, end: 1 }, after: { start: 0, end: 1 } },
+					{ before: { start: 2, end: 3 }, after: { start: 2, end: 3 } },
 				],
 			},
 		);
@@ -263,8 +268,8 @@ describe('additions to existing lists', () => {
 			before: '---\ntitle: Test\n---\n- A\n- B',
 			lineOffset: 3,
 			ranges: [
-				{ oldStart: 4, oldCount: 0, newStart: 5, newCount: 4 },
-				{ oldStart: 5, oldCount: 0, newStart: 10, newCount: 1 },
+				{ before: { start: 4, end: 4 }, after: { start: 4, end: 8 } },
+				{ before: { start: 5, end: 5 }, after: { start: 9, end: 10 } },
 			],
 		});
 		expect(result).toBe(
@@ -286,7 +291,7 @@ describe('additions to existing lists', () => {
 		const result = renderBodyDiff(html, {
 			before: '- Keep',
 			lineOffset: 0,
-			ranges: [{ oldStart: 1, oldCount: 0, newStart: 2, newCount: 1 }],
+			ranges: [{ before: { start: 1, end: 1 }, after: { start: 1, end: 2 } }],
 		});
 		expect(result.replaceAll('\n', '')).toContain('<ul><li>Keep</li></ul>');
 		expectCurrentBlocks(result, html);
@@ -309,8 +314,8 @@ describe('whole list changes', () => {
 			before: '- Keep\n- Old',
 			lineOffset: 0,
 			ranges: [
-				{ oldStart: 0, oldCount: 0, newStart: 1, newCount: 1 },
-				{ oldStart: 2, oldCount: 1, newStart: 2, newCount: 0 },
+				{ before: { start: 0, end: 0 }, after: { start: 0, end: 1 } },
+				{ before: { start: 1, end: 2 }, after: { start: 2, end: 2 } },
 			],
 		});
 		expect(result.replaceAll('\n', '')).toContain('<ul><li>Keep</li><li>Old</li></ul>');

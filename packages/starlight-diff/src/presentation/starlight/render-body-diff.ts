@@ -127,7 +127,9 @@ function inlineDiff(current: Element, previous: Element) {
 	return true;
 }
 
-function listDiff(current: Element, previous: Element) {
+type ListDiff = { changed: boolean; startChange?: [number, number] };
+
+function listDiff(current: Element, previous: Element): ListDiff {
 	const items = (list: Element) =>
 		list.children.filter(
 			(child): child is Element => child.type === 'element' && child.tagName === 'li',
@@ -137,7 +139,18 @@ function listDiff(current: Element, previous: Element) {
 	const edits = diffArrays(oldItems, newItems, {
 		comparator: (a, b) => signature(a) === signature(b),
 	});
-	if (edits.length === 1 && !edits[0].added && !edits[0].removed) return false;
+	if (edits.length === 1 && !edits[0].added && !edits[0].removed) {
+		const isOrderedList = current.tagName === 'ol';
+		const isAscending =
+			current.properties.reversed === undefined && previous.properties.reversed === undefined;
+		const hasExplicitFirstNumber =
+			oldItems[0]?.properties.value !== undefined || newItems[0]?.properties.value !== undefined;
+		const before = Number(previous.properties.start ?? 1);
+		const after = Number(current.properties.start ?? 1);
+		const startChanged =
+			isOrderedList && isAscending && !hasExplicitFirstNumber && before !== after;
+		return startChanged ? { changed: true, startChange: [before, after] } : { changed: false };
+	}
 	if (current.tagName === 'ol' && edits.some(({ removed }) => removed)) {
 		// Keep the current numbering when historical items are inserted into the list.
 		const step = current.properties.reversed ? -1 : 1;
@@ -175,7 +188,7 @@ function listDiff(current: Element, previous: Element) {
 			}
 		return nodes;
 	});
-	return true;
+	return { changed: true };
 }
 
 export function renderBodyDiff(html: string, diff: BodyDiff<Element>): string {
@@ -199,6 +212,7 @@ export function renderBodyDiff(html: string, diff: BodyDiff<Element>): string {
 	}
 	const additions = new Set(diff.added.map((index) => indices.get(index)));
 	const insertions = new Map<number, ElementContent[]>();
+	const listStartChanges = new Map<number, [number, number]>();
 	for (const deletion of diff.deleted) {
 		const anchor =
 			[...indices].find(([index]) => index >= deletion.anchor)?.[1] ?? root.children.length;
@@ -210,10 +224,12 @@ export function renderBodyDiff(html: string, diff: BodyDiff<Element>): string {
 	for (const [index, edit] of diff.edited) {
 		const current = root.children[indices.get(index) ?? -1];
 		if (current?.type !== 'element') continue;
-		changed =
-			(edit.kind === 'paragraph'
-				? inlineDiff(current, edit.before)
-				: listDiff(current, edit.before)) || changed;
+		if (edit.kind === 'paragraph') changed = inlineDiff(current, edit.before) || changed;
+		else {
+			const result = listDiff(current, edit.before);
+			if (result.startChange) listStartChanges.set(indices.get(index) ?? -1, result.startChange);
+			changed = result.changed || changed;
+		}
 	}
 	const output: RootContent[] = [];
 	let added: Element | undefined;
@@ -227,6 +243,26 @@ export function renderBodyDiff(html: string, diff: BodyDiff<Element>): string {
 		}
 		const node = root.children[index];
 		if (!node) break;
+		const startChange = listStartChanges.get(index);
+		if (startChange) {
+			const [before, after] = startChange;
+			const marker = element('span', 'starlight-diff-list-start-change', [
+				element(
+					'del',
+					'starlight-diff-inline-removed',
+					[{ type: 'text', value: `${before} →` }],
+					'inline-removed',
+				),
+				element(
+					'ins',
+					'starlight-diff-inline-added',
+					[{ type: 'text', value: String(after) }],
+					'inline-added',
+				),
+			]);
+			marker.properties.dataPagefindIgnore = true;
+			output.push(marker);
+		}
 		if (node.type === 'element' && additions.has(index)) {
 			if (!added) {
 				added = element('div', 'starlight-diff-added', [], 'added-wrapper');

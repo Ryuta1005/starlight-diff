@@ -111,6 +111,23 @@ describe('body differences', () => {
 		);
 	});
 
+	it('shows the old and new start numbers when unchanged ordered-list items change start', () => {
+		const diff = planBodyDiff(
+			'1. Keep this\n2. Keep this too\n',
+			'4. Keep this\n5. Keep this too\n',
+		);
+		assert.isDefined(diff);
+
+		expect(
+			renderBodyDiff('<ol start="4"><li>Keep this</li><li>Keep this too</li></ol>', diff),
+		).toBe(
+			'<span class="starlight-diff-list-start-change" data-pagefind-ignore>' +
+				'<del class="starlight-diff-inline-removed" data-starlight-diff-toggle="inline-removed">1 →</del>' +
+				'<ins class="starlight-diff-inline-added" data-starlight-diff-toggle="inline-added">4</ins>' +
+				'</span><ol start="4"><li>Keep this</li><li>Keep this too</li></ol>',
+		);
+	});
+
 	it('keeps a new page with no rendered body undecorated', () => {
 		const diff = planBodyDiff(undefined, '---\ntitle: New page\n---\n');
 		assert.isDefined(diff);

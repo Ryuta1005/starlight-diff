@@ -1,6 +1,21 @@
 import { expect, test } from '../diff-fixture.js';
 import { document, sources, write } from '../document-fixture.js';
 
+const fixtureModes = [
+	{
+		mode: 'build',
+		start: async (fixture: {
+			build: () => Promise<{ code: number; stdout: string; stderr: string }>;
+			preview: () => Promise<string>;
+		}) => {
+			const result = await fixture.build();
+			expect(result.code, result.stdout + result.stderr).toBe(0);
+			return fixture.preview();
+		},
+	},
+	{ mode: 'dev', start: (fixture: { dev: () => Promise<string> }) => fixture.dev() },
+] as const;
+
 test('preserves an added list item value when toggling diffs on a patched response', {
 	tag: '@003-FR-003',
 }, async ({ diffFixture, page }) => {
@@ -57,3 +72,49 @@ test('preserves an added list item value when toggling diffs on a patched respon
 	await expect(addedItem).toBeVisible();
 	await expect(addedItem).toHaveClass(/starlight-diff-added/);
 });
+
+for (const { mode, start } of fixtureModes) {
+	test(`shows ordered-list start changes reversibly in ${mode}`, {
+		tag: '@003-FR-003',
+	}, async ({ diffFixture, page }) => {
+		const fixture = await diffFixture((root) =>
+			write(
+				root,
+				`${sources}/ordered-list.md`,
+				document('title: Ordered list', '1. Existing item'),
+			),
+		);
+		await write(
+			fixture.siteRoot,
+			`${sources}/ordered-list.md`,
+			document('title: Ordered list', '4. Existing item'),
+		);
+		const origin = await start(fixture);
+		await page.goto(`${origin}/ja/ordered-list/`);
+
+		const toggle = page.getByRole('button', { name: '本文の差分表示' });
+		const body = page.locator('main .sl-markdown-content');
+		const oldStart = body.locator('.starlight-diff-list-start-change del');
+		const newStart = body.locator('.starlight-diff-list-start-change ins');
+		const currentStart = body.locator('.starlight-diff-list-start-change');
+		const list = body.locator('ol');
+		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+		await expect(oldStart).toHaveText('1 →');
+		await expect(newStart).toHaveText('4');
+		await expect(list).toHaveAttribute('start', '4');
+		await expect(list.locator('li')).toHaveText(['Existing item']);
+
+		await toggle.click();
+		await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+		await expect(oldStart).toBeHidden();
+		await expect(currentStart).toBeVisible();
+		await expect(currentStart).toHaveText('4');
+		await expect(list).toHaveAttribute('start', '4');
+		await expect(list.locator('li')).toHaveText(['Existing item']);
+
+		await toggle.click();
+		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+		await expect(oldStart).toBeVisible();
+		await expect(newStart).toBeVisible();
+	});
+}

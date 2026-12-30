@@ -4,8 +4,8 @@ import { renderBodyDiff } from '../render-body-diff.js';
 import { getStarlightRoute } from '../route-data.js';
 import '../styles/body-diff.css';
 import { getEntry } from 'astro:content';
-import { normalizeDocumentSourcePath } from '../../../comparison/application/document-source-path.js';
 import sourceDiffs from 'virtual:starlight-diff/diffs';
+import { normalizeDocumentSourcePath } from '../../../comparison/application/document-source-path.js';
 
 type Entry = { collection?: string; id?: string; filePath?: string };
 interface Props {
@@ -24,7 +24,8 @@ async function findSourceDiff() {
 
 	if (!route) {
 		const original = await getEntry('docs', entry.id || 'index');
-		if (!original?.filePath || normalizeDocumentSourcePath(original.filePath) !== sourcePath) return;
+		if (!original?.filePath || normalizeDocumentSourcePath(original.filePath) !== sourcePath)
+			return;
 	}
 	return typeof diff === 'function' ? diff(sourcePath) : diff;
 }

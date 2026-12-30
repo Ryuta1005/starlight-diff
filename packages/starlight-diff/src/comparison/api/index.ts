@@ -3,11 +3,11 @@ import type { ComparisonProject, SourceOptions } from '../internal/domain/source
 import { collectChangedSources } from '../internal/infrastructure/git/read-changed-sources';
 
 export type { BodyDiff, DeletedSource, FileChanges } from '../internal/application/prepare-diffs';
+export type { ChangeRange, LineRange } from '../internal/domain/change-range';
 export {
 	normalizeDocumentSourcePath,
 	resolveDocsPath,
-} from '../internal/application/resolve-document-source-path';
-export type { ChangeRange, LineRange } from '../internal/domain/change-range';
+} from '../internal/domain/document-source-path';
 export type {
 	ChangeKind,
 	ComparisonProject,

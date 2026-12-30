@@ -43,10 +43,11 @@ function starlightRoutingModule(buildFormat: AstroConfig['build']['format']) {
 export { slugToLocaleData } from ${modulePath('utils/slugs.js')};
 import { slugToPathname } from ${modulePath('utils/slugs.js')};
 import { formatPath } from ${modulePath('utils/format-path.js')};
+export const fileOutput = ${buildFormat === 'file'};
 export function routeHref(id) {
 	const pathname = slugToPathname(id);
 	// Astro adds an output extension even when the slug already ends in .html.
-	if (${buildFormat === 'file'} && pathname.endsWith('.html/')) {
+	if (fileOutput && pathname.endsWith('.html/')) {
 		return formatPath(pathname.slice(0, -1) + '.html');
 	}
 	return formatPath(pathname);

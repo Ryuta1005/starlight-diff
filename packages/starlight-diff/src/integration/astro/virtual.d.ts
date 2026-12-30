@@ -29,6 +29,7 @@ declare module 'virtual:starlight-diff/original-components' {
 }
 
 declare module 'virtual:starlight-diff/starlight-routing' {
+	export const fileOutput: boolean;
 	export const routes: readonly {
 		href: string;
 		filePath?: string;

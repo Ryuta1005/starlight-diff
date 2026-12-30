@@ -3,9 +3,15 @@ import { dirname, join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../diff-fixture.js';
 import type { DiffFixtureOptions } from '../fixture-site.js';
+import { openLivePage } from '../live-page.js';
 
 const docs = 'src/content/docs';
 const sidebarTag = { tag: '@002-FR-001' };
+const unprefixedDefaultLocale = {
+	defaultLocale: 'ja',
+	locales: ['ja', 'en'],
+	routing: { prefixDefaultLocale: false },
+} satisfies DiffFixtureOptions['astroI18n'];
 
 async function writeDocument(root: string, path: string, frontmatter: string, body: string) {
 	const file = join(root, docs, path);
@@ -27,33 +33,81 @@ const archives = [
 	{
 		name: 'normalizes a filename with spaces and uppercase when replacing an old link',
 		source: 'ja/guides/Old Guide.md',
+		frontmatter: 'title: Historical guide',
 		oldLink: '/guides/old-guide/',
-		home: '/handbook/ja.html',
+		currentSource: 'ja/guides/overview.md',
+		home: '/handbook/ja/guides/overview.html',
 		archive: /^\/handbook\/ja\/diff\/deleted\/[^/]+\.html$/,
 		options: { base: '/handbook', buildFormat: 'file' },
 	},
 	{
 		name: 'replaces the canonical link for a nested index document',
 		source: 'ja/guides/index/index.md',
+		frontmatter: 'title: Historical guide',
 		oldLink: '/guides/',
-		home: '/ja/',
+		currentSource: 'ja/guides/overview.md',
+		home: '/ja/guides/overview/',
 		archive: /^\/ja\/diff\/deleted\/[^/]+\/$/,
 		options: {},
+	},
+	{
+		name: 'replaces the root link after the default locale index document is deleted',
+		source: 'index.md',
+		frontmatter: 'title: Historical guide',
+		oldLink: '/',
+		currentSource: 'guides/overview.md',
+		home: '/guides/overview/',
+		archive: /^\/diff\/deleted\/[^/]+\/$/,
+		options: { astroI18n: unprefixedDefaultLocale },
+	},
+	{
+		name: 'replaces an encoded link to an explicit slug containing a space',
+		source: 'ja/guides/renamed.md',
+		frontmatter: 'title: Historical guide\nslug: "Guide Name"',
+		oldLink: '/Guide%20Name/',
+		currentSource: 'guides/overview.md',
+		home: '/guides/overview/',
+		archive: /^\/diff\/deleted\/[^/]+\/$/,
+		options: { astroI18n: unprefixedDefaultLocale },
+	},
+	{
+		name: 'replaces the original link to a slug ending in .html in a file-format build',
+		source: 'ja/guides/renamed.md',
+		frontmatter: 'title: Historical guide\nslug: "ja/guide.html"',
+		oldLink: '/guide.html.html',
+		currentSource: 'ja/guides/overview.md',
+		home: '/ja/guides/overview.html',
+		archive: /^\/ja\/diff\/deleted\/[^/]+\.html$/,
+		options: { buildFormat: 'file' },
 	},
 ] satisfies {
 	name: string;
 	source: string;
+	frontmatter: string;
 	oldLink: string;
+	currentSource: string;
 	home: string;
 	archive: RegExp;
 	options: DiffFixtureOptions;
 }[];
 
-for (const { name, source, oldLink, home, archive, options } of archives) {
+for (const {
+	name,
+	source,
+	frontmatter,
+	oldLink,
+	currentSource,
+	home,
+	archive,
+	options,
+} of archives) {
 	test(name, sidebarTag, async ({ diffFixture, page }) => {
 		const fixture = await test.step('Given a tracked guide and an explicitly configured link', () =>
 			diffFixture(
-				(root) => writeDocument(root, source, 'title: Historical guide', 'The original guide.'),
+				async (root) => {
+					await writeDocument(root, source, frontmatter, 'The original guide.');
+					await writeDocument(root, currentSource, 'title: Surviving guide', 'The current guide.');
+				},
 				{
 					...options,
 					defaultVisible: false,
@@ -141,17 +195,13 @@ test(
 						);
 					},
 					{
-						astroI18n: {
-							defaultLocale: 'ja',
-							locales: ['ja', 'en'],
-							routing: { prefixDefaultLocale: false },
-						},
+						astroI18n: unprefixedDefaultLocale,
 						defaultVisible: false,
 						sidebar: [{ label: 'Numbered document', link: '/123/' }],
 					},
 				);
 				const origin = await fixture.dev();
-				expect((await page.goto(`${origin}/123/`))?.status()).toBe(200);
+				expect((await openLivePage(page, `${origin}/123/`))?.status()).toBe(200);
 				await expect(page.getByRole('main').getByText('The historical reference.')).toBeVisible();
 				return { fixture, origin };
 			});
@@ -159,6 +209,7 @@ test(
 		await test.step('When the original route disappears after the guide is deleted', async () => {
 			await fixture.git('rm', `docs/${docs}/${source}`);
 			await expect.poll(async () => (await page.request.get(`${origin}/123/`)).status()).toBe(404);
+			await expect(page.getByRole('heading', { name: '404', exact: true })).toBeVisible();
 			expect((await page.goto(`${origin}/`))?.status()).toBe(200);
 		});
 

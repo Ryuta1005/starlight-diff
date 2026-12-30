@@ -117,35 +117,74 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 		});
 	});
 
-	test(`shows the toggle on a deleted page opened from the sidebar (${mode})`, {
-		tag: '@003-FR-001',
+	test(`keeps the historical body and table of contents when toggling a deleted page (${mode})`, {
+		tag: ['@002-FR-001', '@003-FR-001', '@003-FR-004', '@003-FR-006'],
 	}, async ({ diffFixture, page }) => {
 		const sourcePath = `${sources}/retired.md`;
+		const historicalBody = 'Historical instructions for the retired guide.';
+		const historicalHeading = 'Previous setup';
 		const origin =
 			await test.step('Given a document removed after the comparison baseline', async () => {
 				const fixture = await diffFixture((root) =>
 					write(
 						root,
 						sourcePath,
-						document('title: Retired guide', 'Historical instructions for the retired guide.'),
+						document('title: Retired guide', `## ${historicalHeading}\n\n${historicalBody}`),
 					),
 				);
 				await rm(join(fixture.siteRoot, sourcePath));
 				return start(fixture);
 			});
 
-		await test.step('When the reader opens the deleted page from its sidebar link', async () => {
-			await page.goto(`${origin}/ja/`);
-			await page.locator('#starlight__sidebar a[data-starlight-diff="deleted"]').click();
-			await expect(page).toHaveURL(/\/ja\/diff\/deleted\//);
+		const sidebar = page.locator('#starlight__sidebar');
+		const retired = sidebar.getByRole('link', { name: /Retired guide/ });
+		const home = sidebar.locator('a[href="/ja/"]');
+		const toggle = page.getByRole('button', { name: '本文の差分表示' });
+		const toc = page.locator('starlight-toc').getByRole('link', { name: historicalHeading });
+		const expectHistoricalContent = async () => {
+			await expect(page.locator('main h1')).toHaveText('Retired guide');
+			await expect(page.locator('main').getByText(historicalBody, { exact: true })).toBeVisible();
+			await expect(toc).toBeVisible();
+			await expect(toc).toHaveAttribute('href', '#section-1');
+			await expect(page.locator('main #section-1')).toHaveText(historicalHeading);
+		};
+
+		await test.step('When the reader opens the deleted page with diff on', async () => {
+			expect((await page.goto(`${origin}/ja/`))?.status()).toBe(200);
+			await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+			await expect(retired).toHaveAttribute('data-starlight-diff', 'deleted');
+			await retired.click();
 		});
 
-		await test.step('Then the historical body and the toggle are visible', async () => {
-			await expect(page.locator('main h1')).toHaveText('Retired guide');
-			await expect(page.locator('main .sl-markdown-content')).toContainText(
-				'Historical instructions for the retired guide.',
-			);
-			await expect(page.getByRole('button', { name: '本文の差分表示' })).toBeVisible();
+		await test.step('Then the historical body and table of contents are visible with diff on', async () => {
+			await expect(page).toHaveURL(/\/ja\/diff\/deleted\//);
+			await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+			await expect(home).toBeHidden();
+			await expectHistoricalContent();
+		});
+
+		await test.step('When the reader switches diff off on the archive', async () => {
+			await toggle.click();
+		});
+
+		await test.step('Then the historical content remains and the unchanged home link returns', async () => {
+			await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+			await expect(home).toBeVisible();
+			await expectHistoricalContent();
+		});
+
+		await test.step('When the reader returns home and follows the deleted link with diff off', async () => {
+			await home.click();
+			await expect(page).toHaveURL(`${origin}/ja/`);
+			await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+			await expect(retired).toHaveAttribute('data-starlight-diff', 'deleted');
+			await retired.click();
+		});
+
+		await test.step('Then the same historical content is available with diff off', async () => {
+			await expect(page).toHaveURL(/\/ja\/diff\/deleted\//);
+			await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+			await expectHistoricalContent();
 		});
 	});
 }

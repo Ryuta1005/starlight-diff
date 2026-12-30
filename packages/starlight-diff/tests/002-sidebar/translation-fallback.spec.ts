@@ -17,11 +17,15 @@ const sidebar = '#starlight__sidebar';
 const body = 'main .sl-markdown-content';
 const added = `${body} .starlight-diff-added`;
 
-test('keeps a changed fallback document in the English sidebar when diff is on', {
+test('keeps added and modified fallback documents in the English sidebar when diff is on', {
 	tag: ['@002-FR-001', '@003-FR-004'],
 }, async ({ diffFixture, page }) => {
+	const addedSource = `${sources}/new-guide.md`;
+	const addedTitle = 'New Japanese guide';
+	const addedBody = 'Instructions in the new Japanese guide.';
+	const addedUrl = '/en/new-guide/';
 	const fixture =
-		await test.step('Given an English route with a modified Japanese original', async () => {
+		await test.step('Given a modified and an added Japanese original without English translations', async () => {
 			const site = await diffFixture(
 				(root) => write(root, originalPath, document(`title: ${originalTitle}`, originalBody)),
 				{ language: 'ja-en', defaultVisible: false },
@@ -31,12 +35,14 @@ test('keeps a changed fallback document in the English sidebar when diff is on',
 				originalPath,
 				document(`title: ${originalTitle}`, `${originalBody}\n\n${addedParagraph}`),
 			);
+			await write(site.siteRoot, addedSource, document(`title: ${addedTitle}`, addedBody));
 			const result = await site.build();
 			expect(result.code, result.stdout + result.stderr).toBe(0);
 			return site;
 		});
 
 	const link = page.locator(`${sidebar} a[href="${englishUrl}"]`);
+	const addedLink = page.locator(`${sidebar} a[href="${addedUrl}"]`);
 	const toggle = page.getByRole('button', { name: 'Inline diff visibility' });
 
 	await test.step('When the reader opens the fallback page and turns diff on', async () => {
@@ -50,13 +56,28 @@ test('keeps a changed fallback document in the English sidebar when diff is on',
 		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
 	});
 
-	await test.step('Then the body shows the addition and the sidebar still shows M', async () => {
+	await test.step('Then the body shows the addition and the sidebar still shows M and U', async () => {
 		await expect(page.locator(added)).toHaveText(addedParagraph);
 		await expect(link).toBeVisible();
 		await expect(link).toHaveAttribute('data-starlight-diff', 'modified');
 		expect(
 			await link.evaluate((element) => getComputedStyle(element, '::before').content),
 		).toContain('M');
+		await expect(addedLink).toBeVisible();
+		await expect(addedLink).toHaveAttribute('data-starlight-diff', 'added');
+		expect(
+			await addedLink.evaluate((element) => getComputedStyle(element, '::before').content),
+		).toContain('U');
+	});
+
+	await test.step('When the reader follows the added guide link', async () => {
+		await addedLink.click();
+	});
+
+	await test.step('Then the English fallback route displays the new Japanese original', async () => {
+		await expect(page).toHaveURL(new URL(addedUrl, await fixture.preview()).href);
+		await expect(page.locator('main h1')).toHaveText(addedTitle);
+		await expect(page.locator(body)).toHaveText(addedBody);
 	});
 });
 

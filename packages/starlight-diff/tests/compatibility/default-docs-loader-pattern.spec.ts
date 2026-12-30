@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../diff-fixture.js';
 import { document, sources, write } from '../document-fixture.js';
+import { openLivePage } from '../live-page.js';
 
 const draftDocuments = [
 	{ path: `${sources}/.draft.md`, title: 'Root draft', body: 'Registered root dotfile.' },
@@ -79,18 +80,36 @@ test('matches default docsLoader dot paths after deletion in a build', {
 test('matches default docsLoader dot paths after live deletion in dev', {
 	tag: '@004-FR-002',
 }, async ({ diffFixture, page }) => {
-	const fixture = await test.step('Given standard docsLoader sources on the baseline branch', () =>
-		diffFixture(prepareDocsLoaderSources));
-	const origin = await fixture.dev();
-	await test.step('When docs are deleted while the development server is running', async () => {
-		await page.goto(`${origin}/ja/`);
-		await removeDocsLoaderSources(fixture.siteRoot);
+	const { fixture, origin, homeUrl } =
+		await test.step('Given the development server has opened the docs home page', async () => {
+			const fixture = await diffFixture(prepareDocsLoaderSources);
+			const origin = await fixture.dev();
+			const homeUrl = `${origin}/ja/`;
+			const response = await openLivePage(page, homeUrl);
+			expect(response?.status()).toBe(200);
+			return { fixture, origin, homeUrl };
+		});
+	await test.step('When the docs are deleted and the home page is reloaded', async () => {
+		// Let Vite's automatic reload finish before starting the manual reload.
+		await Promise.all([page.waitForEvent('load'), removeDocsLoaderSources(fixture.siteRoot)]);
 		await expect
 			.poll(async () => {
 				const id = Buffer.from(draftDocuments[1].path).toString('base64url');
 				return (await page.request.get(`${origin}/ja/diff/deleted/${id}/`)).status();
 			})
 			.toBe(200);
+		// The archive can respond while Astro is still rebuilding the regular page routes.
+		await expect
+			.poll(async () => {
+				const response = await page.request.get(homeUrl);
+				return {
+					status: response.status(),
+					hasSidebar: (await response.text()).includes('id="starlight__sidebar"'),
+				};
+			})
+			.toEqual({ status: 200, hasSidebar: true });
+		const response = await page.reload();
+		expect(response?.status()).toBe(200);
 	});
 	await test.step('Then registered dotfiles remain available and hidden-directory archives do not exist', async () => {
 		await expectArchivesAndSidebar(page, origin);

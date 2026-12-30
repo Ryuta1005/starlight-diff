@@ -12,15 +12,12 @@ import type { MarkdownReader } from './ports/markdown-reader.js';
 
 export interface ComparisonOptions extends SourceOptions {
 	filesOnly?: boolean;
-	locales?: string[];
 }
 
-export interface DeletedDocument {
-	id: string;
-	locale?: string;
+export interface DeletedSource {
 	path: string;
-	route: string;
 	title?: string;
+	slug?: string;
 	sourcePath: string;
 	markdown: string;
 }
@@ -28,27 +25,7 @@ export interface DeletedDocument {
 export interface FileChanges {
 	added: string[];
 	modified: string[];
-	deleted: DeletedDocument[];
-}
-
-function deletedDocument(
-	sourcePath: string,
-	before: string,
-	path: string,
-	locales: string[],
-	metadata: { title?: string; slug?: string },
-): DeletedDocument {
-	const directory = path.split('/')[0];
-	const defaultRoute = path.replace(/\.mdx?$/i, '').replace(/(^|\/)index$/, '');
-	return {
-		id: Buffer.from(sourcePath).toString('base64url'),
-		locale: locales.includes(directory) ? directory : undefined,
-		path,
-		route: (metadata.slug ?? defaultRoute).normalize().replace(/(^|\/)index$/, ''),
-		title: metadata.title,
-		sourcePath,
-		markdown: before,
-	};
+	deleted: DeletedSource[];
 }
 
 export async function prepareDiffs<Node>(
@@ -56,7 +33,7 @@ export async function prepareDiffs<Node>(
 	markdown: MarkdownReader<Node>,
 	project: ComparisonProject,
 	baseBranch: string,
-	{ filesOnly, locales = [], ...selection }: ComparisonOptions = {},
+	{ filesOnly, ...selection }: ComparisonOptions = {},
 ) {
 	if (typeof baseBranch !== 'string' || baseBranch.trim() === '') {
 		const value = typeof baseBranch === 'string' ? JSON.stringify(baseBranch) : typeof baseBranch;
@@ -74,9 +51,12 @@ export async function prepareDiffs<Node>(
 			if (change.kind === 'deleted') {
 				const { before } = change;
 				const path = relative(docsDir, resolve(projectDir, sourcePath)).split(sep).join('/');
-				files.deleted.push(
-					deletedDocument(sourcePath, before, path, locales, markdown.readMetadata(before)),
-				);
+				files.deleted.push({
+					path,
+					sourcePath,
+					markdown: before,
+					...markdown.readMetadata(before),
+				});
 				continue;
 			}
 			files[change.kind].push(sourcePath);

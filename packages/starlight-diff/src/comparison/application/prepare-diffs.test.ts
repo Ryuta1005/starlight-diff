@@ -64,7 +64,7 @@ describe('prepareDiffs file changes', () => {
 		deleted: [
 			{
 				title: 'Retired',
-				route: 'ja/retired-custom-route',
+				slug: 'ja/retired-custom-route',
 				sourcePath: 'src/content/docs/ja/retired.md',
 			},
 		],
@@ -92,7 +92,6 @@ describe('prepareDiffs file changes', () => {
 			'baseline',
 			{
 				filesOnly: true,
-				locales: ['ja'],
 				docsPattern: '**/*.md',
 			},
 		);
@@ -102,7 +101,6 @@ describe('prepareDiffs file changes', () => {
 		});
 		expect(readBlocks).not.toHaveBeenCalled();
 		expect(result.files).toMatchObject(expectedFiles);
-		expect(result.files.deleted[0].locale).toBe('ja');
 		expect(result.diffs).toEqual({});
 	});
 });
@@ -123,7 +121,6 @@ it('uses the explicit original directory for archive paths and omits excluded or
 		{
 			docsDir: '../manual',
 			docsPattern: ['**/*.md', '!README.md'],
-			locales: ['ja'],
 			filesOnly: true,
 		},
 	);
@@ -132,9 +129,6 @@ it('uses the explicit original directory for archive paths and omits excluded or
 		{
 			sourcePath: '../manual/ja/old.md',
 			path: 'ja/old.md',
-			route: 'ja/old',
-			id: 'Li4vbWFudWFsL2phL29sZC5tZA',
-			locale: 'ja',
 			title: 'Old manual',
 		},
 	]);

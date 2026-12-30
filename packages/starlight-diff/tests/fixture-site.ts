@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type starlight from '@astrojs/starlight';
+import type { AstroUserConfig } from 'astro';
 
 export const defaultBase = 'diff-base';
 
@@ -18,6 +19,8 @@ export interface DiffFixtureOptions {
 	baseBranch?: string | null;
 	defaultVisible?: unknown;
 	language?: keyof typeof languages;
+	astroI18n?: AstroUserConfig['i18n'];
+	buildFormat?: NonNullable<AstroUserConfig['build']>['format'];
 	componentOverrides?: Partial<Record<'Header' | 'ThemeSelect', string>>;
 	clientRouter?: boolean;
 	sidebar?: Parameters<typeof starlight>[0]['sidebar'];
@@ -43,7 +46,7 @@ function astroConfig(options: DiffFixtureOptions) {
 	const { language = 'ja', externalDocs, base = '', baseBranch = defaultBase } = options;
 	const site = {
 		title: externalDocs ? 'External docs' : 'Starlight Diff',
-		...(externalDocs ? {} : languages[language]),
+		...(externalDocs || options.astroI18n ? {} : languages[language]),
 		sidebar: options.sidebar,
 		components: {
 			...options.componentOverrides,
@@ -62,6 +65,8 @@ import starlightDiff from 'starlight-diff';
 const plugin = ${JSON.stringify(plugin)};
 export default defineConfig({
   base: ${JSON.stringify(base.endsWith('/') ? base.slice(0, -1) : base)},
+  i18n: ${JSON.stringify(options.astroI18n)},
+  build: ${JSON.stringify({ format: options.buildFormat })},
   cacheDir: './.astro/cache',
   vite: { cacheDir: './.astro/vite' },
   integrations: [starlight({ ...${JSON.stringify(site)}, plugins: [starlightDiff(plugin)] })],

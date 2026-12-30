@@ -53,6 +53,8 @@ test.describe('sidebar placement', () => {
 		await expect(
 			page.locator('#starlight__sidebar').getByRole('link', { name: 'Nested retired' }),
 		).toHaveCount(0);
+		// Leave the page so Vite's reload cannot race the next navigation.
+		await page.goto('about:blank');
 		await rm(join(siteRoot, rulesDirectory), { recursive: true });
 		await expect
 			.poll(async () => (await page.request.get(`${origin}/folder-state.json`)).json())

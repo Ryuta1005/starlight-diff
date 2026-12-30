@@ -20,6 +20,7 @@ export interface DiffFixtureOptions {
 	defaultVisible?: unknown;
 	language?: keyof typeof languages;
 	astroI18n?: AstroUserConfig['i18n'];
+	starlightLocales?: Parameters<typeof starlight>[0]['locales'];
 	buildFormat?: NonNullable<AstroUserConfig['build']>['format'];
 	componentOverrides?: Partial<Record<'Header' | 'ThemeSelect', string>>;
 	clientRouter?: boolean;
@@ -47,6 +48,7 @@ function astroConfig(options: DiffFixtureOptions) {
 	const site = {
 		title: externalDocs ? 'External docs' : 'Starlight Diff',
 		...(externalDocs || options.astroI18n ? {} : languages[language]),
+		...(options.starlightLocales ? { locales: options.starlightLocales } : {}),
 		sidebar: options.sidebar,
 		components: {
 			...options.componentOverrides,

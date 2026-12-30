@@ -12,7 +12,7 @@ import {
 } from '../../markup/block-signature';
 import { bodyDiffElement, createBodyDiffElement } from '../ui/body-diff/elements';
 import { bodyDiffAttribute, bodyDiffClass, bodyDiffMarker } from '../ui/body-diff/markup';
-import { removedContent } from './render-deleted-markdown';
+import { removedContent } from './render-deleted-body';
 
 function classes(node: Element): string[] {
 	const value = node.properties.className;

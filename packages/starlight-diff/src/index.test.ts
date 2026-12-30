@@ -296,7 +296,9 @@ describe('starlightDiff', () => {
 
 		const moduleSource = astro.moduleSource(filesId);
 		assert.isDefined(moduleSource);
-		const serialized = moduleSource.match(/^const files = routeFileChanges\((.*), routing\);$/m);
+		const serialized = moduleSource.match(
+			/^const reader = createFileChangesReader\((.*), routing\);$/m,
+		);
 		assert.isNotNull(serialized);
 		expect(JSON.parse(serialized[1])).toEqual({
 			added: [],
@@ -461,8 +463,8 @@ describe('diff build outcomes', () => {
 			{
 				repoPath: 'nested/src/content/docs/item.md',
 				sourcePath: 'src/content/docs/item.md',
-				before: '',
-				after: '',
+				before: 'Before.\n',
+				after: 'After.\n',
 			},
 		]);
 		vi.mocked(planBodyDiff).mockImplementationOnce(() => {

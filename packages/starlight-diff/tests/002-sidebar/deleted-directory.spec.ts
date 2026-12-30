@@ -516,6 +516,38 @@ test.describe('former routes', () => {
 	);
 
 	test(
+		'renders a built archive when Astro normalizes the locale URL',
+		sidebarTags,
+		async ({ diffFixture, page }) => {
+			const locale = 'cafe\u0301';
+			const source = 'ja/guides/retired.md';
+			const fixture = await diffFixture(
+				(root) =>
+					writeDocument(
+						root,
+						source,
+						`title: Retired guide\nslug: "${locale}/retired"`,
+						'The retired guide body.',
+					),
+				{
+					starlightLocales: {
+						ja: { label: '日本語', lang: 'ja' },
+						[locale]: { label: 'Français', lang: 'fr' },
+					},
+				},
+			);
+
+			await fixture.git('rm', `docs/${docs}/${source}`);
+			const origin = await startBuiltPreview(fixture);
+			const id = Buffer.from(`${docs}/${source}`).toString('base64url');
+			const pathname = `/${encodeURIComponent(locale.normalize('NFC'))}/diff/deleted/${id}/`;
+
+			expect((await page.goto(`${origin}${pathname}`))?.status()).toBe(200);
+			await expect(page.getByRole('main').getByText('The retired guide body.')).toBeVisible();
+		},
+	);
+
+	test(
 		'replaces a numeric slug with an unprefixed archive during development',
 		sidebarTags,
 		async ({ diffFixture, page }) => {

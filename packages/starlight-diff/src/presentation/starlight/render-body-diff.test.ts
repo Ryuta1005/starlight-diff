@@ -1,10 +1,10 @@
 import { assert, describe, expect, it } from 'vitest';
-import { planBodyDiff as planBlocks } from '../../comparison/domain/plan-body-diff';
+import { prepareBodyDiff } from '../../comparison/application/prepare-body-diff';
 import { markdownReader } from '../../comparison/infrastructure/markdown/markdown-reader';
 import { renderBodyDiff } from './render-body-diff';
 
 function planBodyDiff(before: string | undefined, after: string) {
-	return planBlocks(before, after, markdownReader.readBlocks);
+	return prepareBodyDiff(before, after, markdownReader.readBlocks);
 }
 
 describe('body differences', () => {

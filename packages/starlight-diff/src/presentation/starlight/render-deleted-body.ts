@@ -1,8 +1,7 @@
 import type { MarkdownHeading } from 'astro';
-import type { ElementContent, RootContent } from 'hast';
+import type { ElementContent, Root, RootContent } from 'hast';
 import { toHtml } from 'hast-util-to-html';
 import { text } from '../../markup/block-signature';
-import { markdownBody } from '../../markup/parse-markdown';
 
 // Render historical markup without reviving its links, images, or controls.
 export function removedContent(node: RootContent): ElementContent[] {
@@ -13,9 +12,8 @@ export function removedContent(node: RootContent): ElementContent[] {
 	return [{ ...node, properties: {}, children }];
 }
 
-export function renderDeletedMarkdown(source: string) {
-	const root = markdownBody(source);
-	const children = root.type === 'root' ? root.children.flatMap(removedContent) : [];
+export function renderDeletedBody(root: Root) {
+	const children = root.children.flatMap(removedContent);
 	const headings: MarkdownHeading[] = [];
 	function visit(node: ElementContent) {
 		if (node.type !== 'element') return;

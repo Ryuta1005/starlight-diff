@@ -1,5 +1,5 @@
 import { diffArrays, diffWordsWithSpace } from 'diff';
-import { collectLineChanges } from './line-diff';
+import type { LineChange } from './line-diff';
 
 // The original node travels with a deletion or edit so the renderer can recover its markup.
 export interface SourceBlock<Node> {
@@ -122,15 +122,10 @@ function overlapsLines<Node>(blocks: SourceBlock<Node>[], start: number, count: 
 }
 
 export function planBodyDiff<Node>(
-	before: string | undefined,
-	after: string,
-	readBlocks: (source: string) => SourceBlock<Node>[],
-): BodyDiff<Node> | undefined {
-	if (before === undefined) return 'new-page';
-	const changes = collectLineChanges(before, after);
-	if (!changes.length) return;
-	const previous = readBlocks(before);
-	const current = readBlocks(after);
+	changes: readonly LineChange[],
+	previous: readonly SourceBlock<Node>[],
+	current: readonly SourceBlock<Node>[],
+): BlockDiff<Node> | undefined {
 	// A line diff can align unrelated blank lines or code fences. Use unchanged
 	// rendered blocks as anchors before classifying the affected body blocks.
 	const edits = diffArrays(

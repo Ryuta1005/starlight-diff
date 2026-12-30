@@ -2,6 +2,8 @@
 
 ## 変更履歴
 
+- 2026-12-30 [モジュール間の依存](../../docs/src/content/docs/ja/developer/design/architecture.md#責務と依存方向)と[削除ページの生成](../../docs/src/content/docs/ja/developer/design/sidebar-diff-display.md#削除ページの生成)を更新。Markdown の解釈を `markup/` に集約し、削除ページへ構文木を渡す。
+
 - 2026-12-30 [本文差分の要素定義](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#描画済み本文への適用)を、UI の構造を定義する `presentation/ui/body-diff/` に移す。
 
 - 2026-12-30 [本文差分の要素定義](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#描画済み本文への適用)を `presentation/body-diff/` にまとめ、ブラウザーのセレクターと DOM 操作を分離する。

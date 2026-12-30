@@ -119,7 +119,7 @@ server: "サーバー側" {
   prepare -> virtual
   virtual -> body: "本文差分"
   virtual -> sidebar: "変更一覧"
-  virtual -> deleted: "削除原本"
+  virtual -> deleted: "削除本文の構文木とメタデータ"
 }
 
 browser: "ブラウザー" {
@@ -183,8 +183,9 @@ markdown: "comparison/infrastructure/markdown/\nmarkdown-reader.ts"
 ports: "comparison/application/ports/\nChangedSourceReader・MarkdownReader"
 plan: "comparison/domain/\nplan-body-diff.ts"
 body: "presentation/starlight/\nrender-body-diff.ts"
-deleted: "presentation/starlight/\nrender-deleted-markdown.ts"
-archive: "integration/astro/\nroute-data.ts"
+deletedPage: "presentation/starlight/\nDeletedPage.astro"
+deleted: "presentation/starlight/\nrender-deleted-body.ts"
+archive: "integration/astro/\nfile-changes.ts"
 parser: "markup/\n本文と frontmatter の解析"
 signature: "markup/\nblock-signature.ts"
 
@@ -201,7 +202,8 @@ body -> deleted: "本文の削除箇所"
 markdown -> parser
 markdown -> signature
 body -> signature
-deleted -> archive: "仮想モジュール経由で構文木を受け取る"
+deletedPage -> archive: "仮想モジュール経由で構文木を受け取る"
+deletedPage -> deleted: "構文木を渡す"
 archive -> parser: "一致する削除原本だけを読む"
 deleted -> signature
 ```
@@ -298,7 +300,7 @@ base -> on: "あり"
 
 削除前の既定 ID の復元にも同じサーバーモジュールを使う。公開されている `astro/package.json` を起点に、その Astro インストールの `dist/content/utils.js` にある非公開の `getContentEntryIdAndSlug` に解決する。Astro のルート URL を共通の基準ディレクトリとして、原本の相対パスをファイル URL に変換する。このファイル URL は削除原本の相対パスから組み立てる。対応下限とリポジトリで使う Astro のバージョンで、この参照と削除ページのリンクを検証する。
 
-描画時の Starlight ルート取得と、比較結果の削除原本にルート情報を付ける処理は、`integration/astro/route-data.ts` で扱う。削除原本の変換に必要な URL・ロケールの解決関数は `file-changes` 仮想モジュールから渡す。これにより、比較を無効にした状態で手動の切り替えボタンがルート取得用の部品を読み込める。
+描画時の Starlight ルート取得は `integration/astro/route-data.ts` が扱う。削除原本へのルート情報の付与と、ID・ロケールで選んだ原本の構文木の取得は `integration/astro/file-changes.ts` が扱う。URL・ロケールの解決関数は `file-changes` 仮想モジュールから渡す。ビルド時は比較済みのスナップショットから索引を一度作る。
 
 Starlight の公開 API で同じ値を取得できるようになった場合は、連携部分で移行する。対応バージョンに対する開発・静的ビルドの統合テストで、この内部契約が変わった場合に検出する。比較を登録した構成で必要な内部参照を読み込めない場合は、参照先が分かるエラーとして扱う。ブラウザー向けモジュールの入力は既存の表示設定と DOM 属性に限る。
 
@@ -306,16 +308,16 @@ Starlight の公開 API で同じ値を取得できるようになった場合�
 
 差分データ、内部設定、元コンポーネントの参照は `virtual:starlight-diff/` 配下の仮想モジュールで渡す。
 
-| 名前                  | 内容                                           | ビルド時                       | 開発時                               | 利用者                              |
-| --------------------- | ---------------------------------------------- | ------------------------------ | ------------------------------------ | ----------------------------------- |
-| `diffs`               | 原本パスごとの本文差分                         | 計算済みの値                   | 原本1件を比較する関数                | `MarkdownContent.astro`             |
-| `file-changes`        | 変更一覧、削除ページのルート情報、自動生成設定 | 変換済み一覧を返す非同期関数   | 全原本を比較して一覧を返す非同期関数 | `sidebar.ts`・`DeletedPage.astro`   |
-| `config`              | 内部設定                                       | 固定値                         | 固定値                               | `DiffToggle.astro`・`client`        |
-| `original-components` | 登録時点の `Header`・`ThemeSelect`             | 再エクスポート                 | 再エクスポート                       | `Header.astro`・`ThemeSelect.astro` |
-| `markdown-content`    | 登録時点の `MarkdownContent`                   | 再エクスポート                 | 再エクスポート                       | `MarkdownContent.astro`             |
-| `client`              | 制御スクリプトの起動                           | 内部設定を渡して起動するコード | 同左                                 | `page` スクリプト                   |
+| 名前                  | 内容                                       | ビルド時                                     | 開発時                                             | 利用者                              |
+| --------------------- | ------------------------------------------ | -------------------------------------------- | -------------------------------------------------- | ----------------------------------- |
+| `diffs`               | 原本パスごとの本文差分                     | 計算済みの値                                 | 原本1件を比較する関数                              | `MarkdownContent.astro`             |
+| `file-changes`        | 変更一覧、削除ページの構文木、自動生成設定 | 変換済み一覧と選択した構文木を返す非同期関数 | 全原本を再比較して一覧または構文木を返す非同期関数 | `sidebar.ts`・`DeletedPage.astro`   |
+| `config`              | 内部設定                                   | 固定値                                       | 固定値                                             | `DiffToggle.astro`・`client`        |
+| `original-components` | 登録時点の `Header`・`ThemeSelect`         | 再エクスポート                               | 再エクスポート                                     | `Header.astro`・`ThemeSelect.astro` |
+| `markdown-content`    | 登録時点の `MarkdownContent`               | 再エクスポート                               | 再エクスポート                                     | `MarkdownContent.astro`             |
+| `client`              | 制御スクリプトの起動                       | 内部設定を渡して起動するコード               | 同左                                               | `page` スクリプト                   |
 
-`file-changes` の変更一覧取得関数はデフォルトエクスポート、`autogeneratedSections` は名前付きエクスポートとする。ルートと原本の対応はサーバー側で解決する。
+`file-changes` の変更一覧取得関数はデフォルトエクスポート、`autogeneratedSections` と削除ページ取得関数 `getDeletedPage` は名前付きエクスポートとする。ルートと原本の対応はサーバー側で解決する。
 
 ## ビルド時と開発時の流れ
 
@@ -369,7 +371,7 @@ body -> reader: "HTML" { style.stroke-dash: 4 }
 | 編集・基準の更新   | 次のビルドで反映             | 再読み込みで反映                   |
 | 比較の失敗         | ビルドを失敗させる           | その要求のエラーとして伝播する     |
 
-開発時は、サイドバーのあるページで変更一覧を取得する。削除ページは原本の検索にも変更一覧を使う。本文用の比較は、描画する `docs` エントリーとコレクションの原本パスが一致するときに行う。
+開発時は、サイドバーのあるページで変更一覧を取得する。削除ページの取得時も再比較し、一致する原本だけを解析する。本文用の比較は、描画する `docs` エントリーとコレクションの原本パスが一致するときに行う。
 
 ## ブラウザーとの境界
 

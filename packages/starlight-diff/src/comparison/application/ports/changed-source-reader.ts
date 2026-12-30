@@ -6,7 +6,6 @@ export interface ComparisonProject {
 }
 
 export interface SourceOptions {
-	sourcePath?: string;
 	docsDir?: string;
 	docsPattern?: string | string[];
 }

@@ -24,7 +24,7 @@ export const onRequest = defineRouteMiddleware(async ({ locals, url }, next) => 
 	await next();
 	const route = locals.starlightRoute;
 	if (!route.hasSidebar) return;
-	const { added, modified, deleted } = await getFileChanges();
+	const { added, modified, deleted } = await getFileChanges(locals);
 	if (added.length === 0 && modified.length === 0 && deleted.length === 0) return;
 
 	const addedPaths = new Set(added);

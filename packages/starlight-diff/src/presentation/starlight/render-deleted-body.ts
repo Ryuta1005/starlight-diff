@@ -1,16 +1,7 @@
 import type { MarkdownHeading } from 'astro';
-import type { ElementContent, Root, RootContent } from 'hast';
+import type { ElementContent, Root } from 'hast';
 import { toHtml } from 'hast-util-to-html';
-import { text } from '../../markup/block-signature';
-
-// Render historical markup without reviving its links, images, or controls.
-export function removedContent(node: RootContent): ElementContent[] {
-	if (node.type !== 'element') return node.type === 'text' ? [node] : [];
-	if (node.tagName === 'img') return [{ type: 'text', value: text(node) }];
-	const children = node.children.flatMap(removedContent);
-	if (node.tagName === 'a' || node.tagName === 'input') return children;
-	return [{ ...node, properties: {}, children }];
-}
+import { removedContent, text } from '../../body-diff/content';
 
 export function renderDeletedBody(root: Root) {
 	const children = root.children.flatMap(removedContent);

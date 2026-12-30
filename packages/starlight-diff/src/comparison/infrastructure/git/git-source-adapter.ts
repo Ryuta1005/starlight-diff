@@ -1,11 +1,12 @@
-import { createHash } from 'node:crypto';
 import { readFile, realpath, stat } from 'node:fs/promises';
-import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import picomatch from 'picomatch';
+import { createPatch } from 'diff';
 import { resolveDocsPath } from '../../application/document-source-path';
 import type { ChangedSourceReader } from '../../application/ports/changed-source-reader';
 import type { SourceChange } from '../../domain/document-change';
+import { createDocsMatcher } from './document-matcher';
+import { parsePatches, parseRanges } from './parse-patch';
 import { createSimpleGitClient } from './simple-git-client';
 
 interface ComparisonBase {
@@ -63,7 +64,8 @@ async function existingPath(path: string) {
 	try {
 		return await realpath(path);
 	} catch (error) {
-		const { code } = error as NodeJS.ErrnoException;
+		if (!(error instanceof Error) || !('code' in error)) throw error;
+		const { code } = error;
 		if (code !== 'ENOENT' && code !== 'ENOTDIR') throw error;
 	}
 }
@@ -73,36 +75,10 @@ function isBinary(source: Buffer) {
 	return source.subarray(0, 8_000).includes(0);
 }
 
-function blobHashAlgorithm(blobId: string) {
-	if (/^[a-f0-9]{40}$/.test(blobId)) return 'sha1';
-	if (/^[a-f0-9]{64}$/.test(blobId)) return 'sha256';
-}
-
-function gitBlobId(source: Buffer, algorithm: 'sha1' | 'sha256') {
-	return createHash(algorithm).update(`blob ${source.length}\0`).update(source).digest('hex');
-}
-
-function isMarkdown(path: string) {
-	const extension = extname(path).toLowerCase();
-	return extension === '.md' || extension === '.mdx';
-}
-
-export function createDocsMatcher(pattern?: string | string[]) {
-	if (pattern === undefined) return picomatch('**/[^_]*.{markdown,mdown,mkdn,mkd,mdwn,md,mdx}');
-	const patterns = (Array.isArray(pattern) ? pattern : [pattern]).filter(Boolean);
-	const isNegation = (value: string) => value.startsWith('!') && !value.startsWith('!(');
-	const positive = patterns.filter((value) => !isNegation(value));
-	const ignored = patterns
-		.filter(isNegation)
-		.flatMap((value) => [value.slice(1), `${value.slice(1)}/**`]);
-	const matches = picomatch(positive, { ignore: ignored });
-	return (path: string) => isMarkdown(path) && matches(path);
-}
-
 export const collectChangedSources: ChangedSourceReader = async (
 	project,
 	baseBranch,
-	{ sourcePath: requestedSource, docsDir, docsPattern } = {},
+	{ docsDir, docsPattern } = {},
 ) => {
 	const { repoRoot, git, base } = await openComparison(project.root, baseBranch);
 	const docsPath = resolveDocsPath(project, docsDir);
@@ -119,18 +95,33 @@ export const collectChangedSources: ChangedSourceReader = async (
 		return isInside(docsRoot, path) && matchesDocs(posixRelative(docsRoot, path));
 	};
 	const projectRoot = fileURLToPath(project.root);
-	let target = docsRoot;
-	if (requestedSource !== undefined) {
-		const logicalPath = resolve(projectRoot, requestedSource);
-		if (!isInside(docsPath, logicalPath)) return [];
-		target = join(docsRoot, relative(docsPath, logicalPath));
-	}
-	const pathspec = posixRelative(repoRoot, target) || '.';
-	const listed = await runOperation(base.name, 'list worktree sources', () =>
+	const pathspec = posixRelative(repoRoot, docsRoot) || '.';
+	const patches = await runOperation(base.name, 'read Git diff', async () =>
+		parsePatches(
+			await git.raw([
+				'--literal-pathspecs',
+				'diff',
+				'--raw',
+				'-z',
+				'--no-abbrev',
+				'--diff-filter=ADM',
+				'--no-renames',
+				'--histogram',
+				'--no-color',
+				'--no-ext-diff',
+				'--no-textconv',
+				'--inter-hunk-context=0',
+				'-U0',
+				base.commitId,
+				'--',
+				pathspec,
+			]),
+		),
+	);
+	const listed = await runOperation(base.name, 'list untracked sources', () =>
 		git.raw([
 			'--literal-pathspecs',
 			'ls-files',
-			'--cached',
 			'--others',
 			'--exclude-standard',
 			'-z',
@@ -138,73 +129,50 @@ export const collectChangedSources: ChangedSourceReader = async (
 			pathspec,
 		]),
 	);
-	const sources = new Set(listed.split('\0').filter(isDocsSource));
-	const tree = await runOperation(base.name, 'list baseline blobs', () =>
-		git.raw(['--literal-pathspecs', 'ls-tree', '-r', '-z', base.commitId, '--', pathspec]),
-	);
-	const baselineBlobs = new Map<string, string>();
-	for (const entry of tree.split('\0')) {
-		const blob = entry.match(/^100[0-7]{3} blob ([^\t]+)\t([\s\S]*)$/);
-		if (blob && isDocsSource(blob[2])) baselineBlobs.set(blob[2], blob[1]);
-	}
-	const replacementRefs = await runOperation(base.name, 'list replacement refs', () =>
-		git.raw(['replace', '--list']),
-	);
-	const canCompareBlobIds = replacementRefs.trim().length === 0;
-
+	const untracked = new Set(listed.split('\0').filter(Boolean));
 	const changes: SourceChange[] = [];
-	for (const repoPath of new Set([...sources, ...baselineBlobs.keys()])) {
+	for (const repoPath of new Set([...patches.keys(), ...untracked])) {
+		if (!isDocsSource(repoPath)) continue;
+		const patch = patches.get(repoPath);
 		const worktreePath = join(repoRoot, repoPath);
-		if (requestedSource !== undefined && worktreePath !== target) continue;
-		const blobId = baselineBlobs.get(repoPath);
+		const sourcePath = posixRelative(projectRoot, join(docsPath, relative(docsRoot, worktreePath)));
 		const current = await runOperation(
 			base.name,
 			'read worktree source',
 			async () => {
-				const physicalPath = await existingPath(worktreePath);
-				if (
-					physicalPath &&
-					isInside(repoRoot, physicalPath) &&
-					(await stat(physicalPath)).isFile()
-				) {
-					if (!sources.has(repoPath)) return 'skip';
-					return readFile(physicalPath);
-				}
+				const path = await existingPath(worktreePath);
+				if (!path) return;
+				if (!isInside(repoRoot, path) || (patch?.status === 'D' && !untracked.has(repoPath)))
+					return 'skip';
+				if ((await stat(path)).isFile()) return readFile(path);
 			},
 			repoPath,
 		);
-		if (current === 'skip' || (!current && (!blobId || requestedSource !== undefined))) continue;
-		const algorithm = blobId ? blobHashAlgorithm(blobId) : undefined;
-		if (current && blobId && canCompareBlobIds && algorithm) {
-			const currentBlobId = await runOperation(
-				base.name,
-				'calculate worktree blob ID',
-				() => gitBlobId(current, algorithm),
-				repoPath,
-			);
-			if (currentBlobId === blobId) continue;
+		if (current === 'skip' || (current && isBinary(current))) continue;
+		if (!patch || patch.status === 'A') {
+			if (current) changes.push({ kind: 'added', repoPath, sourcePath });
+			continue;
 		}
-		const baseline = blobId
-			? await runOperation<Buffer>(
-					base.name,
-					'read baseline blob',
-					() => git.binaryCatFile(['blob', blobId]),
-					repoPath,
-				)
-			: undefined;
-		if ((current && isBinary(current)) || (baseline && isBinary(baseline))) continue;
-		const sourcePath = posixRelative(projectRoot, join(docsPath, relative(docsRoot, worktreePath)));
+		const previous = await runOperation<Buffer>(
+			base.name,
+			'read baseline blob',
+			() => git.binaryCatFile(['blob', patch.oldBlob]),
+			repoPath,
+		);
+		if (isBinary(previous)) continue;
+		const before = previous.toString('utf8');
 		if (!current) {
-			if (baseline)
-				changes.push({ repoPath, sourcePath, before: baseline.toString('utf8'), after: undefined });
-		} else if (baseline ? !current.equals(baseline) : true) {
-			changes.push({
-				repoPath,
-				sourcePath,
-				before: baseline?.toString('utf8'),
-				after: current.toString('utf8'),
-			});
+			changes.push({ kind: 'deleted', repoPath, sourcePath, before });
+			continue;
 		}
+		const after = current.toString('utf8');
+		// Git sees a staged deletion even if a new untracked file occupies the same path.
+		const ranges =
+			patch.status === 'D'
+				? parseRanges(createPatch('document', before, after, undefined, undefined, { context: 0 }))
+				: patch.ranges;
+		if (ranges.length)
+			changes.push({ kind: 'modified', repoPath, sourcePath, before, after, ranges });
 	}
 	return changes;
 };

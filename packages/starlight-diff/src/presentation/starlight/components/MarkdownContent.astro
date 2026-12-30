@@ -1,10 +1,10 @@
 ---
 import Content from 'virtual:starlight-diff/markdown-content';
+import { renderBodyDiff } from '../../../body-diff/render-body-diff';
 import { getStarlightRoute } from '../../../integration/astro/route-data';
-import { renderBodyDiff } from '../render-body-diff';
 import '../styles/body-diff.css';
 import { getEntry } from 'astro:content';
-import sourceDiffs from 'virtual:starlight-diff/diffs';
+import comparison from 'virtual:starlight-diff/diffs';
 import { normalizeDocumentSourcePath } from '../../../comparison/application/document-source-path';
 
 type Entry = { collection?: string; id?: string; filePath?: string };
@@ -19,15 +19,13 @@ async function findSourceDiff() {
 	if (entry?.collection !== 'docs' || typeof entry.id !== 'string' || !entry.filePath) return;
 
 	const sourcePath = normalizeDocumentSourcePath(entry.filePath);
-	const diff = typeof sourceDiffs === 'function' ? sourceDiffs : sourceDiffs[sourcePath];
-	if (diff === undefined) return;
-
 	if (!route) {
 		const original = await getEntry('docs', entry.id || 'index');
 		if (!original?.filePath || normalizeDocumentSourcePath(original.filePath) !== sourcePath)
 			return;
 	}
-	return typeof diff === 'function' ? diff(sourcePath) : diff;
+	const { diffs } = await comparison(Astro.locals);
+	return diffs[sourcePath];
 }
 
 const diff = await findSourceDiff();

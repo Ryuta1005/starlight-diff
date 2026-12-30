@@ -17,7 +17,7 @@ export async function getStaticPaths() {
 
 // Astro normalizes static route parameters, but the archive lookup needs the original key.
 const { id, locale } = Astro.props.archiveKey ?? Astro.params;
-const document = await getDeletedPage(id, locale);
+const document = await getDeletedPage(id, locale, Astro.locals);
 if (!document) return new Response(null, { status: 404 });
 Astro.locals.starlightDiffDeletedPage = true;
 const { html, headings } = renderDeletedBody(document.body);

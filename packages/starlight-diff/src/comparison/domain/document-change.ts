@@ -1,10 +1,7 @@
-export type SourceChange = { repoPath: string; sourcePath: string } & (
-	| { before: string | undefined; after: string }
-	| { before: string; after: undefined }
-);
+import type { ChangeRange } from './change-range';
 
-export function classifyDocument({ before, after }: SourceChange) {
-	if (after === undefined) return { kind: 'deleted' as const, before };
-	if (before === undefined) return { kind: 'added' as const, before, after };
-	return { kind: 'modified' as const, before, after };
-}
+export type SourceChange = { repoPath: string; sourcePath: string } & (
+	| { kind: 'added' }
+	| { kind: 'modified'; before: string; after: string; ranges: ChangeRange[] }
+	| { kind: 'deleted'; before: string }
+);

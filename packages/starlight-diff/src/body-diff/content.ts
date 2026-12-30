@@ -1,14 +1,10 @@
-import type { Element, RootContent } from 'hast';
+import type { Element, ElementContent, RootContent } from 'hast';
 
 export function text(node: RootContent): string {
 	if (node.type === 'text') return node.value;
 	if (node.type !== 'element') return '';
 	if (node.tagName === 'img') return String(node.properties.alt ?? '');
 	return node.children.map(text).join('');
-}
-
-export function normalizeQuotes(value: string) {
-	return value.replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
 }
 
 export function listItems(list: Element): Element[] {
@@ -25,13 +21,16 @@ export function ascendingListStart(node: Element): number | undefined {
 	return typeof start === 'number' && Number.isInteger(start) ? start : undefined;
 }
 
-export function blockSignature(node: Element): string {
-	if (node.tagName === 'ul' || node.tagName === 'ol') {
-		return `${node.tagName}:${listItems(node)
-			.map((item) => blockSignature(item))
-			.join('\n')}`;
-	}
-	const value = text(node);
-	if (node.tagName === 'pre') return `pre:${value.trimEnd()}`;
-	return `${node.tagName}:${normalizeQuotes(value).replace(/…/g, '...').replace(/\s+/g, ' ').trim()}`;
+export function classes(node: Element): string[] {
+	const value = node.properties.className;
+	return Array.isArray(value) ? value.map(String) : [];
+}
+
+// Render historical markup without reviving its links, images, or controls.
+export function removedContent(node: RootContent): ElementContent[] {
+	if (node.type !== 'element') return node.type === 'text' ? [node] : [];
+	if (node.tagName === 'img') return [{ type: 'text', value: text(node) }];
+	const children = node.children.flatMap(removedContent);
+	if (node.tagName === 'a' || node.tagName === 'input') return children;
+	return [{ ...node, properties: {}, children }];
 }

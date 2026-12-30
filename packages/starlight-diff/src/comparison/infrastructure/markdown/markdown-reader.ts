@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import type { Element } from 'hast';
 import { toHtml } from 'hast-util-to-html';
-import { blockSignature, text } from '../../../markup/block-signature.js';
+import { ascendingListStart, blockSignature, text } from '../../../markup/block-signature.js';
 import { markdownBody } from '../../../markup/parse-markdown.js';
 import type { MarkdownReader } from '../../application/ports/markdown-reader.js';
 
@@ -51,6 +51,7 @@ export const markdownReader: MarkdownReader<Element> = {
 					text: text(node),
 					comparisonKey: toHtml(node),
 					signature: blockSignature(node),
+					listStart: ascendingListStart(node),
 				},
 			];
 		});

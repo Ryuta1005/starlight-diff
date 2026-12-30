@@ -18,7 +18,7 @@
   </p>
 </div>
 
-An Astro integration that compares Markdown and MDX content with a base branch and shows line-level changes in page bodies and added, modified, or deleted pages in the sidebar.
+Starlight Diff compares Markdown and MDX files in your working tree with a local Git branch and highlights changes directly in your documentation.
 
 ## Installation
 
@@ -58,7 +58,7 @@ The comparison target must exist as a local branch, not only as a remote branch.
 git switch -c main origin/main
 ```
 
-The plugin compares the current branch or working tree with the commit currently referenced by the specified branch. The comparison is resolved when the site is built.
+The development server checks the branch tip on each request. A static build uses one comparison for the entire site.
 
 ## Custom documentation directory
 
@@ -127,28 +127,29 @@ With these shared conditions, a deleted `docs/viewer/README.md` is excluded from
 
 No complete Git history is required, but the baseline branch and the current documentation sources must be available.
 
-## Displayed differences
+## Reviewing changes
 
-- Line-level differences in changed Markdown / MDX bodies
-- Added pages in the sidebar
-- Deleted pages in a dedicated deleted-page route
-- Modified pages in the sidebar
+Turn on **Show diffs** in the header to see added (`U`), modified (`M`), and deleted (`D`) pages and their parent groups in the sidebar. If nothing changed, the list is empty.
 
-If `baseBranch` is omitted, diff processing is disabled.
+- A green line marks additions, including the entire body of a new page.
+- Edits to a single paragraph appear word by word when possible. More complex changes show the old and new blocks in sequence.
+- If a list change consists entirely of identifiable new items, only those items are marked. Other edits, including a new starting number, show both lists in full.
 
-## Sidebar change markers and filtering
+Look for **Deleted pages** at the end of the sidebar for the current language. Each title has its original parent directory underneath. Select a page to read its previous title, body, and table of contents at a dedicated URL. Update any manual sidebar `link` or `slug` entries that point to deleted pages. The plugin leaves them unchanged.
 
-The sidebar marks added pages with `U`, modified pages with `M`, and deleted pages with `D`. While diff display is ON, unchanged items and groups are hidden; switching it OFF restores all items. Change markers remain visible in either mode.
+Turning diffs off hides change markers and the deleted pages group, restoring the current content and regular sidebar. At a deleted page’s URL, a notice explains how to turn diffs back on without leaving the page.
 
-## Toggle inline differences
+## Configuring the toggle
 
-When comparison is enabled, a button toggles body differences on source-backed pages and generated deleted pages. Set `defaultVisible` to choose the initial visibility; it defaults to `true`. A saved selection for the same origin and Astro `base` takes precedence over this default.
+Omit `baseBranch` to disable comparison, the toggle, and deleted-page generation. With comparison enabled, `defaultVisible` sets the initial display and defaults to `true`. A saved choice for the same origin and Astro `base` takes precedence.
 
 ```js
 plugins: [starlightDiff({ baseBranch: "main", defaultVisible: false })],
 ```
 
-The setting must be a boolean. When comparison is disabled, the plugin does not register the toggle or its initialization scripts. For a custom header that does not use the `ThemeSelect` extension point, embed the button manually:
+Use a boolean for `defaultVisible`. Setting it to `false` still runs comparison and generates deleted pages. Published HTML can contain previous content even when diffs are hidden.
+
+For a custom header that does not use the `ThemeSelect` extension point, embed the button manually.
 
 ```astro
 ---
@@ -158,4 +159,4 @@ import DiffToggle from "starlight-diff/components/DiffToggle.astro";
 <header><DiffToggle /></header>
 ```
 
-OFF shows the current body as normal content and hides deleted content and diff decoration. Toggling reuses the generated body without rerunning comparison or navigating. The current page remains operable when browser storage is unavailable, but persistence of that selection is not guaranteed.
+Toggling reuses the generated content without rerunning comparison or navigating. If browser storage is unavailable, the toggle still works on the current page, but the selection may not persist.

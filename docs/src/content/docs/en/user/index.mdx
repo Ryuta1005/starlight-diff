@@ -3,13 +3,29 @@ title: User Guide
 description: How to review Git changes in your Starlight pages.
 ---
 
-Starlight Diff shows lines added to or removed from your Git base branch directly in your documentation.
+Starlight Diff compares your working tree with a local Git branch and highlights changes directly in your documentation.
 
-When diff display is on, the sidebar lists only pages with changes. `U` means added, `M` means modified, and `D` means deleted. Turn off the diff button in the header to return to the regular page content and full sidebar.
+Turn on **Show diffs** in the header to see only added (`U`), modified (`M`), and deleted (`D`) pages and their parent groups in the sidebar. If nothing changed, the list is empty. Turn it off to hide the markers and deleted pages and read the current document with the full, regular sidebar.
 
 - [Getting started](./getting-started/) — install the plugin and view your first diff
 - [Sample Café](./examples/) — browse the opening hours and menu of a fictional café
 - [Configuration](./configuration/) — choose the branch, files, and initial display state
+
+## Reading a diff
+
+- A green line marks the entire body of a new page or an addition to an existing page.
+- When you edit a single paragraph, Starlight Diff highlights changed words in place and preserves formatting and links. If it can’t reliably match the words, for example when you split a paragraph or include an image, you’ll see the old and new blocks in sequence.
+- When you only add items to a list and Starlight Diff can identify them, it marks just those items. If you edit or remove an item or change the starting number, you’ll see both lists in full. The current list keeps its normal numbering.
+
+In the live demo, compare the two versions of the [menu](./examples/menu/) to see the removal of the caramel latte and the addition of the oat milk latte. [Mobile ordering](./examples/mobile-ordering/) is an example of a new page.
+
+## Reading a deleted page
+
+If any pages were deleted in your current language, **Deleted pages** appears at the end of the sidebar. Each title has its original parent directory underneath. Select a page to see its previous title and body at a dedicated URL. If the page had a table of contents, you can use it to navigate the headings.
+
+Try opening **Caramel latte spotlight** (`user/examples/`) in the live demo.
+
+With diffs off, that URL shows a notice explaining that the page was deleted, even if you open it directly. Turn on **Show diffs** to read the previous version at the same URL.
 
 ## Which changes appear?
 

@@ -9,3 +9,4 @@
 - [計画](tasks.md)の全検査で check、publint、タスク検証器 13 件、UT 196 件、docs 42 ページ、example ビルド成功。V8 は文 98.95%、分岐 96.80%、関数・行 100%。
 - E2E は 14 ファイル 78 件中 77 件成功。external-glob.spec.ts の開発中更新で page.reload が ERR_ABORTED。変更前に発生した事象として区別する。ケース一覧、タグと期待値は開始コミットの tests と Playwright --list を基準とする。
 - A・B の製品・UT・E2E と依存を Git ツリーから再集計し、計画の数値と一致。
+- external-glob の単独再実行（1 worker、2 回）は成功。開発サーバーの自動遷移と明示 reload が重なる可能性を調査対象に残す。

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { markdownBody } from '../markup/api';
+import { markdownBody } from '../../../markup/api';
 import { renderDeletedBody } from './render-deleted-body';
 
 describe('deleted Markdown rendering', () => {

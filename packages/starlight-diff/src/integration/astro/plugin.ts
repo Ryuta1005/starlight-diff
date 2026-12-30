@@ -4,6 +4,7 @@ import type { HookParameters, StarlightPlugin } from '@astrojs/starlight/types';
 import type { AstroConfig } from 'astro';
 import type { FileChanges } from '../../comparison/api';
 import { resolveDocsPath } from '../../comparison/api';
+import { deletedPageEntrypoint } from '../../deleted-pages/api';
 import type { ToggleConfig } from '../../display-mode/toggle-controller';
 import { storageKeyForBase } from '../../display-mode/toggle-state';
 import { compareDocuments } from './compare-documents';
@@ -119,7 +120,7 @@ export default function starlightDiff(options: StarlightDiffConfig): StarlightPl
 					if (registerSidebar)
 						injectRoute({
 							pattern: '/[...locale]/diff/deleted/[id]',
-							entrypoint: new URL('../../deleted-pages/DeletedPage.astro', import.meta.url),
+							entrypoint: deletedPageEntrypoint,
 							prerender: !isDev,
 						});
 					injectScript('head-inline', initialDisplayScript(browserConfig));

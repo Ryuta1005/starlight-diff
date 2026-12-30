@@ -1,7 +1,7 @@
 import type { Root } from 'hast';
-import type { DeletedSource, FileChanges } from '../comparison/api';
-import { markdownBody } from '../markup/api';
-import { readMetadata } from './read-frontmatter';
+import type { DeletedSource, FileChanges } from '../../../comparison/api';
+import { markdownBody } from '../../../markup/api';
+import { readMetadata } from './read-deleted-metadata';
 
 export type DeletedDocument = Omit<DeletedSource, 'markdown'> & {
 	title?: string;

@@ -31,3 +31,7 @@
 ## comparison 移行
 
 - API が Git adapter を組み立て、内部実装への外部参照と既存のファイル間循環を解消。`npm run check`、依存 fixture 20 件、ユニット 208 件、文書比較 E2E 8 件、example ビルド、パッケージ検査は成功。失敗・スキップなし。移行前の 206 件から 2 件増加し、空の比較元で reader を呼ばない検証を Feature 内へ移した。実装・テストの独立レビューと修正箇所の再確認を完了し、P1 残件なし。
+
+## deleted-pages 移行
+
+- API から route entrypoint と公開型・操作を提供。`npm run check`、依存 fixture 20 件、ユニット 208 件、削除ページ E2E 25 件、example ビルド、パッケージ検査は成功。失敗・スキップなし。実装・テストの独立レビューに P1 以上の指摘なし。

@@ -234,7 +234,10 @@ describe('deleted page routes', () => {
 		const astro = setupAstro({ baseBranch: 'baseline' }, { command });
 		expect(astro.injectRoute).toHaveBeenCalledExactlyOnceWith({
 			pattern: '/[...locale]/diff/deleted/[id]',
-			entrypoint: new URL('./deleted-pages/DeletedPage.astro', import.meta.url),
+			entrypoint: new URL(
+				'./deleted-pages/internal/presentation/DeletedPage.astro',
+				import.meta.url,
+			),
 			prerender,
 		});
 	});

@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import * as parser from '../markup/api';
-import { createFileChangesReader } from './archived-documents';
+import * as parser from '../../../markup/api';
+import { createFileChangesReader } from './create-deleted-pages';
 
 afterEach(() => vi.restoreAllMocks());
 

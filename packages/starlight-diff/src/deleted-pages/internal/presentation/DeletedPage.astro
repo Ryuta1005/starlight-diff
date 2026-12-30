@@ -1,7 +1,7 @@
 ---
 import getFileChanges, { getDeletedPage } from 'virtual:starlight-diff/file-changes';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import { renderDeletedBody } from './render-deleted-body';
+import { renderDeletedBody } from '../application/render-deleted-body';
 
 interface Props {
 	archiveKey?: { id: string; locale?: string };

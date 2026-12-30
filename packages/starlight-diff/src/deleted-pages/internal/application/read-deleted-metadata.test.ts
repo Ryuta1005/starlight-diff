@@ -1,6 +1,6 @@
 import { parseFrontmatter } from 'astro/markdown';
 import { describe, expect, it, vi } from 'vitest';
-import { readMetadata } from './read-frontmatter';
+import { readMetadata } from './read-deleted-metadata';
 
 vi.mock('astro/markdown', { spy: true });
 describe('archived Markdown metadata', () => {

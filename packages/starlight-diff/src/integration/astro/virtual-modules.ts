@@ -106,7 +106,7 @@ export default () => changes;`;
 		modules.set(`\0${routesModuleId}`, () => starlightRoutingModule(options.getConfig()));
 		modules.set(`\0${filesModuleId}`, () => {
 			const fileChanges = fileURLToPath(
-				new URL('../../deleted-pages/archived-documents.ts', import.meta.url),
+				new URL('../../deleted-pages/api/index.ts', import.meta.url),
 			);
 			const read = options.isDev
 				? 'async function read(locals) { return createFileChangesReader(await comparison(locals), routing); }'

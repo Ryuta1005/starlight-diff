@@ -23,3 +23,7 @@
 - `.astro` の本文、virtual module の生成文字列、動的に組み立てるパスは dependency-cruiser の検査対象外。Astro 7 の既存 `@astrojs/compiler-rs` は frontmatter を解析できるが、`convertToTSX` は未実装であり、TypeScript と `.astro` をまたぐ循環の自動検出は確認できていない。生成 module と登録パスも独立レビューで確認する。
 
 - 検証: `npm run check`、依存 fixture 20 件、既存ユニット 206 件、smoke E2E 3 件、パッケージ検査は成功。失敗・スキップなし。実装・テストの独立レビューと指摘箇所の再確認を完了し、P1 残件なし。
+
+## markup 移行
+
+- 公開 API と内部配置を整え、全呼び出し元を更新。`npm run check`、依存 fixture 20 件、既存ユニット 206 件、本文差分 E2E 5 件、パッケージ検査は成功。失敗・スキップなし。実装・テストの独立レビューに P1 以上の指摘なし。

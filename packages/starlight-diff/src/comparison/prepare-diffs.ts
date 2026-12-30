@@ -1,6 +1,6 @@
 import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { lineOffset } from '../markup/source-position';
+import { lineOffset } from '../markup/api';
 import { resolveDocsPath } from './document-source-path';
 import type { ChangeRange } from './domain/range';
 import type { SourceChange, SourceOptions } from './domain/source';

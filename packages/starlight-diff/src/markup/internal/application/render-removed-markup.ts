@@ -1,6 +1,6 @@
 import type { ElementContent, Root, RootContent } from 'hast';
 import { markdownToHast } from 'satteri';
-import { sourceBody } from './source-position';
+import { sourceBody } from './resolve-source-position';
 
 // Keep positions in Git coordinates. Historical MDX is never evaluated.
 export function markdownBody(source: string): Root {

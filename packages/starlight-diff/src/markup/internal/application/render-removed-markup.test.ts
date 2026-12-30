@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { markdownBody, removedContent } from './removed-content';
+import { markdownBody, removedContent } from './render-removed-markup';
 
 describe('Git coordinates of historical content', () => {
 	it.each([

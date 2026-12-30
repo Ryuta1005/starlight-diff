@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import * as parser from '../markup/removed-content';
+import * as parser from '../markup/api';
 import { createFileChangesReader } from './archived-documents';
 
 afterEach(() => vi.restoreAllMocks());

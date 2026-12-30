@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { lineOffset } from './source-position';
+import { lineOffset } from './resolve-source-position';
 
 it.each([
 	['guide.md', 'Text\n\n---\nMore', 0],

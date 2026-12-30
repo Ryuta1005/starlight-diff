@@ -5,3 +5,4 @@
 - `diff-toggle-page-detection` は、削除ページの描画時に設定する識別情報と、通常ページ・404 の判定を使う独立した修正単位とする。[ヘッダーへの組み込み](../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#ヘッダーへの組み込み) · [切り替えの検証設計](../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)
 - [削除項目の配置](../../docs/src/content/docs/ja/developer/design/sidebar-diff-display.md#削除項目の配置) で既存グループの候補を絞り、自動生成で決まらない場合だけ既存グループを探す。サイドバー直下は最後の配置先として使う。
 - [削除前の既定 ID](../../docs/src/content/docs/ja/developer/design/sidebar-diff-display.md#削除原本の元の-url) を、既存の Astro の標準ローダーが使う関数で復元し、`github-slugger` の直接依存を取り除く。[連携の境界](../../docs/src/content/docs/ja/developer/design/architecture.md#starlight-のルート解決)
+- [Starlight のルート解決](../../docs/src/content/docs/ja/developer/design/architecture.md#starlight-のルート解決) を一つのルートデータモジュールにまとめる。E2E は削除項目、サイドバーの変更マーカー、ヘッダーの配置と表示判定をそれぞれ既存のファイルで扱う。

@@ -60,7 +60,7 @@ middleware は `data-starlight-diff` と読み上げ名を設定する。削除�
 
 ### 現行のルート
 
-サイドバーのあるページでは、Starlight が確定したルート一覧を使ってリンク先の存否を照合する。URL は各ルート ID を Starlight のパス整形に渡して得る。外部リンクは比較から外す。同一オリジンの URL はクエリとフラグメントを除いたパスを比較し、同じページを指す末尾の `/`・`index.html`・`.html` の違いをそろえる。翻訳フォールバックで生成されたルートも現行ルートとして扱う。
+サイドバーのあるページでは、Starlight が確定したルート一覧を使ってリンク先の存否を照合する。URL は各ルート ID を Starlight のパス整形に渡して得る。外部リンクは比較から外す。同一オリジンの URL はクエリとフラグメントを除いたパスを比較し、同じページを指す末尾の `/`・`index.html`・`.html` の違いをそろえる。 `file` 形式で末尾が `/` のパスに含まれる `.html` はスラッグの一部として扱う。翻訳フォールバックで生成されたルートも現行ルートとして扱う。
 
 `U`・`M` の判定には同じ一覧にある各ルートの `entry.filePath` を使う。原本パスを[本文比較と同じ形式](../line-diff-display/#ページと原本の対応)にそろえ、変更一覧の `added` または `modified` にあれば、該当するリンクに `U` または `M` を付ける。独自の翻訳がある場合はその原本を、フォールバックでは本文が描画する原本を参照する。ビルド時の下書き除外は Starlight の結果に従う。対応表は変更のあるリクエストで必要なときに作り、開発時の翻訳追加・削除や原本の変更を再読み込みで反映する。
 
@@ -71,7 +71,7 @@ middleware は `data-starlight-diff` と読み上げ名を設定する。削除�
 [比較処理が渡す基準側の原本](../git-comparison/#変更データ)から、標準の Astro ローダーと Starlight の二段階で削除前の URL を求める。
 
 1. Astro の標準ローダーが付けるエントリー ID を復元する。明示 `slug` があれば比較処理から渡された文字列をそのまま使う。既定 ID は `docsDir` 相対パスの拡張子を外し、各セグメントに `github-slugger` の `slug()` を適用して `/` でつなぎ、末尾の `/index` を一段だけ除いて得る。ルート直下の `index.md` の ID は `index` のままになる。
-2. エントリー ID を Starlight の `slugToPathname` と `formatPath` に渡す。Starlight がルートの `index` と末尾の `/index` を処理し、Unicode 正規化や Astro の `base`、URL の形式を適用する。例えば `guides/index/index.md` は Astro で `guides/index` になり、Starlight で `/guides` になる（末尾 `/` なしの設定）。削除ページのロケールも同じ ID を Starlight のロケール解決に渡して求める。原本の先頭ディレクトリと明示 `slug` が異なる場合も、元のルートに対応するロケールになる。
+2. エントリー ID を Starlight の `slugToPathname` と `formatPath` に渡す。Starlight がルートの `index` と末尾の `/index` を処理し、Unicode 正規化や Astro の `base`、URL の形式を適用する。例えば `guides/index/index.md` は Astro で `guides/index` になり、Starlight で `/guides` になる（末尾 `/` なしの設定）。削除ページのロケールも同じ ID を Starlight のロケール解決に渡して求める。原本の先頭ディレクトリと明示 `slug` が異なる場合も、元のルートに対応するロケールになる。 `file` 形式では、`.html` で終わるスラッグにも Astro の出力拡張子を付けて照合する。
 
 Astro の標準 ID 生成関数は非公開のため、パスの空白・大文字・記号の変換を揃えるには既存の lockfile で Astro も使用する `github-slugger` 2.0.0（ISC）を直接依存に加える。復元範囲は標準の `docsLoader()` と明示 `slug` とする。カスタムの `generateId` で決まった過去の URL は復元範囲外で、削除ページへのリンクは既存の配置規則で追加できる。
 

@@ -96,6 +96,25 @@ describe('body diff visibility', () => {
 		expect(body.querySelector('li')?.getAttribute('class')).toBeNull();
 	});
 
+	it('removes a list-start note when hidden and restores the same node when shown again', () => {
+		body.innerHTML =
+			'<span class="starlight-diff-list-start-change" data-starlight-diff-toggle="list-start-change">' +
+			'<del>1 →</del><ins>4</ins></span><ol start="4"><li>Kept</li></ol>';
+		const note = body.querySelector('.starlight-diff-list-start-change');
+
+		setBodyDiffVisibility(body, false);
+		expect(body.querySelector('.starlight-diff-list-start-change')).toBeNull();
+		expect(body.querySelector('ol')?.getAttribute('start')).toBe('4');
+
+		setBodyDiffVisibility(body, true);
+		expect(body.querySelector('.starlight-diff-list-start-change')).toBe(note);
+		expect(note?.textContent).toBe('1 →4');
+		expect(note?.nextElementSibling?.tagName).toBe('OL');
+
+		setBodyDiffVisibility(body, false);
+		expect(body.querySelector('.starlight-diff-list-start-change')).toBeNull();
+	});
+
 	it('leaves content that another script removed or moved while the diff was hidden', () => {
 		body.innerHTML =
 			'<section id="old"><p data-starlight-diff-toggle="removed-block">Old</p></section>' +

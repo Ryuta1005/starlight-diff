@@ -26,7 +26,10 @@
 
 html[data-starlight-diff="off"] .sl-markdown-content [data-starlight-diff-toggle="removed-block"],
 html[data-starlight-diff="off"] .sl-markdown-content [data-starlight-diff-toggle="removed-item"],
-html[data-starlight-diff="off"] .sl-markdown-content [data-starlight-diff-toggle="inline-removed"] {
+html[data-starlight-diff="off"] .sl-markdown-content [data-starlight-diff-toggle="inline-removed"],
+html[data-starlight-diff="off"]
+  .sl-markdown-content
+  [data-starlight-diff-toggle="list-start-change"] {
   display: none;
 }
 

@@ -19,7 +19,25 @@ const removedSelector = [
 	'[data-starlight-diff-toggle="removed-block"]',
 	'[data-starlight-diff-toggle="removed-item"]',
 	'[data-starlight-diff-toggle="inline-removed"]',
+	'[data-starlight-diff-toggle="list-start-change"]',
 ].join(',');
+
+// Items renumbered or marked by the renderer carry the original value as metadata;
+// items without it keep whatever value they have when first read.
+function snapshotListItem(item: HTMLElement): ListItemSnapshot {
+	const hasOriginalValueMetadata = item.hasAttribute('data-starlight-diff-original-value-present');
+	return {
+		item,
+		className: item.getAttribute('class'),
+		value: item.getAttribute('value'),
+		originalValue: hasOriginalValueMetadata
+			? (item.dataset.starlightDiffOriginalValue ?? null)
+			: item.getAttribute('value'),
+		originalValuePresent: hasOriginalValueMetadata
+			? item.dataset.starlightDiffOriginalValuePresent === 'true'
+			: item.hasAttribute('value'),
+	};
+}
 
 function stateFor(body: HTMLElement): BodyState {
 	const existing = bodyStates.get(body);
@@ -31,22 +49,7 @@ function stateFor(body: HTMLElement): BodyState {
 			body.querySelectorAll<HTMLElement>(
 				'[data-starlight-diff-toggle="list-item"], [data-starlight-diff-toggle="added-item"]',
 			),
-			(item) => {
-				const hasOriginalValueMetadata = item.hasAttribute(
-					'data-starlight-diff-original-value-present',
-				);
-				return {
-					item,
-					className: item.getAttribute('class'),
-					value: item.getAttribute('value'),
-					originalValue: hasOriginalValueMetadata
-						? (item.dataset.starlightDiffOriginalValue ?? null)
-						: item.getAttribute('value'),
-					originalValuePresent: hasOriginalValueMetadata
-						? item.dataset.starlightDiffOriginalValuePresent === 'true'
-						: item.hasAttribute('value'),
-				};
-			},
+			snapshotListItem,
 		),
 	};
 	bodyStates.set(body, state);

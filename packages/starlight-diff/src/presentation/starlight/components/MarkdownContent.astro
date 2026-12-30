@@ -1,27 +1,19 @@
 ---
 import Content from 'virtual:starlight-diff/markdown-content';
 import { renderBodyDiff } from '../render-body-diff.js';
+import { getStarlightRoute } from '../route-data.js';
 import '../styles/body-diff.css';
 import { getEntry } from 'astro:content';
 import { normalizeDocumentSourcePath } from '../../../comparison/application/document-source-path.js';
 import sourceDiffs from 'virtual:starlight-diff/diffs';
 
 type Entry = { collection?: string; id?: string; filePath?: string };
-type Route = { entry?: Entry; Content?: unknown };
 interface Props {
 	entry?: Entry;
 }
 
-function getCurrentRoute(): Route | undefined {
-	try {
-		return (Astro.locals as { starlightRoute?: Route }).starlightRoute;
-	} catch {
-		// Starlight defines a throwing getter on pages without route data.
-	}
-}
-
 async function findSourceDiff() {
-	const route = getCurrentRoute();
+	const route = getStarlightRoute(Astro.locals);
 	if (route && !route.Content) return;
 	const entry = route?.entry ?? Astro.props.entry;
 	if (entry?.collection !== 'docs' || typeof entry.id !== 'string' || !entry.filePath) return;

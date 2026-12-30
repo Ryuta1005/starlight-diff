@@ -22,6 +22,7 @@ const document =
 		({ id, locale }) => id === Astro.params.id && locale === Astro.params.locale,
 	);
 if (!document) return new Response(null, { status: 404 });
+Astro.locals.starlightDiffDeletedPage = true;
 const { html, headings } = renderDeletedMarkdown(document.markdown);
 ---
 

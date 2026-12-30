@@ -31,7 +31,7 @@ function startServer(root: string, mode: 'dev' | 'preview', env: NodeJS.ProcessE
 			if (typeof port !== 'number' || port <= 0) return reject(new Error(`Invalid ${mode} port`));
 			resolve(`http://127.0.0.1:${port}`);
 		});
-		child.once('exit', (code) => reject(new Error(`Astro ${mode} exited before ready: ${code}`)));
+		exited.then((result) => reject(new Error(`Astro ${mode} exited before ready: ${result}`)));
 	});
 	return {
 		origin,
@@ -60,12 +60,12 @@ async function createDiffFixture(prepare?: Prepare, options: DiffFixtureOptions 
 	const gitEnv = { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1' };
 	const git = async (...args: string[]) =>
 		(await run('git', args, { cwd: repoRoot, env: gitEnv })).stdout;
-	let server: ReturnType<typeof startServer> | undefined;
+	let previewServer: ReturnType<typeof startServer> | undefined;
 	let devServer: ReturnType<typeof startServer> | undefined;
 
 	async function dispose() {
 		try {
-			const results = await Promise.allSettled([server?.stop(), devServer?.stop()]);
+			const results = await Promise.allSettled([previewServer?.stop(), devServer?.stop()]);
 			for (const result of results) {
 				if (result.status === 'rejected') throw result.reason;
 			}
@@ -96,23 +96,24 @@ async function createDiffFixture(prepare?: Prepare, options: DiffFixtureOptions 
 		git,
 		async build(baseBranch?: string) {
 			const args = [astroCli, 'build', ...(await buildArgs(baseBranch))];
-			try {
-				const { stdout, stderr } = await run(process.execPath, args, {
-					cwd: siteRoot,
-					env: { ...gitEnv, ASTRO_TELEMETRY_DISABLED: '1' },
-					timeout: 45_000,
-					maxBuffer: 4 * 1024 * 1024,
+			const buildOptions = {
+				cwd: siteRoot,
+				env: { ...gitEnv, ASTRO_TELEMETRY_DISABLED: '1' },
+				timeout: 45_000,
+				maxBuffer: 4 * 1024 * 1024,
+			};
+			return new Promise<{ code: number; stdout: string; stderr: string }>((resolve, reject) => {
+				execFile(process.execPath, args, buildOptions, (error, stdout, stderr) => {
+					// Only a completed build can satisfy a test expecting a configuration failure.
+					const code = error ? error.code : 0;
+					if (error?.killed || typeof code !== 'number') return reject(error);
+					resolve({ code, stdout, stderr });
 				});
-				return { code: 0, stdout, stderr };
-			} catch (error) {
-				const failure = error as NodeJS.ErrnoException & { stdout: string; stderr: string };
-				if (typeof failure.code !== 'number') throw error;
-				return { code: failure.code, stdout: failure.stdout, stderr: failure.stderr };
-			}
+			});
 		},
 		async preview() {
-			server ??= startServer(siteRoot, 'preview', gitEnv);
-			return server.origin;
+			previewServer ??= startServer(siteRoot, 'preview', gitEnv);
+			return previewServer.origin;
 		},
 		async dev() {
 			devServer ??= startServer(siteRoot, 'dev', gitEnv);

@@ -1,8 +1,10 @@
 import { fileURLToPath } from 'node:url';
-import type { AstroConfig, AstroIntegration } from 'astro';
+import type { HookParameters as StarlightHook } from '@astrojs/starlight/types';
+import type { AstroConfig, HookParameters as AstroHook } from 'astro';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { collectChangedSources } from './comparison/git/git-source-adapter';
 import starlightDiff, { type StarlightDiffConfig } from './index';
+import type { createVirtualModules } from './integration/astro/virtual-modules';
 
 vi.mock('./comparison/git/git-source-adapter', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./comparison/git/git-source-adapter')>()),
@@ -24,80 +26,108 @@ const finalConfig = {
 	trailingSlash: 'always',
 } as AstroConfig;
 
-function makeContext(
-	components: Record<string, string> = {},
-	options: StarlightDiffConfig = {},
-	hasRouteMiddleware = true,
-	site: { base?: string; locales?: Record<string, { label: string; lang: string }> } = {},
+type StarlightSetup = StarlightHook<'config:setup'>;
+type AstroSetup = AstroHook<'astro:config:setup'>;
+interface Site {
+	components?: Record<string, string>;
+	hasRouteMiddleware?: boolean;
+	base?: string;
+	processor?: Pick<AstroConfig['markdown']['processor'], 'name' | 'options'>;
+}
+
+function setupStarlight(
+	options: StarlightDiffConfig,
+	{
+		components = {},
+		hasRouteMiddleware = true,
+		base = '/docs/',
+		processor = { name: 'satteri', options: { hastPlugins: [] } },
+	}: Site = {},
 ) {
-	const updateConfig = vi.fn();
-	const addIntegration = vi.fn();
-	const addRouteMiddleware = hasRouteMiddleware ? vi.fn() : undefined;
-	const logger = { info: vi.fn() };
-	const hastPlugins: unknown[] = [];
-	starlightDiff(options).hooks['config:setup']?.({
-		config: { components, locales: site.locales },
+	const updateConfig = vi.fn<StarlightSetup['updateConfig']>();
+	const addIntegration = vi.fn<StarlightSetup['addIntegration']>();
+	const addRouteMiddleware = hasRouteMiddleware
+		? vi.fn<StarlightSetup['addRouteMiddleware']>()
+		: undefined;
+	const logger: Pick<StarlightSetup['logger'], 'info'> = { info: vi.fn() };
+	// Supply only the parts of the framework contexts consumed by the plugin.
+	const setup = starlightDiff(options).hooks['config:setup'];
+	assert.isDefined(setup);
+	const context: Partial<StarlightSetup> = {
+		config: { title: 'Docs', components },
 		astroConfig: {
-			markdown: { processor: { name: 'satteri', options: { hastPlugins } } },
+			markdown: { processor },
 			srcDir: new URL('file:///site/src/'),
 			root: new URL('file:///site/'),
-			base: site.base ?? '/docs/',
-		},
+			base,
+		} as AstroConfig,
 		updateConfig,
 		addIntegration,
 		addRouteMiddleware,
-		logger,
-	} as never);
-	return {
-		hastPlugins,
-		updateConfig,
-		logger,
-		addIntegration,
-		addRouteMiddleware,
-		integration: addIntegration.mock.calls[0]?.[0] as AstroIntegration,
+		logger: logger as StarlightSetup['logger'],
 	};
+	setup(context as StarlightSetup);
+	expect(addIntegration).toHaveBeenCalledOnce();
+	return { updateConfig, logger, addRouteMiddleware, hooks: addIntegration.mock.calls[0][0].hooks };
+}
+
+function isVirtualModulePlugin(plugin: unknown): plugin is ReturnType<typeof createVirtualModules> {
+	return (
+		typeof plugin === 'object' &&
+		plugin !== null &&
+		'resolveId' in plugin &&
+		typeof plugin.resolveId === 'function' &&
+		'load' in plugin &&
+		typeof plugin.load === 'function'
+	);
 }
 
 function setupAstro(
 	options: StarlightDiffConfig,
-	command = 'build',
-	components: Record<string, string> = {},
-	site?: Parameters<typeof makeContext>[3],
+	{ command = 'build', ...site }: Site & { command?: 'build' | 'dev' } = {},
 ) {
 	const {
-		integration: { hooks },
+		hooks,
 		updateConfig: updateStarlightConfig,
 		addRouteMiddleware,
-	} = makeContext(components, options, true, site);
-	const updateConfig = vi.fn();
-	const injectScript = vi.fn();
-	hooks['astro:config:setup']?.({
-		command,
-		updateConfig,
-		injectRoute: vi.fn(),
-		injectScript,
-	} as never);
-	const plugins = updateConfig.mock.calls[0][0].vite.plugins as Array<{
-		resolveId(id: string): string | undefined;
-		load(id: string): string | undefined;
-	}>;
+	} = setupStarlight(options, site);
+	const updateConfig = vi.fn<AstroSetup['updateConfig']>();
+	const injectScript = vi.fn<AstroSetup['injectScript']>();
+	const injectRoute = vi.fn<AstroSetup['injectRoute']>();
+	const setup = hooks['astro:config:setup'];
+	assert.isDefined(setup);
+	const context: Partial<AstroSetup> = { command, updateConfig, injectRoute, injectScript };
+	setup(context as AstroSetup);
+	const plugins: readonly unknown[] | undefined = updateConfig.mock.calls[0][0].vite?.plugins;
+	const plugin = plugins?.find(isVirtualModulePlugin);
+	assert.isDefined(plugin);
+
+	const moduleSource = (id: string) => {
+		const resolved = plugin.resolveId(id);
+		if (resolved === undefined) return;
+		expect(resolved).toBe(`\0${id}`);
+		return plugin.load(resolved);
+	};
+
+	async function finishConfig(config = finalConfig) {
+		await hooks['astro:config:done']?.({ config } as AstroHook<'astro:config:done'>);
+	}
 
 	return {
 		updateStarlightConfig,
 		addRouteMiddleware,
+		injectRoute,
 		injectScript,
-		async build(config = finalConfig) {
-			await hooks['astro:config:done']?.({ config } as never);
-			await hooks['astro:build:start']?.({} as never);
+		finishConfig,
+		moduleSource,
+		browserConfig(): unknown {
+			const source = moduleSource(configId);
+			assert.isDefined(source);
+			return JSON.parse(source.slice('export default '.length, -1));
 		},
-		moduleSource(id: string) {
-			for (const plugin of plugins) {
-				const resolved = plugin.resolveId(id);
-				if (resolved) {
-					expect(resolved).toBe(`\0${id}`);
-					return plugin.load(resolved);
-				}
-			}
+		async build(config = finalConfig) {
+			await finishConfig(config);
+			await hooks['astro:build:start']?.({} as AstroHook<'astro:build:start'>);
 		},
 	};
 }
@@ -106,23 +136,37 @@ beforeEach(() => {
 	collect.mockReset();
 });
 
-describe('starlightDiff', () => {
-	it('only registers source positions when comparison is enabled', () => {
-		expect(makeContext().hastPlugins).toEqual([]);
-		expect(makeContext({}, { baseBranch: 'baseline' }).hastPlugins).toEqual([expect.any(Function)]);
+describe('source position registration', () => {
+	it('prepends source positions to existing Sätteri plugins when comparison is enabled', () => {
+		const existing = { name: 'existing' };
+		const hastPlugins = [existing];
+		setupStarlight(
+			{ baseBranch: 'baseline' },
+			{ processor: { name: 'satteri', options: { hastPlugins } } },
+		);
+		expect(hastPlugins).toEqual([expect.any(Function), existing]);
 	});
 
+	it.each([
+		{ name: 'unified', options: { hastPlugins: [] } },
+		{ name: 'satteri', options: {} },
+		{ name: 'satteri', options: { hastPlugins: 'unsupported' } },
+	])('leaves unsupported processor settings unchanged ($name, $options)', (processor) => {
+		const original = structuredClone(processor);
+		setupStarlight({ baseBranch: 'baseline' }, { processor });
+		expect(processor).toEqual(original);
+	});
+});
+
+describe('plugin configuration', () => {
 	it.each([
 		{ label: 'true', options: { baseBranch: 'baseline', defaultVisible: true }, expected: true },
 		{ label: 'false', options: { baseBranch: 'baseline', defaultVisible: false }, expected: false },
 		{ label: 'omitted', options: { baseBranch: 'baseline' }, expected: true },
-	])('normalizes defaultVisible=$label into browser config', async ({ options, expected }) => {
-		collect.mockResolvedValue([]);
+	])('normalizes defaultVisible=$label into browser config', ({ options, expected }) => {
 		const astro = setupAstro(options);
-		await astro.build();
-		const source = astro.moduleSource(configId);
-		assert.isDefined(source);
-		expect(JSON.parse(source.slice('export default '.length, -1))).toMatchObject({
+		expect(astro.browserConfig()).toEqual({
+			storageKey: 'starlight-diff:/docs/:body-visible',
 			comparisonEnabled: true,
 			defaultVisible: expected,
 		});
@@ -153,110 +197,102 @@ describe('starlightDiff', () => {
 		);
 	});
 
-	function deletedRoute(command: string, hasRouteMiddleware: boolean) {
-		const { integration } = makeContext({}, { baseBranch: 'baseline' }, hasRouteMiddleware);
-		const injectRoute = vi.fn();
-		integration.hooks['astro:config:setup']?.({
-			command,
-			updateConfig: vi.fn(),
-			injectRoute,
-			injectScript: vi.fn(),
-		} as never);
-		return injectRoute;
-	}
+	it('logs when initialized by Starlight', () => {
+		const { logger } = setupStarlight({});
+		expect(logger.info).toHaveBeenCalledWith('Plugin loaded.');
+	});
 
+	it('provides only the disabled configuration when no base branch is set', async () => {
+		const hastPlugins: unknown[] = [];
+		const astro = setupAstro(
+			{},
+			{
+				processor: { name: 'satteri', options: { hastPlugins } },
+				components: { Header: '/site/Header.astro', ThemeSelect: '/site/ThemeSelect.astro' },
+			},
+		);
+		await astro.build();
+
+		expect(astro.browserConfig()).toEqual({ comparisonEnabled: false });
+		expect(hastPlugins).toEqual([]);
+		expect(collect).not.toHaveBeenCalled();
+		expect(astro.injectScript).not.toHaveBeenCalled();
+		expect(astro.injectRoute).not.toHaveBeenCalled();
+		expect(astro.updateStarlightConfig).not.toHaveBeenCalled();
+		expect(astro.addRouteMiddleware).not.toHaveBeenCalled();
+		for (const id of [originalComponentsId, clientId, markdownId, routingId, diffsId, filesId]) {
+			expect(astro.moduleSource(id), id).toBeUndefined();
+		}
+	});
+});
+
+describe('deleted page routes', () => {
 	it.each([
 		{ command: 'build', prerender: true },
 		{ command: 'dev', prerender: false },
-	])('registers deleted routes in $command', ({ command, prerender }) => {
-		expect(deletedRoute(command, true)).toHaveBeenCalledExactlyOnceWith({
+	] as const)('registers deleted routes in $command', ({ command, prerender }) => {
+		const astro = setupAstro({ baseBranch: 'baseline' }, { command });
+		expect(astro.injectRoute).toHaveBeenCalledExactlyOnceWith({
 			pattern: '/[...locale]/diff/deleted/[id]',
 			entrypoint: new URL('./deleted-pages/DeletedPage.astro', import.meta.url),
 			prerender,
 		});
 	});
-	it.each(['build', 'dev'])('omits deleted routes without middleware support in %s', (command) => {
-		expect(deletedRoute(command, false)).not.toHaveBeenCalled();
+
+	it.each(['build', 'dev'] as const)(
+		'omits deleted routes without middleware support in %s',
+		(command) => {
+			const astro = setupAstro({ baseBranch: 'baseline' }, { command, hasRouteMiddleware: false });
+			expect(astro.injectRoute).not.toHaveBeenCalled();
+		},
+	);
+});
+
+describe('Starlight components and display scripts', () => {
+	it('wraps Header and ThemeSelect while preserving the original component overrides', () => {
+		const astro = setupAstro(
+			{ baseBranch: 'baseline' },
+			{
+				components: {
+					Footer: '/site/Footer.astro',
+					PageTitle: '/site/PageTitle.astro',
+					Header: './Header.astro',
+					ThemeSelect: './ThemeSelect.astro',
+				},
+			},
+		);
+		const { components } = astro.updateStarlightConfig.mock.calls[0][0];
+		assert.isDefined(components);
+		expect(components.Footer).toBe('/site/Footer.astro');
+		expect(components.PageTitle).toBe('/site/PageTitle.astro');
+		expect(components.Header).toMatch(/\/display-mode\/Header\.astro$/);
+		expect(components.ThemeSelect).toMatch(/\/display-mode\/ThemeSelect\.astro$/);
+		expect(components.MarkdownContent).toMatch(/\/body-diff\/MarkdownContent\.astro$/);
+		expect(astro.addRouteMiddleware).toHaveBeenCalledOnce();
+		const componentsSource = astro.moduleSource(originalComponentsId);
+		expect(componentsSource).toContain('export { default as Header } from "/site/Header.astro"');
+		expect(componentsSource).toContain(
+			'export { default as ThemeSelect } from "/site/ThemeSelect.astro"',
+		);
 	});
 
-	it('wraps Header and ThemeSelect while preserving the original component overrides', async () => {
-		const { updateConfig, addRouteMiddleware } = makeContext(
-			{
-				Footer: '/site/Footer.astro',
-				PageTitle: '/site/PageTitle.astro',
-				Header: '/site/Header.astro',
-				ThemeSelect: '/site/ThemeSelect.astro',
-			},
-			{ baseBranch: 'baseline' },
-		);
-		const update = updateConfig.mock.calls[0][0];
-		expect(update.components.Footer).toBe('/site/Footer.astro');
-		expect(update.components.PageTitle).toBe('/site/PageTitle.astro');
-		expect(update.components.Header).toMatch(/\/display-mode\/Header\.astro$/);
-		expect(update.components.ThemeSelect).toMatch(/\/display-mode\/ThemeSelect\.astro$/);
-		expect(update.components.MarkdownContent).toMatch(
-			/packages\/starlight-diff\/src\/body-diff\/MarkdownContent\.astro$/,
-		);
-		expect(addRouteMiddleware).toHaveBeenCalledOnce();
-
-		const astro = setupAstro({ baseBranch: 'baseline', defaultVisible: false }, 'build', {
-			Header: './Header.astro',
-			ThemeSelect: './ThemeSelect.astro',
-		});
-		collect.mockResolvedValue([]);
-		await astro.build();
-		const configSource = astro.moduleSource(configId);
-		assert.isDefined(configSource);
-		expect(JSON.parse(configSource.slice('export default '.length, -1))).toEqual({
-			comparisonEnabled: true,
-			defaultVisible: false,
-			storageKey: 'starlight-diff:/docs/:body-visible',
-		});
+	it('initializes the root storage key before loading the client', () => {
+		const astro = setupAstro({ baseBranch: 'baseline' }, { base: '/' });
 		expect(astro.injectScript).toHaveBeenCalledTimes(2);
 		expect(astro.injectScript).toHaveBeenNthCalledWith(
 			1,
 			'head-inline',
 			expect.stringContaining('dataset.starlightDiff'),
 		);
+		expect(astro.injectScript).toHaveBeenCalledWith(
+			'head-inline',
+			expect.stringContaining('"storageKey":"starlight-diff:/:body-visible"'),
+		);
 		expect(astro.injectScript).toHaveBeenNthCalledWith(
 			2,
 			'page',
 			expect.stringContaining('virtual:starlight-diff/client'),
 		);
-		const componentsSource = astro.moduleSource(originalComponentsId);
-		assert.isDefined(componentsSource);
-		expect(componentsSource).toContain('/site/Header.astro');
-		expect(componentsSource).toContain('/site/ThemeSelect.astro');
-	});
-
-	it('provides disabled virtual configuration without registering comparison features', async () => {
-		const { addIntegration, addRouteMiddleware, updateConfig, integration } = makeContext({
-			Header: '/site/Header.astro',
-			ThemeSelect: '/site/ThemeSelect.astro',
-		});
-		expect(addIntegration).toHaveBeenCalledOnce();
-		expect(updateConfig).not.toHaveBeenCalled();
-		expect(addRouteMiddleware).not.toHaveBeenCalled();
-		expect(collect).not.toHaveBeenCalled();
-
-		const astro = setupAstro({}, 'build', {
-			Header: '/site/Header.astro',
-			ThemeSelect: '/site/ThemeSelect.astro',
-		});
-		await astro.build();
-		const configSource = astro.moduleSource(configId);
-		assert.isDefined(configSource);
-		expect(JSON.parse(configSource.slice('export default '.length, -1))).toEqual({
-			comparisonEnabled: false,
-		});
-		expect(astro.injectScript).not.toHaveBeenCalled();
-		expect(astro.moduleSource(originalComponentsId)).toBeUndefined();
-		expect(astro.moduleSource(clientId)).toBeUndefined();
-		expect(astro.moduleSource(markdownId)).toBeUndefined();
-		expect(astro.moduleSource(routingId)).toBeUndefined();
-		expect(astro.updateStarlightConfig).not.toHaveBeenCalled();
-		expect(astro.addRouteMiddleware).not.toHaveBeenCalled();
-		expect(integration.hooks['astro:config:setup']).toBeDefined();
 	});
 
 	it('generates client code that initializes the toggle controller with virtual config', () => {
@@ -274,17 +310,22 @@ describe('starlightDiff', () => {
 	});
 
 	it('re-exports the original Markdown renderer resolved relative to the site root', () => {
-		const astro = setupAstro({ baseBranch: 'baseline' }, 'build', {
-			MarkdownContent: './src/MarkdownContent.astro',
-		});
+		const astro = setupAstro(
+			{ baseBranch: 'baseline' },
+			{
+				components: { MarkdownContent: './src/MarkdownContent.astro' },
+			},
+		);
 		const renderer = fileURLToPath(new URL('file:///site/src/MarkdownContent.astro'));
 
 		expect(astro.moduleSource(markdownId)).toBe(
 			`export { default } from ${JSON.stringify(renderer)};`,
 		);
 	});
+});
 
-	it('uses a root storage key and publishes deleted sources in the shared comparison', async () => {
+describe('comparison modules', () => {
+	it('publishes deleted sources in the shared comparison', async () => {
 		const englishMarkdown = 'English guide\n';
 		const japaneseMarkdown = '---\nslug: "ja/archived-guide"\n---\n日本語のガイド\n';
 		collect.mockResolvedValueOnce([
@@ -299,15 +340,7 @@ describe('starlightDiff', () => {
 				kind: 'deleted',
 			},
 		]);
-		const astro = setupAstro(
-			{ baseBranch: 'baseline' },
-			'build',
-			{},
-			{
-				base: '/',
-				locales: { root: { label: 'English', lang: 'en' }, ja: { label: '日本語', lang: 'ja' } },
-			},
-		);
+		const astro = setupAstro({ baseBranch: 'baseline' });
 		await astro.build();
 
 		const moduleSource = astro.moduleSource(diffsId);
@@ -329,10 +362,6 @@ describe('starlightDiff', () => {
 				},
 			],
 		});
-		expect(astro.injectScript).toHaveBeenCalledWith(
-			'head-inline',
-			expect.stringContaining('"storageKey":"starlight-diff:/:body-visible"'),
-		);
 	});
 
 	it.each([
@@ -362,33 +391,37 @@ describe('starlightDiff', () => {
 	});
 
 	it('escapes unsafe development comparison values before generating JavaScript', async () => {
-		collect.mockResolvedValue([]);
 		const payload = `</script>\u2028\u2029`;
-		const dev = setupAstro({ baseBranch: payload, docsDir: payload, docsPattern: payload }, 'dev');
-		await dev.build();
+		const dev = setupAstro(
+			{ baseBranch: payload, docsDir: payload, docsPattern: payload },
+			{ command: 'dev' },
+		);
+		await dev.finishConfig();
 		const source = dev.moduleSource(diffsId);
 		assert.isDefined(source);
 		expect(source).toContain('\\u003C/script\\u003E\\u2028\\u2029');
 		expect(source).not.toContain('<');
 	});
 
-	it('shares the selected document comparison between the development body and sidebar', async () => {
+	it('passes the same document selection to build and development comparisons', async () => {
 		const selection = { docsDir: '..', docsPattern: ['**/*.md', '!viewer/**/*.md'] };
 		const options = { baseBranch: 'baseline', ...selection };
 		const build = setupAstro(options);
-		collect.mockResolvedValue([]);
+		collect.mockResolvedValueOnce([]);
 		await build.build();
-		expect(collect).toHaveBeenCalledExactlyOnceWith(finalConfig, 'baseline', selection);
-		const dev = setupAstro(options, 'dev');
-		await dev.build();
+		const dev = setupAstro(options, { command: 'dev' });
+		await dev.finishConfig();
 		expect(dev.moduleSource(diffsId)).toContain(JSON.stringify(selection));
-		expect(dev.moduleSource(filesId)).toContain(diffsId);
+		expect(collect).toHaveBeenCalledExactlyOnceWith(finalConfig, 'baseline', selection);
 	});
 
-	it('logs when initialized by Starlight', () => {
-		const { logger } = makeContext();
-		expect(logger.info).toHaveBeenCalledWith('Plugin loaded.');
-	});
+	it.each(['build', 'dev'] as const)(
+		'references the shared body comparison in the %s file changes module',
+		(command) => {
+			const astro = setupAstro({ baseBranch: 'baseline' }, { command });
+			expect(astro.moduleSource(filesId)).toContain(diffsId);
+		},
+	);
 });
 
 describe('diff build outcomes', () => {

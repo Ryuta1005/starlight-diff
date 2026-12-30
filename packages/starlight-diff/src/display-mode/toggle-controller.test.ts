@@ -149,6 +149,24 @@ describe('toggle controller', () => {
 		expect(document.title).toBe('Deleted');
 	});
 
+	it('updates an existing route announcement without filling a pending announcement', () => {
+		document.body.insertAdjacentHTML(
+			'beforeend',
+			`
+			<p data-starlight-diff-notice="Archive">Deleted</p>
+			<div class="astro-route-announcer">Archive</div>
+			<div class="astro-route-announcer"></div>
+		`,
+		);
+		const announcements = () =>
+			Array.from(document.querySelectorAll('.astro-route-announcer'), (node) => node.textContent);
+		initializeToggleController(config);
+		element('button').click();
+		expect(announcements()).toEqual(['Deleted', '']);
+		element('button').click();
+		expect(announcements()).toEqual(['Archive', '']);
+	});
+
 	it('uses the header fallback when the theme toggle is hidden or the narrow menu is closed', async () => {
 		document.body.innerHTML =
 			'<div class="theme-actions"><button data-starlight-diff-toggle-button>Theme</button></div>' +

@@ -6,11 +6,11 @@ import {
 	writeToggleState,
 } from './toggle-state';
 
-function storage(value: string | null = null): Storage {
+function storage(value: string | null = null) {
 	return {
 		getItem: vi.fn(() => value),
 		setItem: vi.fn(),
-	} as unknown as Storage;
+	};
 }
 
 describe('toggle state', () => {

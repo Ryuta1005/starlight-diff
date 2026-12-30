@@ -1,3 +1,4 @@
+import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 import { renderBodyDiff } from './render-body-diff';
 
@@ -7,6 +8,24 @@ function replace(before: string, html: string, oldCount = 1, newCount = oldCount
 		lineOffset: 0,
 		ranges: [{ oldStart: 1, oldCount, newStart: 1, newCount }],
 	});
+}
+
+// Decorations must preserve every current element, attribute and text node.
+function expectCurrentBlocks(result: string, html: string) {
+	const fragment = JSDOM.fragment(result);
+	const current = Array.from(fragment.children).filter(
+		(node) => !node.classList.contains('starlight-diff-removed'),
+	);
+	const expected = JSDOM.fragment(html);
+	expect(current).toHaveLength(expected.childElementCount);
+	for (const node of current) {
+		expect(node.classList.contains('starlight-diff-added')).toBe(true);
+		node.classList.remove('starlight-diff-added');
+		if (!node.className) node.removeAttribute('class');
+	}
+	expect(current.map((node) => node.outerHTML)).toEqual(
+		Array.from(expected.children, (node) => node.outerHTML),
+	);
 }
 
 describe('rendering a document', () => {
@@ -36,6 +55,22 @@ describe('rendering a document', () => {
 			'<div class="sl-heading-wrapper starlight-diff-added"><h2 data-sl-lines="1-1" id="deploy">Deploy</h2></div>\n' +
 				'<div data-sl-lines="3-5" class="starlight-diff-added"><div class="expressive-code"><pre><code>npm run build</code></pre></div></div>',
 		);
+	});
+	it('preserves custom markup with an invalid line interval', () => {
+		const html = '<aside data-sl-lines="3-1">Unrelated</aside>';
+		expect(replace('Old', html)).toBe(html);
+	});
+	it('keeps separate deletions in order at the same heading boundary', () => {
+		const heading = '<h3 data-sl-lines="5-5">More</h3>';
+		const result = renderBodyDiff(`<h2 data-sl-lines="1-1">Setup</h2>${heading}`, {
+			before: '## Setup\n\nFirst\n\nSecond\n\n### More',
+			lineOffset: 0,
+			ranges: [
+				{ oldStart: 3, oldCount: 1, newStart: 2, newCount: 0 },
+				{ oldStart: 5, oldCount: 1, newStart: 3, newCount: 0 },
+			],
+		});
+		expect(result).toContain(`<p>First</p><p>Second</p></div>${heading}`);
 	});
 	it('leaves unrelated unmarked output from a custom renderer alone', () => {
 		const html = '<!-- custom --><aside>Replacement content</aside>';
@@ -132,8 +167,7 @@ describe('paragraphs', () => {
 		const html = '<p data-sl-lines="1-1">See <img src="/preview.png" alt="new preview">.</p>';
 		const result = replace('See ![old preview](/preview.png).', html);
 		expect(result).toContain('<p>See old preview.</p>');
-		expect(result).toContain('class="starlight-diff-added"');
-		expect(result.replaceAll(' class="starlight-diff-added"', '')).toContain(html);
+		expectCurrentBlocks(result, html);
 		expect(result.match(/<img/g)).toHaveLength(1);
 	});
 	it('preserves rendered smart quotes when only their source spelling changes', () => {
@@ -147,12 +181,15 @@ describe('paragraphs', () => {
 			'<p>Read the <strong>guide</strong><del class="starlight-diff-inline-removed" data-pagefind-ignore> before deployment.</del></p>',
 		);
 	});
+	it('preserves inline comments when a paragraph only changes formatting', () => {
+		const html = '<p data-sl-lines="1-1"><strong>Keep</strong><!-- note --></p>';
+		expectCurrentBlocks(replace('Keep', html), html);
+	});
 	it('still detects a changed link target when the renderer converted quotes', () => {
 		const html = '<p data-sl-lines="1-1">Read “this” <a href="/new">guide</a></p>';
 		const result = replace('Read "this" [guide](/old)', html);
 		expect(result).toContain('starlight-diff-removed');
-		expect(result).toContain('class="starlight-diff-added"');
-		expect(result.replaceAll(' class="starlight-diff-added"', '')).toContain(html);
+		expectCurrentBlocks(result, html);
 		expect(result).not.toContain('/old');
 	});
 	it('shows both blocks when only the link target changes', () => {
@@ -175,8 +212,7 @@ describe('paragraphs', () => {
 		const html = '<p data-sl-lines="1-1"><a href="/new">Step two</a></p>';
 		const result = replace('[Step one](/old)', html);
 		expect(result).toContain('<p>Step one</p>');
-		expect(result).toContain('class="starlight-diff-added"');
-		expect(result.replaceAll(' class="starlight-diff-added"', '')).toContain(html);
+		expectCurrentBlocks(result, html);
 		expect(result).not.toContain('<del');
 	});
 });
@@ -211,11 +247,8 @@ describe('ambiguous paragraph edits', () => {
 		({ before, previousHtml, html, oldCount, newCount }) => {
 			const result = replace(before, html, oldCount, newCount);
 			expect(result).toContain(previousHtml);
-			expect(result).toContain('class="starlight-diff-added"');
-			expect(result.replaceAll(' class="starlight-diff-added"', '')).toContain(html);
-			expect(result.indexOf(previousHtml)).toBeLessThan(
-				result.replaceAll(' class="starlight-diff-added"', '').indexOf(html),
-			);
+			expectCurrentBlocks(result, html);
+			expect(result.indexOf(previousHtml)).toBeLessThan(result.indexOf('starlight-diff-added'));
 			expect(result).not.toContain('starlight-diff-inline');
 		},
 	);
@@ -256,8 +289,7 @@ describe('additions to existing lists', () => {
 			ranges: [{ oldStart: 1, oldCount: 0, newStart: 2, newCount: 1 }],
 		});
 		expect(result.replaceAll('\n', '')).toContain('<ul><li>Keep</li></ul>');
-		expect(result).toContain('class="starlight-diff-added"');
-		expect(result.replaceAll(' class="starlight-diff-added"', '')).toContain(html);
+		expectCurrentBlocks(result, html);
 		expect(result).toContain('starlight-diff-removed');
 	});
 });
@@ -267,8 +299,7 @@ describe('whole list changes', () => {
 			'<ol data-sl-lines="1-2" start="4" reversed><li value="7"><a href="/now">Keep</a></li><li>New</li></ol>';
 		const result = replace('4. Old\n5. Keep', html, 2);
 		expect(result.replaceAll('\n', '')).toContain('<ol start="4"><li>Old</li><li>Keep</li></ol>');
-		expect(result).toContain('class="starlight-diff-added"');
-		expect(result.replaceAll(' class="starlight-diff-added"', '')).toContain(html);
+		expectCurrentBlocks(result, html);
 		expect(result.match(/value=/g)).toHaveLength(1);
 	});
 	it('uses the entire list when a deletion follows an insertion', () => {
@@ -283,7 +314,6 @@ describe('whole list changes', () => {
 			],
 		});
 		expect(result.replaceAll('\n', '')).toContain('<ul><li>Keep</li><li>Old</li></ul>');
-		expect(result).toContain('class="starlight-diff-added"');
-		expect(result.replaceAll(' class="starlight-diff-added"', '')).toContain(html);
+		expectCurrentBlocks(result, html);
 	});
 });

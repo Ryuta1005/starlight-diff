@@ -74,3 +74,18 @@ it('lists deleted routes without parsing bodies and returns a tree only for a ma
 	expect(page).not.toHaveProperty('markdown');
 	expect(parse).toHaveBeenCalledExactlyOnceWith(markdown);
 });
+
+it('keeps the full relative directory for a site without locale prefixes', () => {
+	const reader = createFileChangesReader(
+		{
+			diffs: {},
+			deleted: [{ path: 'guide/old.md', sourcePath: 'src/guide/old.md', markdown: 'Archived' }],
+		},
+		{ ...routing, slugToLocaleData: () => ({}) },
+	);
+	const [entry] = reader.files.deleted;
+	expect(entry.directory).toBe('guide/');
+	expect(entry.href).toBe(`/diff/deleted/${entry.id}/`);
+	expect(reader.getDeletedPage(undefined, undefined)).toBeUndefined();
+	expect(reader.getDeletedPage(entry.id, undefined)?.path).toBe('guide/old.md');
+});

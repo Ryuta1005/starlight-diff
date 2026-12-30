@@ -1,8 +1,6 @@
-import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
 import { expect, test } from '../diff-fixture';
+import { document, sources, write } from '../document-fixture';
 
-const sourceDir = 'src/content/docs/ja';
 type IncomingDiffState = {
 	root: string | undefined;
 	button: string | null;
@@ -10,28 +8,26 @@ type IncomingDiffState = {
 };
 type ToggleWindow = Window & { __incomingDiffState?: IncomingDiffState[] };
 
-async function write(root: string, path: string, content: string) {
-	const file = join(root, path);
-	await mkdir(dirname(file), { recursive: true });
-	await writeFile(file, content);
-}
-
-function document(title: string, body: string) {
-	return `---\ntitle: ${title}\n---\n${body}\n`;
-}
-
 test('restores a saved selection across page navigation, reload, and browser history', {
 	tag: '@003-FR-005',
 }, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture(
 		async (root) => {
-			await write(root, `${sourceDir}/first.md`, document('First page', 'Before first.'));
-			await write(root, `${sourceDir}/second.md`, document('Second page', 'Before second.'));
+			await write(root, `${sources}/first.md`, document('title: First page', 'Before first.'));
+			await write(root, `${sources}/second.md`, document('title: Second page', 'Before second.'));
 		},
 		{ base: '/manual/', defaultVisible: false },
 	);
-	await write(fixture.siteRoot, `${sourceDir}/first.md`, document('First page', 'After first.'));
-	await write(fixture.siteRoot, `${sourceDir}/second.md`, document('Second page', 'After second.'));
+	await write(
+		fixture.siteRoot,
+		`${sources}/first.md`,
+		document('title: First page', 'After first.'),
+	);
+	await write(
+		fixture.siteRoot,
+		`${sources}/second.md`,
+		document('title: Second page', 'After second.'),
+	);
 	const result = await fixture.build();
 	expect(result.code, result.stdout + result.stderr).toBe(0);
 	const origin = await fixture.preview();
@@ -81,14 +77,14 @@ test('uses the configured default when the stored selection is invalid', {
 }, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture(
 		async (root) => {
-			await write(root, `${sourceDir}/invalid.md`, document('Invalid preference', 'Before.'));
+			await write(root, `${sources}/invalid.md`, document('title: Invalid preference', 'Before.'));
 		},
 		{ defaultVisible: false },
 	);
 	await write(
 		fixture.siteRoot,
-		`${sourceDir}/invalid.md`,
-		document('Invalid preference', 'After.'),
+		`${sources}/invalid.md`,
+		document('title: Invalid preference', 'After.'),
 	);
 	const result = await fixture.build();
 	expect(result.code, result.stdout + result.stderr).toBe(0);
@@ -113,16 +109,16 @@ test('keeps the current page interactive when browser storage is unavailable', {
 		async (root) => {
 			await write(
 				root,
-				`${sourceDir}/storage-error.md`,
-				document('Storage unavailable', 'Before.'),
+				`${sources}/storage-error.md`,
+				document('title: Storage unavailable', 'Before.'),
 			);
 		},
 		{ defaultVisible: true },
 	);
 	await write(
 		fixture.siteRoot,
-		`${sourceDir}/storage-error.md`,
-		document('Storage unavailable', 'After.'),
+		`${sources}/storage-error.md`,
+		document('title: Storage unavailable', 'After.'),
 	);
 	const result = await fixture.build();
 	expect(result.code, result.stdout + result.stderr).toBe(0);
@@ -159,26 +155,26 @@ test('synchronizes the preference after Astro ClientRouter page swaps', {
 		async (root) => {
 			await write(
 				root,
-				`${sourceDir}/router-first.md`,
-				document('Router first', '[Next page](/ja/router-second/)\n\nBefore first.'),
+				`${sources}/router-first.md`,
+				document('title: Router first', '[Next page](/ja/router-second/)\n\nBefore first.'),
 			);
 			await write(
 				root,
-				`${sourceDir}/router-second.md`,
-				document('Router second', 'Before second.'),
+				`${sources}/router-second.md`,
+				document('title: Router second', 'Before second.'),
 			);
 		},
 		{ clientRouter: true, defaultVisible: false },
 	);
 	await write(
 		fixture.siteRoot,
-		`${sourceDir}/router-first.md`,
-		document('Router first', '[Next page](/ja/router-second/)\n\nAfter first.'),
+		`${sources}/router-first.md`,
+		document('title: Router first', '[Next page](/ja/router-second/)\n\nAfter first.'),
 	);
 	await write(
 		fixture.siteRoot,
-		`${sourceDir}/router-second.md`,
-		document('Router second', 'After second.'),
+		`${sources}/router-second.md`,
+		document('title: Router second', 'After second.'),
 	);
 	const result = await fixture.build();
 	expect(result.code, result.stdout + result.stderr).toBe(0);
@@ -214,26 +210,26 @@ test('applies the saved selection to the incoming page before Astro swaps it in'
 		async (root) => {
 			await write(
 				root,
-				`${sourceDir}/early-first.md`,
-				document('Early first', '[Next page](/ja/early-second/)\n\nBefore first.'),
+				`${sources}/early-first.md`,
+				document('title: Early first', '[Next page](/ja/early-second/)\n\nBefore first.'),
 			);
 			await write(
 				root,
-				`${sourceDir}/early-second.md`,
-				document('Early second', '[Previous page](/ja/early-first/)\n\nBefore second.'),
+				`${sources}/early-second.md`,
+				document('title: Early second', '[Previous page](/ja/early-first/)\n\nBefore second.'),
 			);
 		},
 		{ clientRouter: true, defaultVisible: false },
 	);
 	await write(
 		fixture.siteRoot,
-		`${sourceDir}/early-first.md`,
-		document('Early first', '[Next page](/ja/early-second/)\n\nAfter first.'),
+		`${sources}/early-first.md`,
+		document('title: Early first', '[Next page](/ja/early-second/)\n\nAfter first.'),
 	);
 	await write(
 		fixture.siteRoot,
-		`${sourceDir}/early-second.md`,
-		document('Early second', '[Previous page](/ja/early-first/)\n\nAfter second.'),
+		`${sources}/early-second.md`,
+		document('title: Early second', '[Previous page](/ja/early-first/)\n\nAfter second.'),
 	);
 	const result = await fixture.build();
 	expect(result.code, result.stdout + result.stderr).toBe(0);

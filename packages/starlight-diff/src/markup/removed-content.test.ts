@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { markdownBody } from './removed-content';
+import { markdownBody, removedContent } from './removed-content';
 
 describe('Git coordinates of historical content', () => {
 	it.each([
@@ -25,4 +25,15 @@ describe('Git coordinates of historical content', () => {
 			],
 		});
 	});
+});
+
+it('drops an archived image with no alternative text without exposing its URL', () => {
+	expect(
+		removedContent({
+			type: 'element',
+			tagName: 'img',
+			properties: { src: '/old.png' },
+			children: [],
+		}),
+	).toEqual([{ type: 'text', value: '' }]);
 });

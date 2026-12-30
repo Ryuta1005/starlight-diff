@@ -1,20 +1,10 @@
-import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
 import { expect, test } from '../diff-fixture';
+import { document, sources, write } from '../document-fixture';
 
-const sourceDir = 'src/content/docs/ja';
 const diffSelector =
 	'.starlight-diff-added, .starlight-diff-removed, .starlight-diff-inline-added, .starlight-diff-inline-removed';
-
-async function write(root: string, path: string, content: string) {
-	const file = join(root, path);
-	await mkdir(dirname(file), { recursive: true });
-	await writeFile(file, content);
-}
-
-function document(title: string, body: string) {
-	return `---\ntitle: ${title}\n---\n${body}\n`;
-}
 
 test('toggles added, removed, and inline changes reversibly without duplicating content', {
 	tag: ['@003-FR-001', '@003-FR-002', '@003-FR-003', '@003-FR-006'],
@@ -22,37 +12,37 @@ test('toggles added, removed, and inline changes reversibly without duplicating 
 	const fixture = await diffFixture(async (root) => {
 		await write(
 			root,
-			`${sourceDir}/toggle.md`,
+			`${sources}/toggle.md`,
 			document(
-				'Toggle changes',
+				'title: Toggle changes',
 				'## Version\n\nUse Node.js 22.\n\n## Retired section\n\nOld instructions.\n\n## Keep reading\n\nThis paragraph stays.',
 			),
 		);
 		await write(
 			root,
-			`${sourceDir}/retired.md`,
-			document('Retired page', 'Archived baseline content.'),
+			`${sources}/retired.md`,
+			document('title: Retired page', 'Archived baseline content.'),
 		);
 		await write(
 			root,
-			`${sourceDir}/unchanged.md`,
-			document('Unchanged page', 'This page has no body differences.'),
+			`${sources}/unchanged.md`,
+			document('title: Unchanged page', 'This page has no body differences.'),
 		);
 	});
 	await write(
 		fixture.siteRoot,
-		`${sourceDir}/toggle.md`,
+		`${sources}/toggle.md`,
 		document(
-			'Toggle changes',
+			'title: Toggle changes',
 			'## Version\n\nUse Node.js 24.\n\n## New section\n\nNew instructions.\n\n## Keep reading\n\nThis paragraph stays.',
 		),
 	);
 	await write(
 		fixture.siteRoot,
-		`${sourceDir}/new.md`,
-		document('New page', '## New content\n\nNew page body.'),
+		`${sources}/new.md`,
+		document('title: New page', '## New content\n\nNew page body.'),
 	);
-	await rm(join(fixture.siteRoot, `${sourceDir}/retired.md`));
+	await rm(join(fixture.siteRoot, `${sources}/retired.md`));
 	const result = await fixture.build();
 	expect(result.code, result.stdout + result.stderr).toBe(0);
 	const origin = await fixture.preview();

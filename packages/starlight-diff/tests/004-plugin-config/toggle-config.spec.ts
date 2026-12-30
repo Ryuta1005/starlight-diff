@@ -1,20 +1,11 @@
-import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
 import { expect, test } from '../diff-fixture';
+import { document, sources, write } from '../document-fixture';
 
-const sourcePath = 'src/content/docs/ja/config-toggle.md';
+const sourcePath = `${sources}/config-toggle.md`;
+const before = document('title: Toggle configuration', '\nBefore text.');
+const after = document('title: Toggle configuration', '\nAfter text.');
 const diffSelector =
 	'.starlight-diff-added, .starlight-diff-removed, .starlight-diff-inline-added, .starlight-diff-inline-removed';
-
-async function write(root: string, path: string, content: string) {
-	const file = join(root, path);
-	await mkdir(dirname(file), { recursive: true });
-	await writeFile(file, content);
-}
-
-function document() {
-	return '---\ntitle: Toggle configuration\n---\n\nBefore text.\n';
-}
 
 function testInitialState(
 	label: string,
@@ -25,13 +16,10 @@ function testInitialState(
 		diffFixture,
 		page,
 	}) => {
-		const fixture = await diffFixture(
-			async (root) => {
-				await write(root, sourcePath, document());
-			},
-			{ defaultVisible },
-		);
-		await write(fixture.siteRoot, sourcePath, document().replace('Before', 'After'));
+		const fixture = await diffFixture((root) => write(root, sourcePath, before), {
+			defaultVisible,
+		});
+		await write(fixture.siteRoot, sourcePath, after);
 		const result = await fixture.build();
 		expect(result.code, result.stdout + result.stderr).toBe(0);
 		await page.goto(`${await fixture.preview()}/ja/config-toggle/`);
@@ -68,13 +56,10 @@ for (const { saved, defaultVisible, transform } of [
 	test(`shows the saved ${saved} switch position before the client controller loads`, {
 		tag: ['@003-FR-002', '@003-FR-005'],
 	}, async ({ diffFixture, page }) => {
-		const fixture = await diffFixture(
-			async (root) => {
-				await write(root, sourcePath, document());
-			},
-			{ defaultVisible },
-		);
-		await write(fixture.siteRoot, sourcePath, document().replace('Before', 'After'));
+		const fixture = await diffFixture((root) => write(root, sourcePath, before), {
+			defaultVisible,
+		});
+		await write(fixture.siteRoot, sourcePath, after);
 		const result = await fixture.build();
 		expect(result.code, result.stdout + result.stderr).toBe(0);
 		await page.addInitScript((value) => {
@@ -108,13 +93,10 @@ for (const { saved, defaultVisible, transform } of [
 test('does not register the toggle when comparison is disabled', {
 	tag: ['@003-FR-001', '@004-FR-001'],
 }, async ({ diffFixture, page }) => {
-	const fixture = await diffFixture(
-		async (root) => {
-			await write(root, sourcePath, document());
-		},
-		{ baseBranch: null },
-	);
-	await write(fixture.siteRoot, sourcePath, document().replace('Before', 'After'));
+	const fixture = await diffFixture((root) => write(root, sourcePath, before), {
+		baseBranch: null,
+	});
+	await write(fixture.siteRoot, sourcePath, after);
 	const result = await fixture.build();
 	expect(result.code, result.stdout + result.stderr).toBe(0);
 	await page.goto(`${await fixture.preview()}/ja/config-toggle/`);

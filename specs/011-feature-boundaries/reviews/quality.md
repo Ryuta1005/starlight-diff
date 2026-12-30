@@ -58,3 +58,10 @@
 - 94 件目は `tests/003-display-mode/toggle-header.spec.ts` の「comparison disabled 時に手動配置された toggle を出力しない」テスト。既存の公開 `DiffToggle` の利用と比較無効時の互換性を確認するために追加され、今回の移行に伴う意図的なテスト追加である。
 - `external-glob` のライブ更新不安定性と、同テストの移行前反復時に観測された fixture サーバー停止問題は別々の未解決課題として記録する。fixture 停止問題により10回反復の移行前比較は完遂できず、1件成功・2件失敗・1件中断の後に残りを実行できなかった。両課題とも今回の変更範囲外であり、今回の調査では修正していない。
 - テストの期待値、失敗ケース、実行対象を成功扱いのために変更していない。全 E2E 成功とは記載せず、追加の反復テストも行わない。
+
+## 責務分離の追補
+
+- `ChangeKind` を `SourceChange.kind` から導出して comparison API で公開。`deleted-pages` は `DeletedSource[]` と所有するルーティング契約だけを受け、削除ページ情報と本文を提供する。現存原本の変更状態と Feature 結果の結合は Astro 統合層へ移した。関連設計を architecture.md に記録。
+- 変更種別の横断調査では、ドメインの `added` / `modified` / `deleted` は `SourceChange` に集約済みで、重複定義は `RoutedFileChanges.changeFor` の返却型だけだった。`new-page` は本文差分描画用の `BodyDiff` 表現であり、同じドメイン概念ではない。
+- `npm run check`、example build、関連ユニット 13 件、関連 E2E 38 件は成功。E2E はサイドバーの追加・修正・削除項目、比較表示、ビルド時・開発時を含む。
+- 設計・実装・テストの独立レビューはすべて P0 / P1 指摘なし。重大な残件なし。全体 E2E の既知の阻害要因は上記のとおりで、この追補では再実行していない。

@@ -8,7 +8,11 @@ export {
 	resolveDocsPath,
 } from '../internal/application/resolve-document-source-path';
 export type { ChangeRange, LineRange } from '../internal/domain/change-range';
-export type { ComparisonProject, SourceOptions } from '../internal/domain/source-change';
+export type {
+	ChangeKind,
+	ComparisonProject,
+	SourceOptions,
+} from '../internal/domain/source-change';
 
 export function prepareDiffs(
 	project: ComparisonProject,

@@ -6,6 +6,8 @@ export type SourceChange = { sourcePath: string } & (
 	| { kind: 'deleted'; before: string }
 );
 
+export type ChangeKind = SourceChange['kind'];
+
 export interface SourceOptions {
 	docsDir?: string;
 	docsPattern?: string[];

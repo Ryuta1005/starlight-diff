@@ -8,7 +8,11 @@ declare module 'virtual:starlight-diff/markdown-content' {
 }
 
 declare module 'virtual:starlight-diff/file-changes' {
-	type FileChanges = import('../../deleted-pages/api').RoutedFileChanges;
+	type CurrentChangeKind = Exclude<import('../../comparison/api').ChangeKind, 'deleted'>;
+	type FileChanges = {
+		changeFor(sourcePath: string): CurrentChangeKind | undefined;
+		deleted: import('../../deleted-pages/api').DeletedDocument[];
+	};
 	export default function getFileChanges(locals?: object): Promise<FileChanges>;
 	export function getDeletedPage(
 		id: string | undefined,

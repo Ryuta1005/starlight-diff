@@ -111,6 +111,53 @@ describe('body differences', () => {
 		);
 	});
 
+	it('shows the old and new start numbers when unchanged ordered-list items change start', () => {
+		const diff = planBodyDiff(
+			'1. Keep this\n2. Keep this too\n',
+			'4. Keep this\n5. Keep this too\n',
+		);
+		assert.isDefined(diff);
+		expect(diff).toMatchObject({ edited: [[0, { kind: 'list-start', before: 1, after: 4 }]] });
+
+		expect(
+			renderBodyDiff('<ol start="4"><li>Keep this</li><li>Keep this too</li></ol>', diff),
+		).toBe(
+			'<span class="starlight-diff-list-start-change" data-starlight-diff-toggle="list-start-change" data-pagefind-ignore>' +
+				'<del class="starlight-diff-inline-removed">1 →</del>' +
+				'<ins class="starlight-diff-inline-added">4</ins>' +
+				'</span><ol start="4"><li>Keep this</li><li>Keep this too</li></ol>',
+		);
+	});
+
+	it.each([
+		'<ol start="7"><li>Keep</li></ol>',
+		'<ol start="4" reversed><li>Keep</li></ol>',
+		'<ol start="4"><li value="7">Keep</li></ol>',
+	])(
+		'leaves a customized list whose start number is incompatible with the comparison untouched',
+		(html) => {
+			const diff = planBodyDiff('1. Keep\n', '4. Keep\n');
+			assert.isDefined(diff);
+			expect(renderBodyDiff(html, diff)).toBe(html);
+		},
+	);
+
+	it('keeps zero as a valid start value when planning and rendering list changes', () => {
+		expect(planBodyDiff('0. Keep\n', '1. Keep\n')).toMatchObject({
+			edited: [[0, { kind: 'list-start', before: 0, after: 1 }]],
+		});
+		const diff = planBodyDiff('1. Keep\n', '0. Keep\n');
+		assert.isDefined(diff);
+		expect(diff).toMatchObject({ edited: [[0, { kind: 'list-start', before: 1, after: 0 }]] });
+
+		expect(renderBodyDiff('<ol start="0"><li>Keep</li></ol>', diff)).toBe(
+			'<span class="starlight-diff-list-start-change" data-starlight-diff-toggle="list-start-change" data-pagefind-ignore>' +
+				'<del class="starlight-diff-inline-removed">1 →</del>' +
+				'<ins class="starlight-diff-inline-added">0</ins>' +
+				'</span><ol start="0"><li>Keep</li></ol>',
+		);
+	});
+
 	it('keeps a new page with no rendered body undecorated', () => {
 		const diff = planBodyDiff(undefined, '---\ntitle: New page\n---\n');
 		assert.isDefined(diff);

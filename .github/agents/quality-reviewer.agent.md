@@ -15,6 +15,8 @@ disable-model-invocation: false
 - 実装は [実装ライン](../../.agents/skills/speckit-review/references/implementation.md) に従い、規約とアーキテクチャの結論を区別する。
 - テストは [テストライン](../../.agents/skills/speckit-review/references/test.md) に従い、要求する振る舞いを実際に観測できるか確認する。
 
+差分機能の設計・実装・テストでは、[差分機能の規約レビュー](../../.agents/skills/review-diff-rules/SKILL.md)のうち指定ラインの確認を、同じレビューで実施する。
+
 ## 制約
 
 環境が許可する閲覧・検索手段で差分を照合する。編集、検証コマンドの実行、再委譲、承認、進捗更新は禁止。検証は提示された実行結果を根拠にする。限定再確認は元の指摘と修正の直接影響だけを扱う。

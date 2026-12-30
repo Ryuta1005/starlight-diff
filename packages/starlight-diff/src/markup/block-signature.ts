@@ -11,12 +11,25 @@ export function normalizeQuotes(value: string) {
 	return value.replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
 }
 
+export function listItems(list: Element): Element[] {
+	return list.children.filter(
+		(child): child is Element => child.type === 'element' && child.tagName === 'li',
+	);
+}
+
+export function ascendingListStart(node: Element): number | undefined {
+	if (node.tagName !== 'ol' || node.properties.reversed) return;
+	const firstItem = listItems(node)[0];
+	if (!firstItem || firstItem.properties.value !== undefined) return;
+	const start = node.properties.start ?? 1;
+	return typeof start === 'number' && Number.isInteger(start) ? start : undefined;
+}
+
 export function blockSignature(node: Element): string {
 	if (node.tagName === 'ul' || node.tagName === 'ol') {
-		const items = node.children.filter(
-			(child): child is Element => child.type === 'element' && child.tagName === 'li',
-		);
-		return `${node.tagName}:${items.map((item) => blockSignature(item)).join('\n')}`;
+		return `${node.tagName}:${listItems(node)
+			.map((item) => blockSignature(item))
+			.join('\n')}`;
 	}
 	const value = text(node);
 	if (node.tagName === 'pre') return `pre:${value.trimEnd()}`;

@@ -3,7 +3,7 @@
 - **Slug** `deleted-sidebar-slug-build`
 - **Created** 2026-12-29
 - **Source** 設計ラインの独立レビュー
-- **Verdict** valid
+- **Verdict** invalid（仕様対象外）
 - **Severity** high
 - **確認** `6ebd2c5` の日本語の隔離サイト（Astro 7.5.2、Starlight 0.43.4）で、削除前のビルド成功と削除後の終了コード `1` を確認
 
@@ -32,6 +32,10 @@ The slug `"guides/old"` specified in the Starlight sidebar config does not exist
 
 ## 関連箇所
 
-Starlight は `node_modules/@astrojs/starlight/dist/utils/navigation.js` の 34–37 行と 78–85 行で設定の `slug` をルートに解決し、ルートが見つからなければ例外を送出する。`utils/routing/middleware.js` の 9–11 行で実行される middleware は、組み立て済みのルートデータを受け取る。 [プラグインの middleware](../../../packages/starlight-diff/src/sidebar.ts#L33) · [サイドバー設計](../../../docs/src/content/docs/ja/developer/design/sidebar-diff-display.md#リンクと原本の対応付け)
+Starlight は `node_modules/@astrojs/starlight/dist/utils/navigation.js` の 34–37 行と 78–85 行で設定の `slug` をルートに解決し、ルートが見つからなければ例外を送出する。`utils/routing/middleware.js` の 9–11 行で実行される middleware は、組み立て済みのルートデータを受け取る。 [プラグインの middleware](../../../packages/starlight-diff/src/presentation/starlight/sidebar.ts#L33) · [サイドバー設計](../../../docs/src/content/docs/ja/developer/design/sidebar-diff-display.md#リンクと原本の対応付け)
+
+## 判定更新
+
+この事象は再現するが、sidebar の `slug` はビルド時点で `docs` コレクションに存在する文書を参照することを仕様上の前提とする。削除済み文書を指す `slug` の救済は対象外であり、文書の削除時に sidebar 設定を更新する。Starlight の検証前に設定を書き換える実装は追加しない。
 
 明示 `link` の URL を削除原本と照合する際のスラッグ正規化については、別の記録に再現手順がある。 [削除原本の元のリンクを置き換えられない](../deleted-page-original-slug/assessment.md)

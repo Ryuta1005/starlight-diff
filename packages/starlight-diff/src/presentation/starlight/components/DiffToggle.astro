@@ -1,5 +1,6 @@
 ---
 import config from 'virtual:starlight-diff/config';
+import { getStarlightRoute } from '../../../integration/astro/route-data.js';
 import fileDiffIcon from '../assets/icons/file-diff.svg?raw';
 
 interface Props {
@@ -7,19 +8,12 @@ interface Props {
 }
 
 const { compact = false } = Astro.props;
-type Route = {
-	entry?: { collection?: string; filePath?: string; id?: string };
-	Content?: unknown;
-};
-const route = (Astro.locals as { starlightRoute?: Route }).starlightRoute;
-const isNotFoundPage = route?.entry?.id === '404' || route?.entry?.id?.endsWith('/404') === true;
-const hasDocumentSource =
-	route?.entry?.collection === 'docs' &&
-	typeof route.entry.filePath === 'string' &&
-	Boolean(route.Content);
-const isDeletedPage = /\/diff\/deleted\//.test(Astro.url.pathname);
+const canToggle = config.comparisonEnabled && Astro.response.status !== 404;
+const route = canToggle ? getStarlightRoute(Astro.locals) : undefined;
 const shouldRender =
-	config.comparisonEnabled && !isNotFoundPage && (hasDocumentSource || isDeletedPage);
+	canToggle &&
+	(Astro.locals.starlightDiffDeletedPage ||
+		(route?.entry.collection === 'docs' && Boolean(route.entry.filePath && route.Content)));
 const japanese = Astro.currentLocale === 'ja';
 const initialText = config.defaultVisible
 	? japanese

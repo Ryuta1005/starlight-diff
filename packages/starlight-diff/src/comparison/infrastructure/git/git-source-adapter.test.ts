@@ -182,7 +182,19 @@ exit "$1"
 
 describe('tracked Markdown diffs', () => {
 	it.each([
-		[undefined, '.hidden/page.MDX', true],
+		[undefined, 'guide.markdown', true],
+		[undefined, 'guide.mdown', true],
+		[undefined, 'guide.mkdn', true],
+		[undefined, 'guide.mkd', true],
+		[undefined, 'guide.mdwn', true],
+		[undefined, '.draft.md', true],
+		[undefined, 'nested/.draft.md', true],
+		[undefined, '.draft.MD', false],
+		[undefined, 'page.mdoc', false],
+		[undefined, '.hidden/page.md', false],
+		[undefined, 'nested/.hidden/page.md', false],
+		[undefined, '_private.md', false],
+		[undefined, 'nested/_private.mdx', false],
 		['**/*.md', 'nested/page.md', true],
 		['**/*.md', 'nested/page.mdx', false],
 		['**/*.md', 'nested/page.MD', false],
@@ -202,6 +214,46 @@ describe('tracked Markdown diffs', () => {
 		const docsPattern =
 			pattern === undefined || typeof pattern === 'string' ? pattern : [...pattern];
 		expect(createDocsMatcher(docsPattern)(path)).toBe(expected);
+	});
+
+	it('excludes hidden directories from additions, modifications, and deletions by default', async () => {
+		const hidden = 'site/src/content/docs/.hidden';
+		const standardDraft = 'site/src/content/docs/.draft.md';
+		const nestedDraft = 'site/src/content/docs/nested/.draft.md';
+		await write(`${hidden}/modified.md`, 'baseline modified body\n');
+		await write(`${hidden}/modified.mdx`, 'baseline modified MDX body\n');
+		await write(`${hidden}/deleted.md`, 'baseline deleted body\n');
+		await write(`${hidden}/deleted.mdx`, 'baseline deleted MDX body\n');
+		await write(`${hidden}/nested/modified.mdx`, 'baseline nested modified MDX body\n');
+		await write(`${hidden}/nested/deleted.md`, 'baseline nested deleted body\n');
+		await write(`${hidden}/nested/deleted.mdx`, 'baseline nested deleted MDX body\n');
+		await write('site/src/content/docs/nested/_private.md', 'baseline private body\n');
+		await write(standardDraft, 'baseline draft body\n');
+		await write(nestedDraft, 'baseline nested draft body\n');
+		git('add', '.');
+		git('commit', '-qm', 'Add hidden-directory baseline sources');
+		git('update-ref', 'refs/heads/baseline', git('rev-parse', 'HEAD'));
+
+		await write(`${hidden}/modified.md`, 'updated hidden body\n');
+		await write(`${hidden}/modified.mdx`, 'updated hidden MDX body\n');
+		await write(`${hidden}/added.md`, 'new hidden body\n');
+		await write(`${hidden}/added.mdx`, 'new hidden MDX body\n');
+		await write(`${hidden}/nested/modified.mdx`, 'updated nested hidden MDX body\n');
+		await write(`${hidden}/nested/added.mdx`, 'new nested hidden MDX body\n');
+		await rm(join(repoRoot, `${hidden}/deleted.md`));
+		await rm(join(repoRoot, `${hidden}/deleted.mdx`));
+		await rm(join(repoRoot, `${hidden}/nested/deleted.md`));
+		await rm(join(repoRoot, `${hidden}/nested/deleted.mdx`));
+		await write('site/src/content/docs/nested/_private.md', 'updated private body\n');
+		await write('site/src/content/docs/nested/_added.md', 'new private body\n');
+		await write(standardDraft, 'updated draft body\n');
+		await write(nestedDraft, 'updated nested draft body\n');
+
+		const changes = await collectChangedSources(siteConfig(), 'baseline');
+		expect(changes.map(({ sourcePath }) => sourcePath).sort()).toEqual([
+			'src/content/docs/.draft.md',
+			'src/content/docs/nested/.draft.md',
+		]);
 	});
 
 	it('filters both baseline and worktree before reading excluded sources', async () => {

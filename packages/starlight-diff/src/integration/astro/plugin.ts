@@ -6,8 +6,8 @@ import { markdownContentEntrypoint } from '../../body-diff/api';
 import type { FileChanges } from '../../comparison/api';
 import { resolveDocsPath } from '../../comparison/api';
 import { deletedPageEntrypoint } from '../../deleted-pages/api';
-import type { ToggleConfig } from '../../display-mode/toggle-controller';
-import { storageKeyForBase } from '../../display-mode/toggle-state';
+import type { ToggleConfig } from '../../display-mode/api';
+import { getDisplayModeEntrypoints, storageKeyForBase } from '../../display-mode/api';
 import { sidebarMiddlewareEntrypoint, sidebarStylesheet } from '../../sidebar/api';
 import { compareDocuments } from './compare-documents';
 import { sourcePositions } from './markdown-plugin';
@@ -18,12 +18,6 @@ export interface StarlightDiffConfig {
 	docsDir?: string;
 	docsPattern?: string | string[];
 	defaultVisible?: boolean;
-}
-
-const starlight = new URL('../../', import.meta.url);
-
-function starlightFile(path: string) {
-	return fileURLToPath(new URL(path, starlight));
 }
 
 // Apply the saved mode before the browser paints the first page.
@@ -151,8 +145,8 @@ export default function starlightDiff(options: StarlightDiffConfig): StarlightPl
 			customCss: [...(config.customCss ?? []), sidebarStylesheet],
 			components: {
 				...original,
-				Header: starlightFile('display-mode/Header.astro'),
-				ThemeSelect: starlightFile('display-mode/ThemeSelect.astro'),
+				Header: fileURLToPath(getDisplayModeEntrypoints().header),
+				ThemeSelect: fileURLToPath(getDisplayModeEntrypoints().themeSelect),
 				MarkdownContent: markdownContentEntrypoint,
 			},
 		});

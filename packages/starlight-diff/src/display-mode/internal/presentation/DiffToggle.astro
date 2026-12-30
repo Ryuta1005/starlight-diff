@@ -1,6 +1,6 @@
 ---
 import config from 'virtual:starlight-diff/config';
-import { getStarlightRoute } from '../integration/astro/route-data';
+import { getDisplayRoute } from 'virtual:starlight-diff/display-route';
 import fileDiffIcon from './file-diff.svg?raw';
 
 interface Props {
@@ -9,11 +9,11 @@ interface Props {
 
 const { compact = false } = Astro.props;
 const canToggle = config.comparisonEnabled && Astro.response.status !== 404;
-const route = canToggle ? getStarlightRoute(Astro.locals) : undefined;
+const route = canToggle ? getDisplayRoute(Astro.locals) : undefined;
 const shouldRender =
 	canToggle &&
 	(Astro.locals.starlightDiffDeletedPage ||
-		(route?.entry.collection === 'docs' && Boolean(route.entry.filePath && route.Content)));
+		(route?.entry.collection === 'docs' && Boolean(route.entry.filePath && route.hasContent)));
 const japanese = Astro.currentLocale === 'ja';
 const onLabel = japanese ? '差分 ON' : 'Diff ON';
 const offLabel = japanese ? '差分 OFF' : 'Diff OFF';

@@ -18,7 +18,7 @@ declare module 'virtual:starlight-diff/file-changes' {
 }
 
 declare module 'virtual:starlight-diff/config' {
-	const config: import('../../display-mode/toggle-controller').ToggleConfig;
+	const config: import('../../display-mode/api').ToggleConfig;
 	export default config;
 }
 

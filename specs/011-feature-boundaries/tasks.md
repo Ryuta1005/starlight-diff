@@ -16,7 +16,7 @@
 - [x] T005 `packages/starlight-diff/src/deleted-pages/` の API、内部、Astro 登録と利用側・テストを移行し削除ページの URL・本文・目次を検証する。 <!-- depends: T004 -->
 - [x] T006 `packages/starlight-diff/src/sidebar/` の API、内部、登録と利用側・テストを移行し印・削除リンク・絞り込みを検証する。 <!-- depends: T005 -->
 - [x] T007 `packages/starlight-diff/src/body-diff/` の API、内部、ルート契約と利用側・テストを移行し本文差分と route 不在時の動作を検証する。 <!-- depends: T006 -->
-- [ ] T008 `packages/starlight-diff/src/display-mode/` の API、内部、ルート契約・公開 exports と利用側・テストを移行し比較無効時を含む表示切り替えを検証する。 <!-- depends: T007 -->
+- [x] T008 `packages/starlight-diff/src/display-mode/` の API、内部、ルート契約・公開 exports と利用側・テストを移行し比較無効時を含む表示切り替えを検証する。 <!-- depends: T007 -->
 
 ## 最終確認
 

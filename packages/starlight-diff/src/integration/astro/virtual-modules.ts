@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import type { AstroConfig } from 'astro';
 import type { FileChanges, SourceOptions } from '../../comparison/api';
-import type { ToggleConfig } from '../../display-mode/toggle-controller';
+import type { ToggleConfig } from '../../display-mode/api';
 
 const markdownModuleId = 'virtual:starlight-diff/markdown-content';
 const diffsModuleId = 'virtual:starlight-diff/diffs';
@@ -73,9 +73,7 @@ export default perRequest(() => compareDocuments(project, ${branch}, ${selection
 }
 
 function browserEntry() {
-	const controller = fileURLToPath(
-		new URL('../../display-mode/toggle-controller.ts', import.meta.url),
-	);
+	const controller = fileURLToPath(new URL('../../display-mode/api/index.ts', import.meta.url));
 	return `import { initializeToggleController } from ${JSON.stringify(controller)};
 import config from ${JSON.stringify(configModuleId)};
 initializeToggleController(config);`;
@@ -90,6 +88,11 @@ export function createVirtualModules(options?: ModuleOptions) {
 		'\0virtual:starlight-diff/body-route',
 		() => `import { getStarlightRoute } from ${JSON.stringify(routeData)};
 export function getBodyRoute(locals) { const route = getStarlightRoute(locals); return route && { entry: route.entry, hasContent: Boolean(route.Content) }; }`,
+	);
+	modules.set(
+		'\0virtual:starlight-diff/display-route',
+		() => `import { getStarlightRoute } from ${JSON.stringify(routeData)};
+export function getDisplayRoute(locals) { const route = getStarlightRoute(locals); return route && { entry: route.entry, hasContent: Boolean(route.Content) }; }`,
 	);
 	if (options) {
 		const { components } = options;

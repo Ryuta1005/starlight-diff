@@ -1,4 +1,4 @@
-import { readToggleState, writeToggleState } from './toggle-state';
+import { readToggleState, writeToggleState } from './manage-toggle-state';
 
 export type ToggleConfig =
 	| { comparisonEnabled: false }

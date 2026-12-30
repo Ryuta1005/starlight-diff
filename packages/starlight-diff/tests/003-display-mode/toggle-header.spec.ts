@@ -9,6 +9,42 @@ const headerBefore = document('title: Header test', '\nBefore text.');
 const headerAfter = document('title: Header test', '\nAfter text.');
 
 test.describe('header controls', () => {
+	test('omits a manually embedded toggle when comparison is disabled', {
+		tag: '@003-FR-001',
+	}, async ({ diffFixture, page }) => {
+		const fixture =
+			await test.step('Given a custom header with the public toggle and comparison disabled', async () => {
+				return diffFixture(
+					async (root) => {
+						await write(root, headerPath, headerBefore);
+						await write(
+							root,
+							'src/components/CustomHeader.astro',
+							`---
+import DiffToggle from 'starlight-diff/components/DiffToggle.astro';
+---
+<header><DiffToggle /></header>
+`,
+						);
+					},
+					{
+						baseBranch: null,
+						componentOverrides: { Header: './src/components/CustomHeader.astro' },
+					},
+				);
+			});
+		const result = await fixture.build();
+		expect(result.code, result.stdout + result.stderr).toBe(0);
+		await test.step('When the reader opens a normal document', async () => {
+			const response = await page.goto(`${await fixture.preview()}/ja/header-test/`);
+			expect(response?.status()).toBe(200);
+		});
+		await test.step('Then the document is displayed without a toggle button', async () => {
+			await expect(page.locator('main')).toContainText('Before text.');
+			await expect(page.locator('[data-starlight-diff-toggle-button]')).toHaveCount(0);
+		});
+	});
+
 	test('keeps the standard header toggle operable by keyboard and on narrow screens', {
 		tag: ['@003-FR-001', '@003-NFR-002', '@003-NFR-003'],
 	}, async ({ diffFixture, page }) => {

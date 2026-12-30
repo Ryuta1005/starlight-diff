@@ -43,3 +43,7 @@
 ## body-diff 移行
 
 - domain・application・presentation と Feature 所有のルート契約へ整理。`npm run check`、依存 fixture 20 件、ユニット 208 件、本文差分 E2E 5 件、example ビルド、パッケージ検査は成功。失敗・スキップなし。旧登録パスを検査するテストを移行先の正確なパスへ更新し、実装・テストの独立レビューと修正箇所の再確認で P1 残件なし。
+
+## display-mode 移行
+
+- Feature API・内部配置・ルート契約と npm の既存公開パスを整備。`npm run check`、依存 fixture 20 件、ユニット 208 件、表示・設定 E2E 40 件および追加の比較無効時の手動配置 E2E 1 件、example ビルド、パッケージ検査は成功。失敗・スキップなし。生成ブラウザー JS に Git client や登録用コンポーネントパスが含まれないことを検索で確認。実装・テストの独立レビューと修正箇所の再確認で P1 残件なし。

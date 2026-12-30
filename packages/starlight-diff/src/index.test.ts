@@ -268,8 +268,10 @@ describe('Starlight components and display scripts', () => {
 		assert.isDefined(components);
 		expect(components.Footer).toBe('/site/Footer.astro');
 		expect(components.PageTitle).toBe('/site/PageTitle.astro');
-		expect(components.Header).toMatch(/\/display-mode\/Header\.astro$/);
-		expect(components.ThemeSelect).toMatch(/\/display-mode\/ThemeSelect\.astro$/);
+		expect(components.Header).toMatch(/\/display-mode\/internal\/presentation\/Header\.astro$/);
+		expect(components.ThemeSelect).toMatch(
+			/\/display-mode\/internal\/presentation\/ThemeSelect\.astro$/,
+		);
 		expect(components.MarkdownContent).toBe(
 			fileURLToPath(
 				new URL('./body-diff/internal/presentation/MarkdownContent.astro', import.meta.url),
@@ -304,9 +306,7 @@ describe('Starlight components and display scripts', () => {
 
 	it('generates client code that initializes the toggle controller with virtual config', () => {
 		const astro = setupAstro({ baseBranch: 'baseline' });
-		const controller = fileURLToPath(
-			new URL('./display-mode/toggle-controller.ts', import.meta.url),
-		);
+		const controller = fileURLToPath(new URL('./display-mode/api/index.ts', import.meta.url));
 		const client = astro.moduleSource(clientId);
 
 		expect(client).toContain(

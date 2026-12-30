@@ -253,3 +253,67 @@ for (const { mode, start } of fixtureModes) {
 		expect((await page.request.get(`${origin}/ja/diff/deleted/${id}/`)).status()).toBe(404);
 	});
 }
+
+for (const { mode, start } of fixtureModes) {
+	test(
+		`uses the nearest group when a top-level shortcut survives (${mode})`,
+		sidebarTags,
+		async ({ diffFixture, page }) => {
+			const guide = `${sources}/guides/start.md`;
+			const shortcut = `${sources}/guides/setup/overview.md`;
+			const removed = `${sources}/guides/setup/legacy.md`;
+			const fixture =
+				await test.step('Given a manual guide group and a separate setup shortcut', () =>
+					diffFixture(
+						async (root) => {
+							await write(root, guide, document('title: Getting started', 'Start here.'));
+							await write(root, shortcut, document('title: Setup overview', 'Setup overview.'));
+							await write(
+								root,
+								removed,
+								document('title: Old setup', 'Archived setup instructions.'),
+							);
+						},
+						{
+							defaultVisible: false,
+							sidebar: [
+								{ label: 'Setup shortcut', link: '/guides/setup/overview/' },
+								{ label: 'Guides', items: [{ label: 'Getting started', link: '/guides/start/' }] },
+							],
+						},
+					));
+
+			await test.step('When the old setup document is deleted', async () => {
+				await fixture.git('rm', `docs/${removed}`);
+				const origin = await start(fixture);
+				const response = await page.goto(`${origin}/ja/`);
+				expect(response?.status()).toBe(200);
+			});
+
+			await test.step('Then the shortcut stays at the top level and the archive opens from Guides', async () => {
+				const sidebar = page.locator('#starlight__sidebar');
+				const topLevel = sidebar.locator('ul.top-level > li > a');
+				const liveShortcut = topLevel.filter({ hasText: 'Setup shortcut' });
+				await expect(liveShortcut).toHaveText('Setup shortcut');
+				await expect(liveShortcut).toBeVisible();
+				await expect(liveShortcut).toHaveAttribute('href', '/ja/guides/setup/overview/');
+				await expect(liveShortcut).not.toHaveAttribute('data-starlight-diff');
+
+				const guides = sidebar.locator('details').filter({
+					has: page.locator('summary').getByText('Guides', { exact: true }),
+				});
+				const archive = guides.locator('a[data-starlight-diff="deleted"]');
+				await expect(archive).toHaveText('Old setup');
+				await expect(
+					sidebar.locator('ul.top-level > li > a[data-starlight-diff="deleted"]'),
+				).toHaveCount(0);
+				await archive.click();
+				await expect(page).toHaveURL(/\/ja\/diff\/deleted\//);
+				await expect(page.locator('main h1')).toHaveText('Old setup');
+				await expect(page.locator('main .sl-markdown-content')).toHaveText(
+					'Archived setup instructions.',
+				);
+			});
+		},
+	);
+}

@@ -53,7 +53,7 @@ export const onRequest = defineRouteMiddleware(async ({ locals, url }, next) => 
 		};
 	}
 	const current = pathKey(url.href, url);
-	const folders = new Map<string, { items: Sidebar; depth: number }>();
+	const groupsByDirectory = new Map<string, { items: Sidebar; depth: number }>();
 	const linked = new Set<string>();
 	function visit(items: Sidebar, parents: Sidebar[] = []) {
 		const containers = [...parents, items];
@@ -75,25 +75,34 @@ export const onRequest = defineRouteMiddleware(async ({ locals, url }, next) => 
 				entry.isCurrent = pathKey(entry.href, url) === current;
 				mark(entry, 'deleted');
 				linked.add(document.id);
-			} else if (source) {
-				if (addedPaths.has(source)) mark(entry, 'added');
-				else if (modifiedPaths.has(source)) mark(entry, 'modified');
-				let directory = posix.dirname(source);
-				for (let depth = containers.length - 1; depth >= 0; depth--) {
-					const previous = folders.get(directory);
-					if (!previous || previous.depth < depth)
-						folders.set(directory, { items: containers[depth], depth });
-					directory = posix.dirname(directory);
-				}
+				continue;
+			}
+			if (!source) continue;
+			if (addedPaths.has(source)) mark(entry, 'added');
+			else if (modifiedPaths.has(source)) mark(entry, 'modified');
+			if (removed.length === 0) continue;
+
+			let directory = posix.dirname(source);
+			// Group candidates start below the sidebar root.
+			for (let depth = containers.length - 1; depth > 0; depth--) {
+				const previous = groupsByDirectory.get(directory);
+				if (!previous || previous.depth < depth)
+					groupsByDirectory.set(directory, { items: containers[depth], depth });
+				directory = posix.dirname(directory);
 			}
 		}
 	}
 	visit(route.sidebar);
 
+	function nearestGroup(sourcePath: string): Sidebar | undefined {
+		let directory = posix.dirname(sourcePath);
+		while (directory !== '.' && !groupsByDirectory.has(directory))
+			directory = posix.dirname(directory);
+		return groupsByDirectory.get(directory)?.items;
+	}
+
 	for (const document of removed) {
 		if (linked.has(document.id)) continue;
-		let directory = posix.dirname(document.sourcePath);
-		while (directory !== '.' && !folders.has(directory)) directory = posix.dirname(directory);
 		const items =
 			restoreDeletedDirectory(
 				route.sidebar,
@@ -102,7 +111,7 @@ export const onRequest = defineRouteMiddleware(async ({ locals, url }, next) => 
 				route.locale,
 				route.lang,
 			) ??
-			folders.get(directory)?.items ??
+			nearestGroup(document.sourcePath) ??
 			route.sidebar;
 		const href = document.href;
 		const link: SidebarLink = {

@@ -34,7 +34,7 @@ base -> list -> same -> classify -> data
 | `infrastructure/git/simple-git-client.ts`    | `simple-git` の作業ディレクトリと終了エラーの扱いを設定する |
 | `infrastructure/markdown/markdown-reader.ts` | 原本から本文ブロック、タイトル、スラッグを読み取る          |
 
-開発時もビルド時も `src/integration/astro/compare-documents.ts` が `prepareDiffs()` に `ChangedSourceReader` と `MarkdownReader` の実装を渡す。Git 側に渡すのはプロジェクトのパス、比較基準、比較対象の指定だけ。本文差分を省く `filesOnly` と削除ページの言語を判定する `locales` は `prepareDiffs()` が使う。
+開発時もビルド時も `src/integration/astro/compare-documents.ts` が `prepareDiffs()` に `ChangedSourceReader` と `MarkdownReader` の実装を渡す。Git 側に渡すのはプロジェクトのパス、比較基準、比較対象の指定だけ。本文差分を省く `filesOnly` は `prepareDiffs()` が使う。削除ページのルートは[サーバー側で解決する](../architecture/#starlight-のルート解決)。
 
 ## 比較基準の確定と作業ツリーの取得
 
@@ -170,7 +170,7 @@ bytes -> changed: "異なる・片方だけ"
 
 ## 変更データ
 
-Git アダプターは `SourceChange` を返し、`prepare-diffs.ts` が表示用の形にまとめる。
+Git アダプターは `SourceChange` を返し、`prepare-diffs.ts` が変更一覧と本文差分にまとめる。削除原本のメタデータ読み取りでは、基準側 frontmatter の `slug` が真と評価されるとき、Astro の標準ローダーの `String(data.slug)` と同じ値を比較結果に渡す。大文字や前後を含む空白は文字列のまま保持する。偽と評価されるときは `slug` を省略する。`title` は従来どおり、文字列の前後の空白を除き、空でない値だけを渡す。エントリー ID、URL、アーカイブ ID は[削除ページを組み立てる段階](../sidebar-diff-display/#削除ページの生成)で求める。
 
 ```d2 pad=20 title="SourceChange から本文差分と変更一覧を作るデータの関係"
 direction: down
@@ -193,15 +193,13 @@ files: "FileChanges" {
   shape: sql_table
   added: "sourcePath[]"
   modified: "sourcePath[]"
-  deleted: "DeletedDocument[]"
+  deleted: "削除原本[]"
 }
 
-deleted: "DeletedDocument" {
+deleted: "削除原本" {
   shape: sql_table
-  id: "sourcePath の base64url"
-  locale: "言語 | undefined"
   path: "docsDir 相対パス"
-  route: "元のページのパス"
+  slug: "string | undefined"
   title: "string | undefined"
   sourcePath: "プロジェクト相対パス"
   markdown: "基準側の原本"
@@ -254,6 +252,7 @@ Git の終了コードが0でなければ、標準エラーが空でも失敗と
 | -------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 比較基準             | Vitest     | ローカルブランチだけに解決すること、失敗時の診断情報                                                                                                          |
 | 比較対象             | Vitest     | 追加・修正・削除、除外パターン、未追跡・ステージ済みの変更、バイナリ                                                                                          |
+| 削除原本のメタデータ | Vitest     | `slug: 123` は文字列の `123`、`slug: "  Guide Name  "` は大文字と前後を含む空白を保った文字列が比較結果に入る。`slug: 0` は省略し、`title` の前後の空白は除く |
 | 読み取りの省略       | Vitest     | 同一 ID では `cat-file` を起動せず、修正・削除原本では読み取ること。SHA-1・SHA-256 の一時リポジトリと、改行を含むバイト列で確認する                           |
 | 通常比較への切り替え | Vitest     | 置換参照がある場合（現行原本が置換前の ID と一致する条件を含む）と、桁数違い・非16進文字の ID で、変更あり・なしの両方を正しく判定すること                    |
 | エラー伝播           | Vitest     | 基準 blob の読み取り失敗とハッシュ計算の失敗で、文脈と元の例外が残ること                                                                                      |

@@ -18,6 +18,7 @@ vi.mock('./comparison/domain/plan-body-diff.js', async (importOriginal) => {
 
 const diffsId = 'virtual:starlight-diff/diffs';
 const filesId = 'virtual:starlight-diff/file-changes';
+const routingId = 'virtual:starlight-diff/starlight-routing';
 const configId = 'virtual:starlight-diff/config';
 const clientId = 'virtual:starlight-diff/client';
 const markdownId = 'virtual:starlight-diff/markdown-content';
@@ -236,6 +237,7 @@ describe('starlightDiff', () => {
 		expect(astro.moduleSource(originalComponentsId)).toBeUndefined();
 		expect(astro.moduleSource(clientId)).toBeUndefined();
 		expect(astro.moduleSource(markdownId)).toBeUndefined();
+		expect(astro.moduleSource(routingId)).toBeUndefined();
 		expect(astro.updateStarlightConfig).not.toHaveBeenCalled();
 		expect(astro.addRouteMiddleware).not.toHaveBeenCalled();
 		expect(integration.hooks['astro:config:setup']).toBeDefined();
@@ -266,18 +268,20 @@ describe('starlightDiff', () => {
 		);
 	});
 
-	it('uses a root storage key and serializes locales only for prefixed languages', async () => {
+	it('uses a root storage key and passes deleted sources to Starlight route resolution', async () => {
+		const englishMarkdown = 'English guide\n';
+		const japaneseMarkdown = '---\nslug: "ja/archived-guide"\n---\n日本語のガイド\n';
 		collect.mockResolvedValueOnce([
 			{
 				repoPath: 'site/custom/content/docs/root/guide.md',
 				sourcePath: 'custom/content/docs/root/guide.md',
-				before: 'English guide\n',
+				before: englishMarkdown,
 				after: undefined,
 			},
 			{
 				repoPath: 'site/custom/content/docs/ja/guide.md',
 				sourcePath: 'custom/content/docs/ja/guide.md',
-				before: '日本語のガイド\n',
+				before: japaneseMarkdown,
 				after: undefined,
 			},
 		]);
@@ -294,14 +298,25 @@ describe('starlightDiff', () => {
 
 		const moduleSource = astro.moduleSource(filesId);
 		assert.isDefined(moduleSource);
-		const serialized = moduleSource.match(/^const files = (.*);$/m);
+		const serialized = moduleSource.match(/^const files = routeFileChanges\((.*), routing\);$/m);
 		assert.isNotNull(serialized);
-		const files = JSON.parse(serialized[1]);
-		expect(files.deleted).toMatchObject([
-			{ path: 'root/guide.md' },
-			{ path: 'ja/guide.md', locale: 'ja' },
-		]);
-		expect(files.deleted[0]).not.toHaveProperty('locale');
+		expect(JSON.parse(serialized[1])).toEqual({
+			added: [],
+			modified: [],
+			deleted: [
+				{
+					path: 'root/guide.md',
+					sourcePath: 'custom/content/docs/root/guide.md',
+					markdown: englishMarkdown,
+				},
+				{
+					path: 'ja/guide.md',
+					sourcePath: 'custom/content/docs/ja/guide.md',
+					markdown: japaneseMarkdown,
+					slug: 'ja/archived-guide',
+				},
+			],
+		});
 		expect(astro.injectScript).toHaveBeenCalledWith(
 			'head-inline',
 			expect.stringContaining('"storageKey":"starlight-diff:/:body-visible"'),
@@ -309,19 +324,17 @@ describe('starlightDiff', () => {
 	});
 
 	it.each([
-		{ format: 'file', trailingSlash: 'always', suffix: '.html' },
-		{ format: 'directory', trailingSlash: 'never', suffix: '' },
-		{ format: 'directory', trailingSlash: 'always', suffix: '/' },
+		{ format: 'file', fileOutput: true },
+		{ format: 'directory', fileOutput: false },
+		{ format: 'preserve', fileOutput: false },
 	] as const)(
-		'exports URL suffix "$suffix" for $format and trailingSlash=$trailingSlash',
-		async ({ format, trailingSlash, suffix }) => {
+		'exports fileOutput=$fileOutput for the final $format build format',
+		async ({ format, fileOutput }) => {
 			collect.mockResolvedValue([]);
 			const astro = setupAstro({ baseBranch: 'baseline' });
-			await astro.build({ ...finalConfig, trailingSlash, build: { ...finalConfig.build, format } });
+			await astro.build({ ...finalConfig, build: { ...finalConfig.build, format } });
 
-			expect(astro.moduleSource(filesId)).toContain(
-				`export const urlSuffix = ${JSON.stringify(suffix)};`,
-			);
+			expect(astro.moduleSource(routingId)).toContain(`export const fileOutput = ${fileOutput};`);
 		},
 	);
 
@@ -396,9 +409,7 @@ describe('starlightDiff', () => {
 			docsDir: '..',
 		});
 		expect(dev.moduleSource(diffsId)).toContain('{ ...{"docsDir":".."}, sourcePath }');
-		expect(dev.moduleSource(filesId)).toContain(
-			'{ ...{"docsDir":".."}, filesOnly: true, locales: [] }',
-		);
+		expect(dev.moduleSource(filesId)).toContain('{ ...{"docsDir":".."}, filesOnly: true }');
 	});
 
 	it('passes shared docsPattern to build and both development getters', async () => {

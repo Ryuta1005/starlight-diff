@@ -16,7 +16,7 @@ export function readMetadata(source: string) {
 	try {
 		const { parseFrontmatter }: typeof import('astro/markdown') = require('astro/markdown');
 		const { title, slug } = parseFrontmatter(source).frontmatter;
-		return { title: nonEmptyString(title), slug: nonEmptyString(slug) };
+		return { title: nonEmptyString(title), slug: slug ? String(slug) : undefined };
 	} catch {
 		return {};
 	}

@@ -1,7 +1,7 @@
 ---
 import getFileChanges from 'virtual:starlight-diff/file-changes';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import type { DeletedDocument } from '../../../comparison/application/prepare-diffs.js';
+import type { DeletedDocument } from '../../../integration/astro/route-data.js';
 import { renderDeletedMarkdown } from '../render-deleted-markdown.js';
 
 interface Props {
@@ -22,6 +22,7 @@ const document =
 		({ id, locale }) => id === Astro.params.id && locale === Astro.params.locale,
 	);
 if (!document) return new Response(null, { status: 404 });
+Astro.locals.starlightDiffDeletedPage = true;
 const { html, headings } = renderDeletedMarkdown(document.markdown);
 ---
 

@@ -37,7 +37,7 @@ plan.compare -> render.apply: "BodyDiff"
 
 ## ページと原本の対応
 
-`MarkdownContent` を包み、スロットとして渡される現在の本文を一度だけ取得する。URL ではなく、描画中のエントリーから原本を特定する。
+`MarkdownContent` を包み、スロットとして渡される現在の本文を一度だけ取得する。描画中の Starlight ルートが持つ `entry.filePath` から原本を特定する。パスの区切りを `/` にそろえ、プロジェクト相対の原本パスとして比較結果を参照する。[サイドバー](../sidebar-diff-display/#現行のルート)も、リンク先のルートから得た原本に同じ表現を使う。
 
 ```d2 pad=20 title="差分を表示するページの判定"
 direction: down

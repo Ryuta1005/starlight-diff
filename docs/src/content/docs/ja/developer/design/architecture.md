@@ -137,76 +137,74 @@ server.sidebar -> browser.toggle: "変更状態の属性"
 
 ### 責務と依存方向
 
-冒頭の概念図と同じ工程ごとに担当ファイルを示す。実線の矢印は利用元から利用先へ向き、破線は比較結果の受け渡しを示す。公開入口の `index.ts` は `integration/astro/plugin.ts` からプラグインと設定型を公開する。
+依存図の矢印は、利用する側から利用される側へ向く。開発時とビルド時にどの順で処理するかは、[ビルド時と開発時の流れ](#ビルド時と開発時の流れ)を参照する。
 
-`integration/astro/` の `compare-documents.ts` が、開発時とビルド時の呼び出しを共通の比較処理に接続する。`comparison/` の中で、`application/ports/` が原本の取得と解析の契約を定め、`infrastructure/git/` と `infrastructure/markdown/` がそれぞれ実装する。
+#### モジュール間の依存
 
-`presentation/starlight/` の描画処理は、`integration/astro/virtual-modules.ts` が提供する仮想モジュールを使う。開発時は必要なデータを取得する関数を呼び、ビルド時は計算済みの結果を参照する。
+`src/` の公開入口と各ディレクトリの責務を示す。`integration/astro/` は表示部品を登録し、表示側は連携層が用意した仮想モジュールやルート情報を使う。`markup/` の Markdown 解析と照合キーは、[比較と描画で共有する](../line-diff-display/)。
 
-```d2 pad=20 title="開発サーバーの起動、ビルドの開始、Git 比較、ページの描画の責務と依存方向"
+```d2 pad=20 title="公開入口と各モジュールの依存"
 direction: down
 
-dev: "開発サーバーの起動" {
-  request: "virtual-modules.ts\n要求時に文書または一覧を比較する"
+entry: "index.ts\nプラグインと設定型を公開"
+astro: "integration/astro/\n設定・登録・比較の呼び出し"
+compare: "comparison/\n原本の取得と差分の計算"
+starlight: "presentation/starlight/\n本文・サイドバー・削除ページの描画"
+browser: "presentation/browser/\n描画後の表示切り替え" {
+  style: { fill: "#ede9fe"; stroke: "#7c3aed"; font-color: "#4c1d95" }
 }
+markup: "markup/\nMarkdown 解析とブロックの照合"
 
-build: "ビルドの開始" {
-  start: "plugin.ts\n全体を一度比較し、結果を保持する"
-}
-
-compare: "Git 比較" {
-  label.near: top-left
-  plan: "domain/plan-body-diff.ts\n変更行とブロックを対応付ける"
-  reader: "ports/changed-source-reader.ts\n原本の取得契約"
-  markdown: "markdown/markdown-reader.ts\n本文とメタデータを読む"
-  adapter: "git/git-source-adapter.ts\n比較前後の原本を取得する"
-  client: "git/simple-git-client.ts\nGit クライアントを設定する"
-  lines: "domain/line-diff.ts\n変更のある行を特定する"
-  prepare: "application/prepare-diffs.ts\n変更一覧と必要な本文差分をまとめる"
-  parser: "ports/markdown-reader.ts\nMarkdown の解析契約"
-  classify: "domain/document-change.ts\n追加・修正・削除を判定する"
-  connect: "compare-documents.ts\n原本の取得と解析を接続する"
-
-  connect -> markdown: "Markdown の実装"
-  prepare -> parser: "ブロックとメタデータ"
-  connect -> prepare: "比較条件と各実装"
-  adapter -> reader: "実装"
-  adapter -> client: "クライアント"
-  prepare -> plan: "文書の差分"
-  connect -> adapter: "Git の実装"
-  prepare -> classify: "変更種別"
-  prepare -> reader: "原本"
-  plan -> lines: "変更行の範囲"
-  markdown -> parser: "実装"
-}
-
-render: "ページの描画" {
-  sidebar: "sidebar.ts\n変更種別と削除リンクを付ける"
-  body: "MarkdownContent.astro\n対象文書の本文差分を取得する"
-  modules: "virtual-modules.ts\ndiffs と file-changes を提供する"
-  groups: "sidebar-groups.ts\n削除ページの配置を決める"
-  markdown: "render-deleted-markdown.ts\n削除内容を HTML に変換する"
-  deleted: "DeletedPage.astro\n削除ページを表示する"
-  apply: "render-body-diff.ts\n本文に差分の目印を付ける"
-
-  body -> apply: "本文と差分"
-  deleted -> markdown: "削除ページの HTML"
-  apply -> markdown: "削除された内容"
-  body -> modules: "本文差分"
-  sidebar -> modules: "変更一覧"
-  deleted -> modules: "削除原本"
-  sidebar -> groups: "配置先"
-}
-
-dev.request -> compare.connect: "対象文書または変更一覧"
-build.start -> compare.connect: "全原本"
-
-compare -> render: "本文差分と変更一覧" {style.stroke-dash: 4}
+entry -> astro: "公開 API"
+astro -> compare: "比較の実装を接続"
+astro -> starlight: "表示部品を登録"
+starlight -> astro: "仮想モジュールとルート情報"
+astro -> browser: "起動と保存キーの生成"
+starlight -> compare: "差分の型と原本パスの正規化"
+compare -> markup: "解析と照合キー"
+starlight -> markup: "解析と照合キー"
 ```
+
+#### 比較・描画の主要ファイル間の依存
+
+`compare-documents.ts` が `prepareDiffs()` に Git と Markdown の実装を渡す。`prepareDiffs()` と各実装は同じ `application/ports/` の契約型を参照する。`MarkdownReader` が返す `SourceBlock` と、描画側が受け取る `BodyDiff` は `plan-body-diff.ts` が定義する。
+
+```d2 pad=20 layout=elk title="比較の契約、共有処理、描画の主要な依存"
+direction: down
+
+connect: "integration/astro/\ncompare-documents.ts"
+prepare: "comparison/application/\nprepare-diffs.ts"
+git: "comparison/infrastructure/git/\ngit-source-adapter.ts"
+markdown: "comparison/infrastructure/markdown/\nmarkdown-reader.ts"
+ports: "comparison/application/ports/\nChangedSourceReader・MarkdownReader"
+plan: "comparison/domain/\nplan-body-diff.ts"
+body: "presentation/starlight/\nrender-body-diff.ts"
+deleted: "presentation/starlight/\nrender-deleted-markdown.ts"
+parser: "markup/\nparse-markdown.ts"
+signature: "markup/\nblock-signature.ts"
+
+connect -> prepare: "実装を渡す"
+connect -> git
+connect -> markdown
+prepare -> ports
+git -> ports: "実装"
+markdown -> ports: "実装"
+ports -> plan: "SourceBlock 型"
+prepare -> plan
+body -> plan: "BodyDiff 型"
+body -> deleted: "本文の削除箇所"
+markdown -> parser
+markdown -> signature
+body -> signature
+deleted -> parser
+deleted -> signature
+```
+
+#### ブラウザーでの表示切り替え
 
 ブラウザーの表示切り替えは `presentation/browser/` に置く。押下前と押下後は同じ `syncPage()` を使い、本文とサイドバーに付けた目印をもとに表示を更新する。
 
-```d2 pad=20 title="表示切り替えの押下前・押下後の責務と依存方向"
+```d2 pad=20 title="ボタンの押下前と押下後に表示を更新する流れ"
 direction: down
 
 classes: {

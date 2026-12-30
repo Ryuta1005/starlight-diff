@@ -16,27 +16,34 @@ html: "Astro が保持する本文 HTML\n要素に原文の位置を記録"
 git: "基準コミットと作業ツリー"
 changes: "原本別の変更種別・行範囲\n必要な旧原本"
 page: "Starlight の本文に差分を適用"
-links: "サイドバー・削除ページ"
+archives: "削除ページと専用 URL"
+links: "標準サイドバー"
 browser: "ブラウザーで表示を切り替え"
 md -> html
 git -> changes
 html -> page
 changes -> page
-changes -> links
+changes -> archives: "削除原本"
+archives -> links: "同じ言語のリンク"
+archives -> browser
+changes -> links: "追加・修正の種別"
 page -> browser
 links -> browser
 ```
 
 ## 責務と依存方向
 
-| 知りたいこと                                         | 担当と境界                                                                                   |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| [どの原本が変わったか](../git-comparison/)           | `comparison/` がパス・変更種別・変更行を提供する。Git コマンドと出力形式は取得側で扱う。     |
-| [どの要素に差分を付けるか](../line-diff-display/)    | `body-diff/` で行範囲、表示テキスト、項目を比較する。HTML ノードを扱うのは描画側。           |
-| [どのページに移動できるか](../sidebar-diff-display/) | サイドバーは既存ルートと変更一覧を照合する。削除ページは過去の原本から本文と目次を生成する。 |
-| [通常表示にどう戻すか](../display-mode-switch/)      | ブラウザーは差分用の属性を読み、本文とサイドバーの表示を切り替える。                         |
+最初に `integration/astro/` が設定を検証し、原本の選択条件とブラウザーに渡す初期値を確定する。Git の比較結果と Astro が変換した本文を別々に取得し、ページ生成時に結び付ける。
 
-`integration/astro/` が取得処理、Markdown 変換、Starlight の表示部品を接続する。比較規則には Astro の設定や HAST の型を渡さない。過去の Markdown の静的な解析は削除ページと本文で共用する。
+| 入力 | 担当 | 出力 |
+| --- | --- | --- |
+| 基準ブランチ、原本ルート、選択条件 | [comparison](../git-comparison/) | 現存原本の索引と削除原本の一覧 |
+| 表示する原本の変更、位置情報付き HTML | [body-diff](../line-diff-display/) | 現在の本文に変更箇所を示した HTML |
+| 削除原本 | [deleted-pages](../sidebar-diff-display/#削除ページの生成) | 専用 URL とリンク情報、指定された一件の本文・目次 |
+| 現在のルート、変更種別、削除リンク | [sidebar](../sidebar-diff-display/) | 変更の印と削除グループを加えた標準の項目 |
+| 初期値・保存値・読者の操作 | [display-mode](../display-mode-switch/) | ページ全体の表示状態、ボタンと読み上げ情報 |
+
+比較に Astro や HTML の型を持ち込まない。本文と削除ページは、過去の Markdown を静的な要素に変換する処理を共有する。サイドバーは過去の本文を解析しない。各機能のスタイルが共通の表示状態を参照する。
 
 ## ビルド時と開発時の流れ
 
@@ -64,4 +71,4 @@ Astro が再利用する HTML に比較結果を焼き込まない。変更行�
 
 ## 技術構成
 
-対応バージョンはプラグインの `package.json` の peerDependencies に従う。標準の Sätteri で位置を取得し、Git 操作には simple-git、ファイル選択には picomatch、表示テキストと項目の比較には jsdiff を使う。HTML は HAST で編集する。
+対応バージョンはプラグインの `package.json` の peerDependencies に従う。標準の Sätteri で位置を取得し、Git 操作には simple-git、ファイル選択には picomatch、表示語の比較と再作成原本の差分には jsdiff を使う。Sätteri で読み取った HTML は HAST で編集し、hast-util-to-html で出力する。

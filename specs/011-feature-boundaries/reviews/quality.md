@@ -15,3 +15,11 @@
 - Node.js v24.15.0、npm 11.12.1。ユニットテスト 206 件成功、失敗・スキップ 0 件。E2E テスト 93 件成功、失敗・スキップ 0 件。
 - 型チェック、docs ビルド、パッケージ検査は成功。`npm run check` は失敗: 全体アーキテクチャ設計書の表の整形、および `comparison/prepare-diffs.ts` と `integration/astro/compare-documents.ts` の既存 import 順。
 - 移行前のため、依存検査、移行後のテスト件数比較、各段階の実装・レビュー・コミットは未実施。
+
+## 依存検査基盤
+
+- dependency-cruiser 18.9.1 の TypeScript 検査は通常・型 import、再 export、静的文字列の動的 import、Feature とファイルの循環を対象とする。移行待ち Feature の公開入口制限は移行時に有効化する。
+- 現行 comparison の `document-source-path.ts` と `prepare-diffs.ts` の循環に対して、移行まで両ファイルを起点とするファイル循環辺を除外する。これらを含む別の循環も見逃す可能性があり、comparison 移行時に例外を除去する。
+- `.astro` の本文、virtual module の生成文字列、動的に組み立てるパスは dependency-cruiser の検査対象外。Astro 7 の既存 `@astrojs/compiler-rs` は frontmatter を解析できるが、`convertToTSX` は未実装であり、TypeScript と `.astro` をまたぐ循環の自動検出は確認できていない。生成 module と登録パスも独立レビューで確認する。
+
+- 検証: `npm run check`、依存 fixture 20 件、既存ユニット 206 件、smoke E2E 3 件、パッケージ検査は成功。失敗・スキップなし。実装・テストの独立レビューと指摘箇所の再確認を完了し、P1 残件なし。

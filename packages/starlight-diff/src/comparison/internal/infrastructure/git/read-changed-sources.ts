@@ -5,9 +5,9 @@ import { createPatch } from 'diff';
 import type { ChangedSourceReader } from '../../application/prepare-diffs';
 import { resolveDocsPath } from '../../application/resolve-document-source-path';
 import type { ChangeRange, LineRange } from '../../domain/change-range';
+import { createDocsMatcher } from '../../domain/match-documents';
 import type { SourceChange } from '../../domain/source-change';
 import { createSimpleGitClient } from './create-git-client';
-import { createDocsMatcher } from './match-documents';
 import { type FilePatch, parsePatches, parseRanges } from './parse-patch';
 
 async function runOperation<T>(

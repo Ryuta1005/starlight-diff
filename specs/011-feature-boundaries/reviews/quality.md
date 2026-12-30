@@ -65,3 +65,5 @@
 - 変更種別の横断調査では、ドメインの `added` / `modified` / `deleted` は `SourceChange` に集約済みで、重複定義は `RoutedFileChanges.changeFor` の返却型だけだった。`new-page` は本文差分描画用の `BodyDiff` 表現であり、同じドメイン概念ではない。
 - `npm run check`、example build、関連ユニット 13 件、関連 E2E 38 件は成功。E2E はサイドバーの追加・修正・削除項目、比較表示、ビルド時・開発時を含む。
 - 設計・実装・テストの独立レビューはすべて P0 / P1 指摘なし。重大な残件なし。全体 E2E の既知の阻害要因は上記のとおりで、この追補では再実行していない。
+- `match-documents` とそのテストを `comparison/internal/domain/` に移し、Git adapter は domain の照合関数を利用する構成に変更。ロジック・選択結果は変更していない。設計判断は git-comparison.md に記録。
+- `npm run check`、example build、matcher と Git adapter のユニット 47 件、比較 E2E 8 件が成功。設計・実装・テストの独立レビューは P0 / P1 指摘なし（テストラインは P2 もなし）。

@@ -17,6 +17,8 @@ sidebar:
 
 基準側・作業側に同じ [docsDir と docsPattern](../../specs/004_plugin-configuration/#fr-002原本のディレクトリと対象パターンの指定) を適用する。既定では Starlight の docsLoader に合わせ、先頭が `_` の原本と隠しディレクトリを除く。プロジェクト相対の原本パスと Git のリポジトリ相対パスを区別し、リポジトリ外の実体は読まない。
 
+対象拡張子、既定の glob、包含・除外パターンの解釈は比較対象を決める domain の規則とする。Git adapter は domain が提供する照合関数でパスを選別し、Git 固有の取得と比較を担う。glob の照合には `picomatch` を使う。
+
 ## 変更種別の判定
 
 | 原本                                 | 判定                                                       |

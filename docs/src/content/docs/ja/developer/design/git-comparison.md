@@ -19,6 +19,16 @@ sidebar:
 
 対象拡張子、既定の glob、包含・除外パターンの解釈は比較対象を決める domain の規則とする。Git adapter は domain が提供する照合関数でパスを選別し、Git 固有の取得と比較を担う。glob の照合には `picomatch` を使う。
 
+## comparison の内部レイヤー
+
+- `domain/match-documents` は `docsPattern` と対象拡張子から比較対象を選ぶ。Git やファイルシステムにはアクセスしない。
+- `domain/source-change` は旧原文・現行原文・正規化した変更範囲から `added` / `modified` / `deleted` / 変更なしを決める。Git hunk がない削除後の同一パス再作成では、原文同士から変更範囲を求める。
+- `infrastructure/git/parse-patch` は Git の `--raw -z` レコードと hunk header を解析し、Git 固有のパッチ状態と行範囲にする。
+- `infrastructure/git/read-changed-sources` は `simple-git` とファイルシステムで基準・作業ツリーの状態を取得し、domain の照合規則と source-change 操作へ渡す入力を用意する `ChangedSourceReader` adapter である。Git status・patch 型を domain に持ち込まない。
+- `application/prepare-diffs` は reader を呼び出す比較ユースケースであり、`SourceChange[]` を本文差分と削除原本の `FileChanges` に組み立てる。
+
+依存は `comparison/api` から application と Git adapter、application から domain、Git adapter から application の reader 契約と domain へ向かう。Git 形式の解析と外部アクセスは infrastructure に留め、選択規則は domain、Feature の結果の組み立ては application が所有する。
+
 ## 変更種別の判定
 
 | 原本                                 | 判定                                                       |

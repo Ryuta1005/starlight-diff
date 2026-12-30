@@ -67,3 +67,5 @@
 - 設計・実装・テストの独立レビューはすべて P0 / P1 指摘なし。重大な残件なし。全体 E2E の既知の阻害要因は上記のとおりで、この追補では再実行していない。
 - `match-documents` とそのテストを `comparison/internal/domain/` に移し、Git adapter は domain の照合関数を利用する構成に変更。ロジック・選択結果は変更していない。設計判断は git-comparison.md に記録。
 - `npm run check`、example build、matcher と Git adapter のユニット 47 件、比較 E2E 8 件が成功。設計・実装・テストの独立レビューは P0 / P1 指摘なし（テストラインは P2 もなし）。
+- comparison の責務を再評価。実装後アーキテクチャレビューで、`read-changed-sources` が変更種別と再作成時の fallback 範囲まで決めているP1を検出。`classifySourceChange()` を既存の `source-change` domain に追加し、Git/FS I/O と Git形式の解析は adapter に残して判断を domain へ移した。`ranges: []`（範囲なし）と `ranges: undefined`（domainで原文比較）の違い、空文字の原文、再作成時の範囲をテストで確認。
+- 最終検証: `npm run check`、全ユニット20 files / 214 tests、example build、docs build、比較 E2E 8件が成功。E2E 既知不安定性は今回の関連ケースでは発生しなかった。設計・実装・テストの最終独立レビューにP0/P1なし。実装・アーキテクチャレビューのP2として `ranges: undefined` がfallback範囲計算を指すことをコメントで説明する提案が残る。動作・完了を妨げない。

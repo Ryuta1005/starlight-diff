@@ -1,7 +1,7 @@
 ---
 import Content from 'virtual:starlight-diff/markdown-content';
+import { getStarlightRoute } from '../../../integration/astro/route-data.js';
 import { renderBodyDiff } from '../render-body-diff.js';
-import { getStarlightRoute } from '../route-data.js';
 import '../styles/body-diff.css';
 import { getEntry } from 'astro:content';
 import sourceDiffs from 'virtual:starlight-diff/diffs';

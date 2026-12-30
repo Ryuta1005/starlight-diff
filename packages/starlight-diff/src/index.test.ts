@@ -298,7 +298,7 @@ describe('starlightDiff', () => {
 
 		const moduleSource = astro.moduleSource(filesId);
 		assert.isDefined(moduleSource);
-		const serialized = moduleSource.match(/^const files = routeFileChanges\((.*)\);$/m);
+		const serialized = moduleSource.match(/^const files = routeFileChanges\((.*), routing\);$/m);
 		assert.isNotNull(serialized);
 		expect(JSON.parse(serialized[1])).toEqual({
 			added: [],

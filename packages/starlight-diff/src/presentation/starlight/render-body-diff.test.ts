@@ -122,7 +122,7 @@ describe('body differences', () => {
 		expect(
 			renderBodyDiff('<ol start="4"><li>Keep this</li><li>Keep this too</li></ol>', diff),
 		).toBe(
-			'<span class="starlight-diff-list-start-change" data-starlight-diff-toggle="inline-removed" data-pagefind-ignore>' +
+			'<span class="starlight-diff-list-start-change" data-starlight-diff-toggle="list-start-change" data-pagefind-ignore>' +
 				'<del class="starlight-diff-inline-removed">1 →</del>' +
 				'<ins class="starlight-diff-inline-added">4</ins>' +
 				'</span><ol start="4"><li>Keep this</li><li>Keep this too</li></ol>',
@@ -151,7 +151,7 @@ describe('body differences', () => {
 		expect(diff).toMatchObject({ edited: [[0, { kind: 'list-start', before: 1, after: 0 }]] });
 
 		expect(renderBodyDiff('<ol start="0"><li>Keep</li></ol>', diff)).toBe(
-			'<span class="starlight-diff-list-start-change" data-starlight-diff-toggle="inline-removed" data-pagefind-ignore>' +
+			'<span class="starlight-diff-list-start-change" data-starlight-diff-toggle="list-start-change" data-pagefind-ignore>' +
 				'<del class="starlight-diff-inline-removed">1 →</del>' +
 				'<ins class="starlight-diff-inline-added">0</ins>' +
 				'</span><ol start="0"><li>Keep</li></ol>',

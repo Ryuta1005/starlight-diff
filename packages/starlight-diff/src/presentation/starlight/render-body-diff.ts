@@ -1,11 +1,12 @@
 import { diffArrays, diffWordsWithSpace } from 'diff';
-import type { Element, ElementContent, RootContent } from 'hast';
+import type { Element, ElementContent, Root, RootContent } from 'hast';
 import { fromHtml } from 'hast-util-from-html';
 import { toHtml } from 'hast-util-to-html';
 import type { BodyDiff } from '../../comparison/domain/plan-body-diff.js';
 import {
 	ascendingListStart,
 	blockSignature,
+	listItems,
 	normalizeQuotes,
 	text,
 } from '../../markup/block-signature.js';
@@ -58,7 +59,18 @@ function element(
 	};
 }
 
-function inlineDiff(current: Element, previous: Element) {
+function removedInlineText(value: string): Element {
+	return element(
+		'del',
+		'starlight-diff-inline-removed',
+		[{ type: 'text', value }],
+		'inline-removed',
+	);
+}
+
+// Rewrites the rendered paragraph in place against the old one's text, because the rendered
+// text, not the source, is what the reader sees. Returns false when nothing differs.
+function applyInlineDiff(current: Element, previous: Element) {
 	const oldText = text(previous);
 	let oldOffset = 0;
 	const parts = diffWordsWithSpace(normalizeQuotes(oldText), normalizeQuotes(text(current))).map(
@@ -86,14 +98,7 @@ function inlineDiff(current: Element, previous: Element) {
 			while (offset < child.value.length && index < parts.length) {
 				const part = parts[index];
 				if (part.removed) {
-					result.push(
-						element(
-							'del',
-							'starlight-diff-inline-removed',
-							[{ type: 'text', value: part.value }],
-							'inline-removed',
-						),
-					);
+					result.push(removedInlineText(part.value));
 					index++;
 					continue;
 				}
@@ -119,26 +124,16 @@ function inlineDiff(current: Element, previous: Element) {
 	if (descendants(current, (node) => node.tagName === 'img').length) return false;
 	rewrite(current);
 	for (const part of parts.slice(index)) {
-		if (part.removed)
-			(last ?? current.children).push(
-				element(
-					'del',
-					'starlight-diff-inline-removed',
-					[{ type: 'text', value: part.value }],
-					'inline-removed',
-				),
-			);
+		if (part.removed) (last ?? current.children).push(removedInlineText(part.value));
 	}
 	return true;
 }
 
-function listDiff(current: Element, previous: Element) {
-	const items = (list: Element) =>
-		list.children.filter(
-			(child): child is Element => child.type === 'element' && child.tagName === 'li',
-		);
-	const oldItems = items(previous);
-	const newItems = items(current);
+// Matches the rendered list items to the old ones and marks removed and added items in place.
+// Returns false when no item differs.
+function applyListDiff(current: Element, previous: Element) {
+	const oldItems = listItems(previous);
+	const newItems = listItems(current);
 	const edits = diffArrays(oldItems, newItems, {
 		comparator: (a, b) => signature(a) === signature(b),
 	});
@@ -183,35 +178,79 @@ function listDiff(current: Element, previous: Element) {
 	return true;
 }
 
+type PlannedEdit = Extract<BodyDiff<Element>, object>['edited'][number][1];
+
+// Maps each planned block to the rendered top-level node with the same signature, in order.
+// A block with no counterpart, such as one another plugin removed, stays undecorated:
+// the current body is shown as rendered rather than guessing where the change belongs.
+function locateBlocks(root: Root, blockSignatures: string[]): Map<number, number> {
+	const elements = root.children.flatMap((node, index) =>
+		node.type === 'element' ? [{ node, index }] : [],
+	);
+	const rootIndexByBlock = new Map<number, number>();
+	let cursor = 0;
+	for (const [blockIndex, key] of blockSignatures.entries()) {
+		const found = elements.findIndex(
+			({ node }, candidate) => candidate >= cursor && signature(node) === key,
+		);
+		if (found < 0) continue;
+		rootIndexByBlock.set(blockIndex, elements[found].index);
+		cursor = found + 1;
+	}
+	return rootIndexByBlock;
+}
+
+// Removed blocks go before the first located block at or after their anchor, or at the end.
+function placeDeletions(
+	deleted: Extract<BodyDiff<Element>, object>['deleted'],
+	rootIndexByBlock: Map<number, number>,
+	rootLength: number,
+): Map<number, ElementContent[]> {
+	const located = [...rootIndexByBlock];
+	const insertions = new Map<number, ElementContent[]>();
+	for (const deletion of deleted) {
+		const anchor = located.find(([blockIndex]) => blockIndex >= deletion.anchor)?.[1] ?? rootLength;
+		const siblings = insertions.get(anchor) ?? [];
+		siblings.push(...deletion.nodes.flatMap(removedContent));
+		insertions.set(anchor, siblings);
+	}
+	return insertions;
+}
+
+function listStartNote(before: number, after: number): Element {
+	const change = element(
+		'span',
+		'starlight-diff-list-start-change',
+		[
+			element('del', 'starlight-diff-inline-removed', [{ type: 'text', value: `${before} →` }]),
+			element('ins', 'starlight-diff-inline-added', [{ type: 'text', value: String(after) }]),
+		],
+		'list-start-change',
+	);
+	change.properties.dataPagefindIgnore = true;
+	return change;
+}
+
+// Another plugin may renumber the rendered list, so the note is shown only while the
+// rendered start still matches the planned one.
+function plannedListStartChange(
+	node: Element,
+	edit: Extract<PlannedEdit, { kind: 'list-start' }>,
+): Element | undefined {
+	if (ascendingListStart(node) !== edit.after) return;
+	return listStartNote(edit.before, edit.after);
+}
+
 export function renderBodyDiff(html: string, diff: BodyDiff<Element>): string {
 	if (diff === 'new-page')
 		return html.trim()
 			? `<div class="starlight-diff-added" data-starlight-diff-toggle="added-wrapper">${html}</div>`
 			: html;
 	const root = fromHtml(html, { fragment: true });
-	const elements = root.children.flatMap((node, index) =>
-		node.type === 'element' ? [{ node, index }] : [],
-	);
-	const indices = new Map<number, number>();
-	let cursor = 0;
-	for (const [index, key] of diff.blocks.entries()) {
-		const found = elements.findIndex(
-			({ node }, candidate) => candidate >= cursor && signature(node) === key,
-		);
-		if (found < 0) continue;
-		indices.set(index, elements[found].index);
-		cursor = found + 1;
-	}
-	const additions = new Set(diff.added.map((index) => indices.get(index)));
-	const insertions = new Map<number, ElementContent[]>();
-	const edits = new Map(diff.edited.map(([index, edit]) => [indices.get(index), edit]));
-	for (const deletion of diff.deleted) {
-		const anchor =
-			[...indices].find(([index]) => index >= deletion.anchor)?.[1] ?? root.children.length;
-		const siblings = insertions.get(anchor) ?? [];
-		siblings.push(...deletion.nodes.flatMap(removedContent));
-		insertions.set(anchor, siblings);
-	}
+	const rootIndexByBlock = locateBlocks(root, diff.blocks);
+	const additions = new Set(diff.added.map((index) => rootIndexByBlock.get(index)));
+	const edits = new Map(diff.edited.map(([index, edit]) => [rootIndexByBlock.get(index), edit]));
+	const insertions = placeDeletions(diff.deleted, rootIndexByBlock, root.children.length);
 	let changed = insertions.size > 0;
 	const output: RootContent[] = [];
 	let added: Element | undefined;
@@ -228,27 +267,14 @@ export function renderBodyDiff(html: string, diff: BodyDiff<Element>): string {
 		const edit = edits.get(index);
 		if (edit && node.type === 'element') {
 			if (edit.kind === 'list-start') {
-				if (ascendingListStart(node) === edit.after) {
-					const marker = element(
-						'span',
-						'starlight-diff-list-start-change',
-						[
-							element('del', 'starlight-diff-inline-removed', [
-								{ type: 'text', value: `${edit.before} →` },
-							]),
-							element('ins', 'starlight-diff-inline-added', [
-								{ type: 'text', value: String(edit.after) },
-							]),
-						],
-						'inline-removed',
-					);
-					marker.properties.dataPagefindIgnore = true;
-					output.push(marker);
+				const note = plannedListStartChange(node, edit);
+				if (note) {
+					output.push(note);
 					changed = true;
 				}
 			} else {
-				const renderEdit = edit.kind === 'paragraph' ? inlineDiff : listDiff;
-				changed = renderEdit(node, edit.before) || changed;
+				const applyEdit = edit.kind === 'paragraph' ? applyInlineDiff : applyListDiff;
+				changed = applyEdit(node, edit.before) || changed;
 			}
 		}
 		if (node.type === 'element' && additions.has(index)) {

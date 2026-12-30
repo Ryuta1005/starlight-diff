@@ -1,5 +1,5 @@
 import type { StarlightRouteData } from '@astrojs/starlight/route-data';
-import type { DeletedSource, FileChanges } from '../../comparison/application/prepare-diffs.js';
+import type { DeletedSource, FileChanges } from '../../comparison/application/prepare-diffs';
 
 export type DeletedDocument = Omit<DeletedSource, 'slug'> & {
 	id: string;

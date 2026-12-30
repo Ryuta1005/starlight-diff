@@ -1,9 +1,9 @@
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { expect, test } from '../diff-fixture.js';
-import { document, sources, write } from '../document-fixture.js';
-import { openLivePage } from '../live-page.js';
+import { expect, test } from '../diff-fixture';
+import { document, sources, write } from '../document-fixture';
+import { openLivePage } from '../live-page';
 
 const draftDocuments = [
 	{ path: `${sources}/.draft.md`, title: 'Root draft', body: 'Registered root dotfile.' },

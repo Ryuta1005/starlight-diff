@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderDeletedMarkdown } from './render-deleted-markdown.js';
+import { renderDeletedMarkdown } from './render-deleted-markdown';
 
 describe('deleted Markdown rendering', () => {
 	it('renders static historical text and uses matching anchors in the table of contents', () => {

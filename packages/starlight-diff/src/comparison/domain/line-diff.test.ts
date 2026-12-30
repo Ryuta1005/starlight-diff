@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { collectLineChanges } from './line-diff.js';
+import { collectLineChanges } from './line-diff';
 
 describe('source line changes', () => {
 	it('preserves empty rows, separate changes and a final line without a newline', () => {

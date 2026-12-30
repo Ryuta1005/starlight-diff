@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { expect, test } from '../diff-fixture.js';
+import { expect, test } from '../diff-fixture';
 
 const sourcePath = 'src/content/docs/ja/config-toggle.md';
 const diffSelector =

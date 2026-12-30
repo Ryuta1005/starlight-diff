@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { markdownBody } from '../../../markup/parse-markdown.js';
-import { readMetadata } from './markdown-reader.js';
+import { markdownBody } from '../../../markup/parse-markdown';
+import { readMetadata } from './markdown-reader';
 
 describe('archived Markdown metadata', () => {
 	it.each([

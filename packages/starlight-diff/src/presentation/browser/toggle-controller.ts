@@ -1,5 +1,5 @@
-import { releaseBodyDiff, setBodyDiffVisibility } from './toggle-body.js';
-import { readToggleState, writeToggleState } from './toggle-state.js';
+import { releaseBodyDiff, setBodyDiffVisibility } from './toggle-body';
+import { readToggleState, writeToggleState } from './toggle-state';
 
 export interface ToggleConfig {
 	base?: string;

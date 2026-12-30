@@ -1,4 +1,4 @@
-import type { SourceChange } from '../../domain/document-change.js';
+import type { SourceChange } from '../../domain/document-change';
 
 export interface ComparisonProject {
 	root: URL;

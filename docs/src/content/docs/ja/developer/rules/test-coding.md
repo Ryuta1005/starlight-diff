@@ -80,7 +80,7 @@ E2E のケース本体では、原則として `if` などで前提、操作、�
 次の例は、変更がないサイトで差分表示をオフにすると、通常のサイドバー項目が戻ることを確認する。
 
 ```ts
-import { expect, test } from '../diff-fixture.js';
+import { expect, test } from '../diff-fixture';
 
 test('差分表示をオフにすると変更なしの項目がサイドバーに戻る', {
 	tag: '@003-FR-004',

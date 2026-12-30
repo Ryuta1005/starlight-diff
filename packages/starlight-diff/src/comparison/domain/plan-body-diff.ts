@@ -1,5 +1,5 @@
 import { diffArrays, diffWordsWithSpace } from 'diff';
-import { collectLineChanges } from './line-diff.js';
+import { collectLineChanges } from './line-diff';
 
 // The original node travels with a deletion or edit so the renderer can recover its markup.
 export interface SourceBlock<Node> {

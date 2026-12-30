@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { test as base } from '@playwright/test';
-import { createFixtureSite, type DiffFixtureOptions, defaultBase } from './fixture-site.js';
+import { createFixtureSite, type DiffFixtureOptions, defaultBase } from './fixture-site';
 
 const run = promisify(execFile);
 const workspace = fileURLToPath(new URL('../../../', import.meta.url));

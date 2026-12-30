@@ -1,10 +1,10 @@
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from '../diff-fixture.js';
-import { document, sources, write } from '../document-fixture.js';
-import type { DiffFixtureOptions } from '../fixture-site.js';
-import { openLivePage } from '../live-page.js';
+import { expect, test } from '../diff-fixture';
+import { document, sources, write } from '../document-fixture';
+import type { DiffFixtureOptions } from '../fixture-site';
+import { openLivePage } from '../live-page';
 
 const sidebarTags = { tag: '@002-FR-001' };
 const rulesDirectory = `${sources}/developer/rules`;

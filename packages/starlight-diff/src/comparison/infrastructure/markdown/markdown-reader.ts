@@ -1,9 +1,9 @@
 import { createRequire } from 'node:module';
 import type { Element } from 'hast';
 import { toHtml } from 'hast-util-to-html';
-import { ascendingListStart, blockSignature, text } from '../../../markup/block-signature.js';
-import { markdownBody } from '../../../markup/parse-markdown.js';
-import type { MarkdownReader } from '../../application/ports/markdown-reader.js';
+import { ascendingListStart, blockSignature, text } from '../../../markup/block-signature';
+import { markdownBody } from '../../../markup/parse-markdown';
+import type { MarkdownReader } from '../../application/ports/markdown-reader';
 
 const require = createRequire(import.meta.url);
 

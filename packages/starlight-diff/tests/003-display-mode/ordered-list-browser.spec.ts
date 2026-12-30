@@ -1,5 +1,5 @@
-import { expect, test } from '../diff-fixture.js';
-import { document, sources, write } from '../document-fixture.js';
+import { expect, test } from '../diff-fixture';
+import { document, sources, write } from '../document-fixture';
 
 const fixtureModes = [
 	{

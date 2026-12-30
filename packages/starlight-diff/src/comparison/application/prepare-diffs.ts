@@ -1,14 +1,14 @@
 import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { classifyDocument } from '../domain/document-change.js';
-import { type BodyDiff, planBodyDiff } from '../domain/plan-body-diff.js';
-import { resolveDocsPath } from './document-source-path.js';
+import { classifyDocument } from '../domain/document-change';
+import { type BodyDiff, planBodyDiff } from '../domain/plan-body-diff';
+import { resolveDocsPath } from './document-source-path';
 import type {
 	ChangedSourceReader,
 	ComparisonProject,
 	SourceOptions,
-} from './ports/changed-source-reader.js';
-import type { MarkdownReader } from './ports/markdown-reader.js';
+} from './ports/changed-source-reader';
+import type { MarkdownReader } from './ports/markdown-reader';
 
 export interface ComparisonOptions extends SourceOptions {
 	filesOnly?: boolean;

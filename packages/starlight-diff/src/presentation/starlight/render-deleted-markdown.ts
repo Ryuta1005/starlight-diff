@@ -1,8 +1,8 @@
 import type { MarkdownHeading } from 'astro';
 import type { ElementContent, RootContent } from 'hast';
 import { toHtml } from 'hast-util-to-html';
-import { text } from '../../markup/block-signature.js';
-import { markdownBody } from '../../markup/parse-markdown.js';
+import { text } from '../../markup/block-signature';
+import { markdownBody } from '../../markup/parse-markdown';
 
 // Render historical markup without reviving its links, images, or controls.
 export function removedContent(node: RootContent): ElementContent[] {

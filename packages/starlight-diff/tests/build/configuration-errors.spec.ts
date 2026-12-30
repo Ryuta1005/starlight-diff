@@ -1,4 +1,4 @@
-import { expect, test } from '../diff-fixture.js';
+import { expect, test } from '../diff-fixture';
 
 test('fails the Astro build when the configured branch does not exist', {
 	tag: '@005-FR-007',

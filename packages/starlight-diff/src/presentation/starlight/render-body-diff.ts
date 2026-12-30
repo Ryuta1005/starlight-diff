@@ -2,15 +2,15 @@ import { diffArrays, diffWordsWithSpace } from 'diff';
 import type { Element, ElementContent, Root, RootContent } from 'hast';
 import { fromHtml } from 'hast-util-from-html';
 import { toHtml } from 'hast-util-to-html';
-import type { BodyDiff } from '../../comparison/domain/plan-body-diff.js';
+import type { BodyDiff } from '../../comparison/domain/plan-body-diff';
 import {
 	ascendingListStart,
 	blockSignature,
 	listItems,
 	normalizeQuotes,
 	text,
-} from '../../markup/block-signature.js';
-import { removedContent } from './render-deleted-markdown.js';
+} from '../../markup/block-signature';
+import { removedContent } from './render-deleted-markdown';
 
 function classes(node: Element): string[] {
 	const value = node.properties.className;

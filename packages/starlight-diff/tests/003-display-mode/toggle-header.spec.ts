@@ -414,6 +414,22 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 				await page.getByRole('link', { name: historicalHeading }).click();
 				await expect(page).toHaveURL(`${archiveUrl}#section-1`);
 			});
+
+			const skipLink = page.getByRole('link', { name: 'コンテンツにスキップ' });
+			const destination = page.locator('main :target');
+			await test.step('With diff off, skipping to content reaches the deletion notice', async () => {
+				await toggle.click();
+				await skipLink.press('Enter');
+				await expect(destination).toBeVisible();
+				await expect(destination).toHaveText(notice);
+			});
+			await test.step('With diff back on, skipping to content reaches the archived heading', async () => {
+				await toggle.click();
+				await skipLink.press('Enter');
+				await expect(destination).toBeVisible();
+				await expect(destination).toHaveRole('heading');
+				await expect(destination).toHaveText('Retired guide');
+			});
 		});
 
 		test(`returns 404 without a notice or toggle for an unknown archive in both modes (${mode})`, {

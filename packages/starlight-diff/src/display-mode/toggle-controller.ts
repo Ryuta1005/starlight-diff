@@ -61,6 +61,11 @@ function syncReadingMode(root: Document, visible: boolean) {
 	const notice = root.querySelector<HTMLElement>('[data-starlight-diff-notice]');
 	if (!notice) return;
 	root.title = visible ? (notice.dataset.starlightDiffNotice ?? root.title) : notice.textContent;
+	// Starlight's default skip link targets the page title, which is hidden in reading mode.
+	const skipLink = root.querySelector('a.sl-skip-link');
+	const noticeHref = `#${notice.id}`;
+	if (skipLink?.getAttribute('href') === (visible ? noticeHref : '#_top'))
+		skipLink.setAttribute('href', visible ? '#_top' : noticeHref);
 	// ClientRouter copies the title once after navigation. Leave its pending announcement alone.
 	for (const announcer of root.querySelectorAll('body > .astro-route-announcer')) {
 		if (announcer.textContent && announcer.textContent !== root.title)

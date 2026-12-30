@@ -149,6 +149,21 @@ describe('toggle controller', () => {
 		expect(document.title).toBe('Deleted');
 	});
 
+	it('targets the notice with diff saved off and the archive title when re-enabled', () => {
+		document.body.insertAdjacentHTML(
+			'afterbegin',
+			`<a class="sl-skip-link" href="#_top">Skip to content</a>
+			<h1 id="_top">Archive</h1>
+			<p id="starlight-diff-notice" data-starlight-diff-notice="Archive">Deleted</p>`,
+		);
+		window.localStorage.setItem(storageKey, 'off');
+		initializeToggleController(config);
+		const skipLink = element<HTMLAnchorElement>('a');
+		expect(skipLink.hash).toBe('#starlight-diff-notice');
+		element('button').click();
+		expect(skipLink.hash).toBe('#_top');
+	});
+
 	it('updates an existing route announcement without filling a pending announcement', () => {
 		document.body.insertAdjacentHTML(
 			'beforeend',

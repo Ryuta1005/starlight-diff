@@ -39,7 +39,7 @@ const { html, headings } = renderDeletedBody(document.body);
 	}}
 	headings={headings}
 >
-	<p data-starlight-diff-notice={title}>{notice}</p>
+	<p id="starlight-diff-notice" tabindex="-1" data-starlight-diff-notice={title}>{notice}</p>
 	<script is:inline>
 	// Match the saved mode even before the controller module has loaded.
 	if (document.documentElement.dataset.starlightDiff === 'on') {

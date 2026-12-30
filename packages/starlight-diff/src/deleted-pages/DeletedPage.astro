@@ -20,15 +20,48 @@ const { id, locale } = Astro.props.archiveKey ?? Astro.params;
 const document = await getDeletedPage(id, locale, Astro.locals);
 if (!document) return new Response(null, { status: 404 });
 Astro.locals.starlightDiffDeletedPage = true;
+const title = document.title ?? document.path;
+const notice =
+	Astro.currentLocale === 'ja'
+		? 'このページは削除されています。差分表示を ON にすると閲覧できます'
+		: 'This page has been deleted. Turn on Show diffs to read it.';
 const { html, headings } = renderDeletedBody(document.body);
 ---
 
 <StarlightPage
-	frontmatter={{ title: document.title ?? document.path, pagefind: false }}
+	frontmatter={{
+		title,
+		pagefind: false,
+		head: [
+			{ tag: 'title', content: notice },
+			{ tag: 'meta', attrs: { name: 'starlight-diff-archive', content: 'true' } },
+		],
+	}}
 	headings={headings}
 >
+	<p data-starlight-diff-notice={title}>{notice}</p>
+	<script is:inline>
+	// Match the saved mode even before the controller module has loaded.
+	if (document.documentElement.dataset.starlightDiff === 'on') {
+		document.title = document.querySelector(
+			'[data-starlight-diff-notice]',
+		).dataset.starlightDiffNotice;
+	}
+	</script>
 	<div class="deleted-page"><Fragment set:html={html} /></div>
 </StarlightPage>
+
+<style is:global>
+html[data-starlight-diff="on"] [data-starlight-diff-notice],
+html[data-starlight-diff="off"]:has(meta[name="starlight-diff-archive"])
+	:is(main h1, .deleted-page, starlight-toc, mobile-starlight-toc) {
+	display: none;
+}
+
+html:has(meta[name="starlight-diff-archive"]) .deleted-page {
+	margin-top: 0;
+}
+</style>
 
 <style>
 .deleted-page {

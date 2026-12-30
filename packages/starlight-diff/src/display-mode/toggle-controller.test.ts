@@ -134,6 +134,21 @@ describe('toggle controller', () => {
 		expect(element('.sl-markdown-content').textContent).toBe('OldNew');
 	});
 
+	it('restores the author label or the implicit name and switches the archive title', () => {
+		document.body.insertAdjacentHTML(
+			'beforeend',
+			'<a data-starlight-diff-label="Home (Added)">Home</a><a aria-label="Custom" data-starlight-diff-original-label="Custom" data-starlight-diff-label="Custom (Modified)">Title</a><p data-starlight-diff-notice="Previous title">Deleted</p>',
+		);
+		initializeToggleController(config);
+		const labels = () =>
+			Array.from(document.querySelectorAll('a'), (a) => a.getAttribute('aria-label'));
+		expect(labels()).toEqual(['Home (Added)', 'Custom (Modified)']);
+		expect(document.title).toBe('Previous title');
+		element('button').click();
+		expect(labels()).toEqual([null, 'Custom']);
+		expect(document.title).toBe('Deleted');
+	});
+
 	it('uses the header fallback when the theme toggle is hidden or the narrow menu is closed', async () => {
 		document.body.innerHTML =
 			'<div class="theme-actions"><button data-starlight-diff-toggle-button>Theme</button></div>' +

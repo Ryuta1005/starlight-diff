@@ -4,78 +4,107 @@ import { expect, test } from '../diff-fixture';
 import { document, sources, write } from '../document-fixture';
 import { openLivePage } from '../live-page';
 
-test('marks added and deleted documents in their existing sidebar section', {
-	tag: ['@002-FR-001', '@002-NFR-001'],
+test('marks additions in their section and opens deleted documents from a separate group', {
+	tag: ['@002-FR-001', '@002-NFR-001', '@003-FR-004'],
 }, async ({ diffFixture, page }) => {
 	const removedPath = `${sources}/developer/rules/retired.md`;
 	const untitledPath = `${sources}/developer/rules/no-title.md`;
-	const fixture = await diffFixture(
-		async (root) => {
-			await write(
-				root,
-				removedPath,
-				document(
-					'title: "Retired guide: Setup"',
-					'## Setup\n\nEarlier instructions.\n\n## Setup\n\n- An old step.\n\n[Old link](/old/) and ![Old image](old.png).',
-				),
-			);
-			await write(root, untitledPath, 'Earlier content with no title.\n');
-		},
-		{ defaultVisible: false },
-	);
-	await fixture.git('rm', `docs/${removedPath}`, `docs/${untitledPath}`);
-	await write(
-		fixture.siteRoot,
-		`${sources}/developer/rules/new-navigation.md`,
-		document('title: New guide\nslug: ja/new-navigation-slug', 'New guide content.'),
-	);
-	const built = await fixture.build();
-	expect(built.code, built.stdout + built.stderr).toBe(0);
-	const origin = await fixture.preview();
-	await page.goto(`${origin}/ja/developer/rules/`);
+	await test.step('Given a built site with one new guide and two removed guides, initially off', async () => {
+		const fixture = await diffFixture(
+			async (root) => {
+				await write(
+					root,
+					removedPath,
+					document(
+						'title: "Retired guide: Setup"',
+						'## Setup\n\nEarlier instructions.\n\n## Setup\n\n- An old step.\n\n[Old link](/old/) and ![Old image](old.png).',
+					),
+				);
+				await write(root, untitledPath, 'Earlier content with no title.\n');
+			},
+			{ defaultVisible: false },
+		);
+		await fixture.git('rm', `docs/${removedPath}`, `docs/${untitledPath}`);
+		await write(
+			fixture.siteRoot,
+			`${sources}/developer/rules/new-navigation.md`,
+			document('title: New guide\nslug: ja/new-navigation-slug', 'New guide content.'),
+		);
+		const built = await fixture.build();
+		expect(built.code, built.stdout + built.stderr).toBe(0);
+		const origin = await fixture.preview();
+		await page.goto(`${origin}/ja/developer/rules/`);
+	});
 	const sidebar = page.locator('#starlight__sidebar');
+	const toggle = page.getByRole('button', { name: '本文の差分表示' });
 	const section = sidebar.locator('details').filter({
 		has: page.locator(':scope > summary').getByText('rules', { exact: true }),
 	});
 	const unchanged = section.getByRole('link', { name: '開発ルール' });
-	await expect(unchanged).toBeVisible();
-	await expect(unchanged).not.toHaveAttribute('data-starlight-diff');
-	await expect(sidebar.locator('summary').getByText(/^(追加|削除)$/)).toHaveCount(0);
-	await expect(sidebar.getByRole('link', { name: 'New guide' })).toHaveCount(1);
-	const addedLink = section
-		.locator('a[data-starlight-diff="added"]')
-		.filter({ hasText: 'New guide' });
-	const deletedLink = section
-		.locator('a[data-starlight-diff="deleted"]')
-		.filter({ hasText: 'Retired guide: Setup' });
-	await expect(addedLink).toBeVisible();
-	await expect(deletedLink).toBeVisible();
-	await expect(section.getByRole('link', { name: 'ja/developer/rules/no-title.md' })).toBeVisible();
-	const marker = (node: Element) => getComputedStyle(node, '::before').content;
-	expect(await addedLink.evaluate(marker)).toContain('U');
-	expect(await deletedLink.evaluate(marker)).toContain('D');
-	expect(await addedLink.evaluate((node) => getComputedStyle(node).color)).not.toBe(
-		await deletedLink.evaluate((node) => getComputedStyle(node).color),
-	);
-	await addedLink.click();
-	await expect(page).toHaveURL(/\/ja\/new-navigation-slug\/$/);
-	await expect(page.locator('main .sl-markdown-content')).toContainText('New guide content.');
-	await expect(addedLink).toHaveAttribute('aria-current', 'page');
-	await deletedLink.click();
-	await expect(page).toHaveURL(/\/ja\/diff\/deleted\//);
-	await expect(page.locator('main h1')).toHaveText('Retired guide: Setup');
-	await expect(deletedLink).toHaveAttribute('aria-current', 'page');
+	const addedLink = section.locator('a[href="/ja/new-navigation-slug/"]');
+	const deletedGroup = sidebar.locator('details').filter({
+		has: page.getByText('削除されたページ', { exact: true }),
+	});
 	const body = page.locator('main .sl-markdown-content');
-	await expect(body).toContainText('Earlier instructions.');
-	await expect(body.getByRole('listitem')).toHaveText('An old step.');
-	await expect(body).toContainText('Old link and Old image.');
-	await expect(body.locator('a, img')).toHaveCount(0);
-	const toc = page.locator('starlight-toc');
-	const headings = toc.getByRole('link', { name: 'Setup' });
-	await expect(headings).toHaveCount(2);
-	await headings.nth(1).click();
-	await expect(page).toHaveURL(/#section-2$/);
-	await expect(body.locator('#section-2')).toHaveText('Setup');
+	const headings = page.locator('starlight-toc').getByRole('link', { name: 'Setup' });
+	const deletedLink = deletedGroup.getByRole('link', { name: /Retired guide: Setup/ });
+	const untitled = deletedGroup.getByRole('link', { name: /ja\/developer\/rules\/no-title.md/ });
+
+	await test.step('Given the original sidebar and no accessible deletion links', async () => {
+		await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+		await expect(unchanged).toBeVisible();
+		await expect(unchanged).not.toHaveAttribute('data-starlight-diff');
+		await expect(sidebar.locator('summary').getByText(/^(追加|削除)$/)).toHaveCount(0);
+		await expect(sidebar.getByRole('link', { name: 'New guide', exact: true })).toHaveCount(1);
+		await expect(deletedGroup).toBeHidden();
+		await expect(sidebar.getByRole('link', { name: /Retired guide|no-title/ })).toHaveCount(0);
+	});
+	await test.step('When the reader turns diff on', () => toggle.click());
+	await test.step('Then the new and deleted guides have distinct visual and accessible markers', async () => {
+		await expect(unchanged).toBeHidden();
+		await expect(addedLink).toHaveAccessibleName(/New guide.*追加/);
+		await expect(deletedLink).toHaveAccessibleName('Retired guide: Setup developer/rules/ (削除)');
+		await expect(untitled).toBeVisible();
+		await expect(addedLink).toBeVisible();
+		await expect(deletedLink).toBeVisible();
+
+		const marker = (node: Element) => getComputedStyle(node, '::before').content;
+		expect(await addedLink.evaluate(marker)).toContain('U');
+		expect(await deletedLink.evaluate(marker)).toContain('D');
+		expect(await addedLink.evaluate((node) => getComputedStyle(node).color)).not.toBe(
+			await deletedLink.evaluate((node) => getComputedStyle(node).color),
+		);
+	});
+	await test.step('When the reader opens the new guide', () => addedLink.click());
+	await test.step('Then its custom route is current and shows the new text', async () => {
+		await expect(page).toHaveURL(/\/ja\/new-navigation-slug\/$/);
+		await expect(page.locator('main .sl-markdown-content')).toContainText('New guide content.');
+		await expect(addedLink).toHaveAttribute('aria-current', 'page');
+	});
+	await test.step('When the reader opens the deleted guide', () => deletedLink.click());
+	await test.step('Then its archive has static content and two distinct table of contents links', async () => {
+		await expect(page).toHaveURL(/\/ja\/diff\/deleted\//);
+		await expect(page.locator('main h1')).toHaveText('Retired guide: Setup');
+		await expect(deletedLink).toHaveAttribute('aria-current', 'page');
+
+		await expect(body).toContainText('Earlier instructions.');
+		await expect(body.getByRole('listitem')).toHaveText('An old step.');
+		await expect(body).toContainText('Old link and Old image.');
+		await expect(body.locator('a, img')).toHaveCount(0);
+
+		await expect(headings).toHaveCount(2);
+	});
+	await test.step('When the reader follows the second table of contents link', () =>
+		headings.nth(1).click());
+	await test.step('Then it targets the second heading', async () => {
+		await expect(page).toHaveURL(/#section-2$/);
+		await expect(body.locator('#section-2')).toHaveText('Setup');
+	});
+	await test.step('When the reader opens the document without a title', () => untitled.click());
+	await test.step('Then the archive heading uses its source path', async () => {
+		await expect(page.locator('main h1')).toHaveText('ja/developer/rules/no-title.md');
+		await expect(body).toContainText('Earlier content with no title.');
+	});
 });
 
 test.describe('draft routes', () => {

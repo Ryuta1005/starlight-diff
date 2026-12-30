@@ -108,14 +108,20 @@ test('toggles added, removed, and inline changes reversibly without duplicating 
 	await expect(page.locator('main .sl-markdown-content')).toContainText('New page body.');
 	await expect(page.locator('main .sl-markdown-content .starlight-diff-added')).toHaveCount(0);
 
+	await expect(deletedPageLink).toBeHidden();
+	await newPageToggle.click();
 	await deletedPageLink.click();
 	const archivedToggle = page.getByRole('button', { name: '本文の差分表示' });
 	await expect(archivedToggle).toBeVisible();
+	await expect(archivedToggle).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByText('Archived baseline content.')).toBeVisible();
+	await archivedToggle.click();
 	await expect(archivedToggle).toHaveAttribute('aria-pressed', 'false');
-	await expect(page.locator('main .deleted-page')).toContainText('Archived baseline content.');
+	await expect(page.getByText('Archived baseline content.')).toBeHidden();
+	await expect(page.getByText('このページは削除されています。', { exact: false })).toBeVisible();
 	await archivedToggle.click();
 	await expect(archivedToggle).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.locator('main .deleted-page')).toContainText('Archived baseline content.');
+	await expect(page.getByText('Archived baseline content.')).toBeVisible();
 
 	await page.goto(`${origin}/ja/unchanged/`);
 	const unchangedToggle = page.getByRole('button', { name: '本文の差分表示' });

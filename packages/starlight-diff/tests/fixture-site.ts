@@ -15,6 +15,7 @@ const languages = {
 
 export interface DiffFixtureOptions {
 	sitePath?: string;
+	plugin?: boolean;
 	base?: string;
 	baseBranch?: string | null;
 	defaultVisible?: unknown;
@@ -62,16 +63,14 @@ function astroConfig(options: DiffFixtureOptions) {
 	};
 	return `import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
-import starlightDiff from 'starlight-diff';
-
-const plugin = ${JSON.stringify(plugin)};
+${options.plugin === false ? '' : "import starlightDiff from 'starlight-diff';"}
 export default defineConfig({
   base: ${JSON.stringify(base.endsWith('/') ? base.slice(0, -1) : base)},
   i18n: ${JSON.stringify(options.astroI18n)},
   build: ${JSON.stringify({ format: options.buildFormat })},
   cacheDir: './.astro/cache',
   vite: { cacheDir: './.astro/vite' },
-  integrations: [starlight({ ...${JSON.stringify(site)}, plugins: [starlightDiff(plugin)] })],
+  integrations: [starlight({ ...${JSON.stringify(site)}, plugins: [${options.plugin === false ? '' : `starlightDiff(${JSON.stringify(plugin)})`}] })],
 });
 `;
 }
@@ -81,7 +80,11 @@ export async function createFixtureSite(root: string, options: DiffFixtureOption
 	const manifest = {
 		private: true,
 		type: 'module',
-		dependencies: { astro: '*', '@astrojs/starlight': '*', 'starlight-diff': '*' },
+		dependencies: {
+			astro: '*',
+			'@astrojs/starlight': '*',
+			...(options.plugin === false ? {} : { 'starlight-diff': '*' }),
+		},
 	};
 	await writeSiteFile(root, 'package.json', JSON.stringify(manifest));
 	await writeSiteFile(root, 'astro.config.mjs', astroConfig(options));

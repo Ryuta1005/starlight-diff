@@ -30,7 +30,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./components/DiffToggle.astro": "./src/presentation/starlight/components/DiffToggle.astro"
+    "./components/DiffToggle.astro": "./src/display-mode/DiffToggle.astro"
   },
   "files": [
     "src",

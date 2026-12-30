@@ -1,4 +1,4 @@
-import { bodyDiffAttribute, bodyDiffClass } from '../ui/body-diff/markup';
+import { bodyDiffAttribute, bodyDiffClass } from '../presentation/ui/body-diff/markup';
 import {
 	additionWrapperSelector,
 	diffOnlySelector,

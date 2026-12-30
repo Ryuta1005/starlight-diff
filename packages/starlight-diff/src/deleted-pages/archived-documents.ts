@@ -7,7 +7,7 @@ export type DeletedDocument = Omit<DeletedSource, 'markdown'> & {
 	title?: string;
 	id: string;
 	locale?: string;
-	previousHref: string;
+	directory: string;
 	href: string;
 };
 
@@ -39,12 +39,17 @@ export function createFileChangesReader(
 			const entryId = slug ?? defaultEntryId(source.path);
 			const { locale } = slugToLocaleData(entryId);
 			const id = Buffer.from(source.sourcePath).toString('base64url');
+			// A custom slug may have a different locale and directory than the original file.
+			const folder = source.path.slice(0, source.path.lastIndexOf('/') + 1);
+			const prefix = slugToLocaleData(source.path).locale;
+			const directory =
+				prefix && folder.startsWith(`${prefix}/`) ? folder.slice(prefix.length + 1) : folder;
 			const document = {
 				...source,
 				title,
 				id,
 				locale,
-				previousHref: routeHref(entryId),
+				directory: directory || './',
 				href: routeHref(`${locale ? `${locale}/` : ''}diff/deleted/${id}`),
 			};
 			archives.set(id, { document, markdown });

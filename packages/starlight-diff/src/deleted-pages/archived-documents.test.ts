@@ -21,14 +21,14 @@ it('exposes only the current source status to the sidebar', () => {
 	expect(reader.files.changeFor('edit.md')).toBe('modified');
 	expect(reader.files.changeFor('other.md')).toBeUndefined();
 });
-it('resolves the locale and previous URL of a deleted page from its custom slug', () => {
+it('uses the slug locale for the URL and the source path for the directory', () => {
 	const reader = createFileChangesReader(
 		{
 			diffs: {},
 			deleted: [
 				{
-					path: 'en/guide.md',
-					sourcePath: 'src/en/guide.md',
+					path: 'en/design/guide.md',
+					sourcePath: 'src/en/design/guide.md',
 					markdown: '---\nslug: ja/archived-guide\n---\n# Guide',
 				},
 			],
@@ -37,7 +37,7 @@ it('resolves the locale and previous URL of a deleted page from its custom slug'
 	);
 
 	expect(reader.files.deleted).toMatchObject([
-		{ locale: 'ja', previousHref: '/ja/archived-guide/' },
+		{ locale: 'ja', directory: 'design/', href: expect.stringMatching(/^\/ja\/diff\/deleted\//) },
 	]);
 });
 it('lists deleted routes without parsing bodies and returns a tree only for a matching page', () => {
@@ -55,6 +55,7 @@ it('lists deleted routes without parsing bodies and returns a tree only for a ma
 	);
 	const [archive] = reader.files.deleted;
 
+	expect(archive.directory).toBe('./');
 	expect(archive).not.toHaveProperty('markdown');
 	expect(archive).not.toHaveProperty('body');
 	expect(reader.getDeletedPage(archive.id, 'en')).toBeUndefined();

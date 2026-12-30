@@ -2,7 +2,6 @@ import { releaseBodyDiff, setBodyDiffVisibility } from './toggle-body';
 import { readToggleState, writeToggleState } from './toggle-state';
 
 export interface ToggleConfig {
-	base?: string;
 	comparisonEnabled: boolean;
 	defaultVisible?: boolean;
 	storageKey?: string;
@@ -61,6 +60,24 @@ function syncToggleVisibility(): void {
 		if (fallback.hidden !== hideFallback) fallback.hidden = hideFallback;
 }
 
+function syncReadingMode(root: Document, visible: boolean) {
+	for (const link of root.querySelectorAll<HTMLAnchorElement>('a[data-starlight-diff-label]')) {
+		const label = visible
+			? link.dataset.starlightDiffLabel
+			: link.dataset.starlightDiffOriginalLabel;
+		if (label === undefined) link.removeAttribute('aria-label');
+		else link.setAttribute('aria-label', label);
+	}
+	const notice = root.querySelector<HTMLElement>('[data-starlight-diff-notice]');
+	if (!notice) return;
+	root.title = visible ? (notice.dataset.starlightDiffNotice ?? root.title) : notice.textContent;
+	// ClientRouter copies the title once after navigation. Leave its pending announcement alone.
+	for (const announcer of root.querySelectorAll('body > .astro-route-announcer')) {
+		if (announcer.textContent && announcer.textContent !== root.title)
+			announcer.textContent = root.title;
+	}
+}
+
 function syncPage(
 	config: ToggleConfig,
 	visible: boolean,
@@ -70,6 +87,7 @@ function syncPage(
 	root.documentElement.dataset.starlightDiff = visible ? 'on' : 'off';
 	for (const body of root.querySelectorAll<HTMLElement>(bodySelector))
 		setBodyDiffVisibility(body, visible);
+	syncReadingMode(root, visible);
 	syncButtons(visible, root);
 	if (persist && config.storageKey !== undefined)
 		writeToggleState(browserStorage(), config.storageKey, visible);

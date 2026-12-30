@@ -153,36 +153,31 @@ describe('starlightDiff', () => {
 		);
 	});
 
+	function deletedRoute(command: string, hasRouteMiddleware: boolean) {
+		const { integration } = makeContext({}, { baseBranch: 'baseline' }, hasRouteMiddleware);
+		const injectRoute = vi.fn();
+		integration.hooks['astro:config:setup']?.({
+			command,
+			updateConfig: vi.fn(),
+			injectRoute,
+			injectScript: vi.fn(),
+		} as never);
+		return injectRoute;
+	}
+
 	it.each([
-		['build', true],
-		['dev', true],
-		['build', false],
-		['dev', false],
-	] as const)(
-		'registers deleted routes in %s only with route middleware support (%s)',
-		(command, hasRouteMiddleware) => {
-			const { integration } = makeContext({}, { baseBranch: 'baseline' }, hasRouteMiddleware);
-			const injectRoute = vi.fn();
-			integration.hooks['astro:config:setup']?.({
-				command,
-				updateConfig: vi.fn(),
-				injectRoute,
-				injectScript: vi.fn(),
-			} as never);
-			if (hasRouteMiddleware) {
-				expect(injectRoute).toHaveBeenCalledExactlyOnceWith({
-					pattern: '/[...locale]/diff/deleted/[id]',
-					entrypoint: new URL(
-						'./presentation/starlight/components/DeletedPage.astro',
-						import.meta.url,
-					),
-					prerender: command !== 'dev',
-				});
-			} else {
-				expect(injectRoute).not.toHaveBeenCalled();
-			}
-		},
-	);
+		{ command: 'build', prerender: true },
+		{ command: 'dev', prerender: false },
+	])('registers deleted routes in $command', ({ command, prerender }) => {
+		expect(deletedRoute(command, true)).toHaveBeenCalledExactlyOnceWith({
+			pattern: '/[...locale]/diff/deleted/[id]',
+			entrypoint: new URL('./deleted-pages/DeletedPage.astro', import.meta.url),
+			prerender,
+		});
+	});
+	it.each(['build', 'dev'])('omits deleted routes without middleware support in %s', (command) => {
+		expect(deletedRoute(command, false)).not.toHaveBeenCalled();
+	});
 
 	it('wraps Header and ThemeSelect while preserving the original component overrides', async () => {
 		const { updateConfig, addRouteMiddleware } = makeContext(

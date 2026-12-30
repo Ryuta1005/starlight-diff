@@ -127,7 +127,7 @@ export default function starlightDiff(options: StarlightDiffConfig): StarlightPl
 							if (registerSidebar)
 								injectRoute({
 									pattern: '/[...locale]/diff/deleted/[id]',
-									entrypoint: new URL('components/DeletedPage.astro', starlight),
+									entrypoint: new URL('../../deleted-pages/DeletedPage.astro', import.meta.url),
 									prerender: !isDev,
 								});
 							if (comparisonEnabled) {

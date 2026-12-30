@@ -1,6 +1,6 @@
 # 表示簡素化の品質記録
 
-T004 まで重大な残件なし。
+T005 まで重大な残件なし。
 
 ## 変更前
 
@@ -18,3 +18,7 @@ T004 まで重大な残件なし。
 ## T004　比較と設定
 
 f85115c から実装規約・アーキテクチャ・テストを独立確認。文字列パターンの正規化と削除原本のルート解決の観測不足（P1）を修正、独立再確認済み。check、UT 210 件、E2E 21 件（005-document、compatibility、build/configuration、toggle-config）成功。Git 取得・判定の文と分岐は 100%。
+
+## T005　旧原本と削除ページ
+
+12fabe9 からの規約・設計・テストを独立確認。未解決 YAML 参照で例外が伝播した P1 を再現し、取得不能時の処理と回帰 UT を独立再確認。ライブラリの例外名・メッセージに依存する。check、UT 214 件、E2E 36 件（line-diff、deleted-directory、toggle-header）成功。最小 Astro 7.4.14 と現行 7.5.2 で frontmatter API と YAML・TOML・BOM/CRLF 座標を確認。旧リストの開始値欠落も修正前に再現。検索・OFF 同等性は後続で確認。

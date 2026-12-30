@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { markdownBody } from '../../markup/parse-markdown';
+import { markdownBody } from '../markup/removed-content';
 import { renderDeletedBody } from './render-deleted-body';
 
 describe('deleted Markdown rendering', () => {
+	it('keeps the old ordered list start but removes interactive content and external references', () => {
+		const old = '4. [Review](https://example.com)\n5. ![Image](/old.png)';
+		expect(renderDeletedBody(markdownBody(old)).html).toBe(
+			'<ol start="4">\n<li>Review</li>\n<li>Image</li>\n</ol>',
+		);
+	});
 	it('renders static historical text and uses matching anchors in the table of contents', () => {
 		const source =
 			'---\ntitle: Removed guide\n---\n\n## Archive **overview**\n\n' +

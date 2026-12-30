@@ -1,7 +1,7 @@
 import type { MarkdownHeading } from 'astro';
 import type { ElementContent, Root } from 'hast';
 import { toHtml } from 'hast-util-to-html';
-import { removedContent, text } from '../../body-diff/content';
+import { removedContent, text } from '../markup/removed-content';
 
 export function renderDeletedBody(root: Root) {
 	const children = root.children.flatMap(removedContent);

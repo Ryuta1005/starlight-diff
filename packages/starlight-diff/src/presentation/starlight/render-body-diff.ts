@@ -59,6 +59,10 @@ function element(
 	};
 }
 
+function addedWrapper(children: ElementContent[]): Element {
+	return element('div', 'starlight-diff-added', children, 'added-wrapper');
+}
+
 function removedInlineText(value: string): Element {
 	return element(
 		'del',
@@ -242,10 +246,11 @@ function plannedListStartChange(
 }
 
 export function renderBodyDiff(html: string, diff: BodyDiff<Element>): string {
-	if (diff === 'new-page')
-		return html.trim()
-			? `<div class="starlight-diff-added" data-starlight-diff-toggle="added-wrapper">${html}</div>`
-			: html;
+	if (diff === 'new-page') {
+		if (!html.trim()) return html;
+		// Preserve the rendered Starlight slot exactly inside the wrapper.
+		return toHtml(addedWrapper([{ type: 'raw', value: html }]), { allowDangerousHtml: true });
+	}
 	const root = fromHtml(html, { fragment: true });
 	const rootIndexByBlock = locateBlocks(root, diff.blocks);
 	const additions = new Set(diff.added.map((index) => rootIndexByBlock.get(index)));
@@ -279,7 +284,7 @@ export function renderBodyDiff(html: string, diff: BodyDiff<Element>): string {
 		}
 		if (node.type === 'element' && additions.has(index)) {
 			if (!added) {
-				added = element('div', 'starlight-diff-added', [], 'added-wrapper');
+				added = addedWrapper([]);
 				output.push(added);
 			}
 			changed = true;

@@ -2,6 +2,8 @@
 
 ## 変更履歴
 
+- 2026-12-30 [描画済み本文への適用](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#描画済み本文への適用)を更新。追加ブロックと新規ページで、追加表示の囲みの要素定義を共有する。
+
 - 2026-12-27 行単位の差分表示の設計を、[全体アーキテクチャ](../../docs/src/content/docs/ja/developer/design/architecture.md)、[Git比較と変更データ](../../docs/src/content/docs/ja/developer/design/git-comparison.md)、[本文差分の生成と描画](../../docs/src/content/docs/ja/developer/design/line-diff-display.md)、[サイドバーと削除ページ](../../docs/src/content/docs/ja/developer/design/sidebar-diff-display.md)に分割し、図と表を中心に再構成。製品の動作は変更せず、旧アンカーは移転案内として維持する。
 
 - 2026-11-29 [追加・削除ファイルのサイドメニュー](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#ページ変更種別とサイドメニューの表示)を追加。既存の比較結果と Markdown パーサーをサイドメニューと削除ページに使う。

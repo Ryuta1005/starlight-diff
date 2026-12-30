@@ -8,7 +8,7 @@ type Sidebar = StarlightRouteData['sidebar'];
 type Link = Extract<Sidebar[number], { type: 'link' }>;
 type Group = Extract<Sidebar[number], { type: 'group' }>;
 type Route = Pick<StarlightRouteData, 'hasSidebar' | 'lang' | 'locale' | 'sidebar'>;
-type CurrentRoute = { id: string; entry: { filePath?: string }; isFallback?: boolean };
+type CurrentRoute = { id: string; entry: { filePath?: string } };
 type FileChanges = Awaited<ReturnType<typeof getFileChanges>>;
 type DeletedDocument = FileChanges['deleted'][number];
 

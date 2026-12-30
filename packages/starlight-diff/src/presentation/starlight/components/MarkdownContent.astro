@@ -22,7 +22,7 @@ function getCurrentRoute(): Route | undefined {
 
 async function findSourceDiff() {
 	const route = getCurrentRoute();
-	if (route?.entry && !route.Content) return;
+	if (route && !route.Content) return;
 	const entry = route?.entry ?? Astro.props.entry;
 	if (entry?.collection !== 'docs' || typeof entry.id !== 'string' || !entry.filePath) return;
 
@@ -30,10 +30,11 @@ async function findSourceDiff() {
 	const diff = typeof sourceDiffs === 'function' ? sourceDiffs : sourceDiffs[sourcePath];
 	if (diff === undefined) return;
 
-	// Starlight normalizes the collection's root index ID to an empty slug.
-	const original = await getEntry('docs', entry.id || 'index');
-	if (original?.filePath && normalizeDocumentSourcePath(original.filePath) === sourcePath)
-		return typeof diff === 'function' ? diff(sourcePath) : diff;
+	if (!route) {
+		const original = await getEntry('docs', entry.id || 'index');
+		if (!original?.filePath || normalizeDocumentSourcePath(original.filePath) !== sourcePath) return;
+	}
+	return typeof diff === 'function' ? diff(sourcePath) : diff;
 }
 
 const diff = await findSourceDiff();

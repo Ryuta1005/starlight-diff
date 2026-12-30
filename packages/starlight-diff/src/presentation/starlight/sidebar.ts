@@ -73,7 +73,7 @@ export const onRequest = defineRouteMiddleware(async ({ locals, url }, next) => 
 				entry.isCurrent = pathKey(entry.href, url) === current;
 				mark(entry, 'deleted');
 				linked.add(document.id);
-			} else if (source && !currentPage?.isFallback) {
+			} else if (source) {
 				if (addedPaths.has(source)) mark(entry, 'added');
 				else if (modifiedPaths.has(source)) mark(entry, 'modified');
 				let directory = posix.dirname(source);

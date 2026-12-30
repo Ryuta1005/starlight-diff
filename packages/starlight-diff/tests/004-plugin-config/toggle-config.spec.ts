@@ -103,5 +103,8 @@ test('does not register the toggle when comparison is disabled', {
 
 	await expect(page.getByRole('button', { name: '本文の差分表示' })).toHaveCount(0);
 	await expect(page.locator(`main .sl-markdown-content ${diffSelector}`)).toHaveCount(0);
-	await expect(page.locator('main .sl-markdown-content')).toContainText('After text.');
+	const body = page.locator('main .sl-markdown-content');
+	await expect(body.locator('[data-starlight-diff-new]')).toHaveCount(0);
+	await expect(body).toHaveCSS('border-inline-start-width', '0px');
+	await expect(body).toContainText('After text.');
 });

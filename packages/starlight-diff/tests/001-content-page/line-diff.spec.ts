@@ -115,7 +115,9 @@ test('shows all three kinds of change in the rendered development rules', {
 	await expect(main.locator('h1')).toHaveText('Hero title');
 	await expect(body.locator('.starlight-diff-added')).toHaveText('New hero content');
 	await page.goto(`${origin}/ja/unchanged/`);
+	await expect(page.locator('html')).toHaveAttribute('data-starlight-diff', 'on');
 	await expect(body.locator(diffSelector)).toHaveCount(0);
+	await expect(body).toHaveCSS('border-inline-start-width', '0px');
 	await expect(body).toHaveText('本文はそのままです。');
 });
 
@@ -185,12 +187,15 @@ const entry = await getEntry('docs', 'ja/primary');
 	await expect(page.locator('.starlight-diff-inline-added')).toHaveText('updated');
 	await page.goto(`${origin}/ja/synthetic-source/`);
 	await expect(page.locator('.starlight-diff-inline-added')).toHaveText('updated');
+	const body = page.locator('html[data-starlight-diff="on"] main .sl-markdown-content');
 	await page.goto(`${origin}/ja/synthetic/`);
 	await expect(page.locator('main h1')).toHaveText('Synthetic page');
 	await expect(page.locator(diffSelector)).toHaveCount(0);
+	await expect(body).toHaveCSS('border-inline-start-width', '0px');
 	await page.goto(`${origin}/404.html`);
 	await expect(page.locator('main h1')).toHaveText('404');
 	await expect(page.locator(diffSelector)).toHaveCount(0);
+	await expect(body).toHaveCSS('border-inline-start-width', '0px');
 });
 
 test.describe('formatted and multi-paragraph edits in a built guide', {

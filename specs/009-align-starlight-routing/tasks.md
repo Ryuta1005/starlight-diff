@@ -5,8 +5,8 @@
 ## 実装と回帰検証
 
 - [x] T001 マスタ仕様・設計と実装単位を確定し、独立設計レビューを完了する。 <!-- depends: none -->
-- [x] T002 [P] [002-FR-001](../../docs/src/content/docs/ja/developer/specs/002_sidebar.md#fr-001追加修正削除ページの識別と移動) の削除リンクを `tests/002-sidebar/deleted-routes.spec.ts` で検証する。標準スラッグ、元の位置、Astro の i18n、削除ページへの遷移、フォールバックの現行リンク維持を観測する。 <!-- depends: T001 -->
-- [x] T003 [P] `tests/002-sidebar/translation-fallback.spec.ts` と `tests/003-display-mode/toggle-page-types.spec.ts` で 002-FR-001、003-FR-004、003-FR-001 の本文・サイドバーとボタンの対象判定を検証する。 <!-- depends: T001 -->
+- [x] T002 [P] [002-FR-001](../../docs/src/content/docs/ja/developer/specs/002_sidebar.md#fr-001追加修正削除ページの識別と移動) の削除リンクを `tests/002-sidebar/deleted-directory.spec.ts` で検証する。標準スラッグ、元の位置、Astro の i18n、削除ページへの遷移、フォールバックの現行リンク維持を観測する。 <!-- depends: T001 -->
+- [x] T003 [P] `tests/002-sidebar/change-markers.spec.ts` と `tests/003-display-mode/toggle-header.spec.ts` で 002-FR-001、003-FR-004、003-FR-001 の本文・サイドバーとボタンの対象判定を検証する。 <!-- depends: T001 -->
 - [x] T004 [P] `src/integration/astro/` と `src/comparison/` に Starlight のルート参照と基準側エントリー ID 復元を導入し、`sidebar.ts` と `DeletedPage.astro` で元のリンクと削除ページのロケールを揃える。旧ロケール取得と URL 組み立てを取り除く。 <!-- depends: T001 -->
 - [x] T005 `sidebar.ts` と `MarkdownContent.astro` の原本パスを揃え、現行ルートが実際に使う原本で翻訳フォールバックの状態を判定する。 <!-- depends: T004 -->
 - [x] T006 `DiffToggle.astro` と `DeletedPage.astro` で HTTP 404 とプラグイン生成ページの識別を使う。 <!-- depends: T004 -->
@@ -22,3 +22,8 @@
 
 - [x] T011 標準ローダーの既定 ID 生成を既存の Astro に委ねる設計を正本に反映し、独立設計レビューを行う。 <!-- depends: T010 -->
 - [x] T012 直接依存を外し、開発・ビルドと Astro の対応下限で削除ページの元リンクを確認する。回帰検証と実装ラインの独立レビューを行う。 <!-- depends: T011 -->
+
+## ルート処理と E2E のファイル整理
+
+- [x] T013 [Starlight のルート解決](../../docs/src/content/docs/ja/developer/design/architecture.md#starlight-のルート解決) の集約方針を確認し、独立設計レビューを行う。 <!-- depends: T012 -->
+- [x] T014 ルートの取得と変換を集約し、削除項目・変更マーカー・ヘッダーの E2E を既存のファイルに移す。全ケースの維持と回帰を確認し、実装・テストの独立レビューを行う。 <!-- depends: T013 -->

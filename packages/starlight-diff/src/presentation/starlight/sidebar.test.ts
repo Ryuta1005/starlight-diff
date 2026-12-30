@@ -66,7 +66,7 @@ beforeEach(() => {
 	astro.routes.length = 0;
 	astro.fileOutput = false;
 	astro.sections.length = 0;
-	astro.getFileChanges.mockResolvedValue({ added: [], modified: [], deleted: [] });
+	astro.getFileChanges.mockResolvedValue({ changeFor: () => undefined, deleted: [] });
 });
 
 afterEach(() => vi.unstubAllEnvs());
@@ -99,8 +99,11 @@ describe('sidebar route middleware', () => {
 				{ href: '/manual/ja/概要/', filePath: 'src/content/docs/ja/概要/index.md' },
 			);
 			astro.getFileChanges.mockResolvedValue({
-				added: ['src/content/docs/index.md'],
-				modified: ['src/content/docs/ja/概要/index.md'],
+				changeFor: (source) =>
+					new Map<string, 'added' | 'modified'>([
+						['src/content/docs/index.md', 'added'],
+						['src/content/docs/ja/概要/index.md', 'modified'],
+					]).get(source),
 				deleted: [],
 			});
 			const added = link('ホーム', home);
@@ -130,7 +133,7 @@ describe('sidebar route middleware', () => {
 		const item = link('Literal slug', 'https://docs.example.invalid/manual/ja/guide.html/');
 		const filePath = 'src/content/docs/ja/guide.md';
 		currentRoutes({ href: '/manual/ja/guide.html.html', filePath });
-		astro.getFileChanges.mockResolvedValue({ added: [], modified: [filePath], deleted: [] });
+		astro.getFileChanges.mockResolvedValue({ changeFor: () => 'modified', deleted: [] });
 
 		await request([item], { path: '/manual/ja/guide.html/', locale: 'ja' });
 
@@ -145,8 +148,7 @@ describe('sidebar route middleware', () => {
 			{ href: '/manual/unknown/' },
 		);
 		astro.getFileChanges.mockResolvedValue({
-			added: ['src/content/docs/current.md'],
-			modified: [],
+			changeFor: () => 'added',
 			deleted: [],
 		});
 
@@ -164,8 +166,7 @@ describe('sidebar route middleware', () => {
 		const sameRouteOtherLanguage = link('Other locale', '/manual/en/old/');
 		const sidebar = [group('Manual', [oldLink, sameRouteOtherLanguage])];
 		astro.getFileChanges.mockResolvedValue({
-			added: [],
-			modified: [],
+			changeFor: () => undefined,
 			deleted: [
 				{
 					id: 'old-ja',
@@ -213,8 +214,7 @@ describe('sidebar route middleware', () => {
 			{ href: '/manual/guides/another/', filePath: 'src/content/docs/guides/another.md' },
 		);
 		astro.getFileChanges.mockResolvedValue({
-			added: [],
-			modified: [],
+			changeFor: () => undefined,
 			deleted: [
 				{
 					id: 'old-guide',
@@ -268,8 +268,7 @@ describe('sidebar route middleware', () => {
 			collapsed: true,
 		});
 		astro.getFileChanges.mockResolvedValue({
-			added: [],
-			modified: [],
+			changeFor: () => undefined,
 			deleted: [
 				{
 					id: 'old',
@@ -304,8 +303,7 @@ describe('sidebar route middleware', () => {
 		const sourcePath = 'src/content/docs/legacy.md';
 		currentRoutes({ href: '/manual/legacy-custom/', filePath: sourcePath });
 		astro.getFileChanges.mockResolvedValue({
-			added: [],
-			modified: [],
+			changeFor: () => undefined,
 			deleted: [
 				{
 					id: 'old',

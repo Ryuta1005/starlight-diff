@@ -1,14 +1,13 @@
 import { expect, it, vi } from 'vitest';
-import type { ChangedSourceReader } from './ports/changed-source-reader';
+import type { ChangedSourceReader } from './prepare-diffs';
 import { prepareDiffs } from './prepare-diffs';
 
 const project = { root: new URL('file:///repo/site/'), srcDir: new URL('file:///repo/site/src/') };
 
 it('uses one selection for the sidebar, body changes and archived documents', async () => {
 	const read = vi.fn<ChangedSourceReader>().mockResolvedValue([
-		{ repoPath: 'guide/new.md', sourcePath: '../guide/new.md', kind: 'added' },
+		{ sourcePath: '../guide/new.md', kind: 'added' },
 		{
-			repoPath: 'guide/edit.md',
 			sourcePath: '../guide/edit.md',
 			kind: 'modified',
 			before: 'Old',
@@ -16,7 +15,6 @@ it('uses one selection for the sidebar, body changes and archived documents', as
 			ranges: [{ oldStart: 1, oldCount: 1, newStart: 1, newCount: 5 }],
 		},
 		{
-			repoPath: 'guide/sub/old.md',
 			sourcePath: '../guide/sub/old.md',
 			kind: 'deleted',
 			before: '---\ntitle: Old\nslug: former\n---\nArchive',
@@ -26,19 +24,13 @@ it('uses one selection for the sidebar, body changes and archived documents', as
 	const result = await prepareDiffs(read, project, 'base', selection);
 	expect(read).toHaveBeenCalledExactlyOnceWith(project, 'base', selection);
 	expect(result).toEqual({
-		files: {
-			added: ['../guide/new.md'],
-			modified: ['../guide/edit.md'],
-			deleted: [
-				{
-					path: 'sub/old.md',
-					sourcePath: '../guide/sub/old.md',
-					title: 'Old',
-					slug: 'former',
-					markdown: '---\ntitle: Old\nslug: former\n---\nArchive',
-				},
-			],
-		},
+		deleted: [
+			{
+				path: 'sub/old.md',
+				sourcePath: '../guide/sub/old.md',
+				markdown: '---\ntitle: Old\nslug: former\n---\nArchive',
+			},
+		],
 		diffs: {
 			'../guide/new.md': 'new-page',
 			'../guide/edit.md': {

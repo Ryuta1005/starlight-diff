@@ -1,8 +1,10 @@
 import type { Root } from 'hast';
-import type { DeletedSource, FileChanges } from '../../comparison/application/prepare-diffs';
+import type { DeletedSource, FileChanges } from '../../comparison/prepare-diffs';
 import { markdownBody } from '../../markup/parse-markdown';
+import { readMetadata } from '../../markup/read-frontmatter';
 
-export type DeletedDocument = Omit<DeletedSource, 'slug' | 'markdown'> & {
+export type DeletedDocument = Omit<DeletedSource, 'markdown'> & {
+	title?: string;
 	id: string;
 	locale?: string;
 	previousHref: string;
@@ -11,7 +13,10 @@ export type DeletedDocument = Omit<DeletedSource, 'slug' | 'markdown'> & {
 
 export type DeletedPage = DeletedDocument & { body: Root };
 
-export type RoutedFileChanges = Omit<FileChanges, 'deleted'> & { deleted: DeletedDocument[] };
+export type RoutedFileChanges = {
+	changeFor(sourcePath: string): 'added' | 'modified' | undefined;
+	deleted: DeletedDocument[];
+};
 
 type RouteResolver = Pick<
 	typeof import('virtual:starlight-diff/starlight-routing'),
@@ -24,13 +29,19 @@ export function createFileChangesReader(
 ) {
 	const archives = new Map<string, { document: DeletedDocument; markdown: string }>();
 	const routed: RoutedFileChanges = {
-		...files,
-		deleted: files.deleted.map(({ slug, markdown, ...source }) => {
+		changeFor(sourcePath) {
+			const change = files.diffs[sourcePath];
+			if (!change) return;
+			return change === 'new-page' ? 'added' : 'modified';
+		},
+		deleted: files.deleted.map(({ markdown, ...source }) => {
+			const { title, slug } = readMetadata(markdown);
 			const entryId = slug ?? defaultEntryId(source.path);
 			const { locale } = slugToLocaleData(entryId);
 			const id = Buffer.from(source.sourcePath).toString('base64url');
 			const document = {
 				...source,
+				title,
 				id,
 				locale,
 				previousHref: routeHref(entryId),

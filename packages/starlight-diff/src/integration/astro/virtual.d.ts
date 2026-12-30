@@ -1,5 +1,5 @@
 declare module 'virtual:starlight-diff/diffs' {
-	type Comparison = Pick<import('./virtual-modules').ComparisonResult, 'diffs'>;
+	type Comparison = import('./virtual-modules').ComparisonResult;
 	export default function comparison(locals: object): Comparison | Promise<Comparison>;
 }
 

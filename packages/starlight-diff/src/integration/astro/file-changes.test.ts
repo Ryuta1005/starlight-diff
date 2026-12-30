@@ -4,23 +4,54 @@ import { createFileChangesReader } from './file-changes';
 
 afterEach(() => vi.restoreAllMocks());
 
+const routing = {
+	defaultEntryId: (path: string) => path.replace(/\.md$/, ''),
+	routeHref: (id: string) => `/${id}/`,
+	slugToLocaleData: (id: string) => ({ locale: id.split('/')[0] }),
+};
+it('exposes only the current source status to the sidebar', () => {
+	const reader = createFileChangesReader(
+		{
+			diffs: { 'new.md': 'new-page', 'edit.md': { before: 'old', ranges: [], lineOffset: 0 } },
+			deleted: [],
+		},
+		routing,
+	);
+	expect(reader.files.changeFor('new.md')).toBe('added');
+	expect(reader.files.changeFor('edit.md')).toBe('modified');
+	expect(reader.files.changeFor('other.md')).toBeUndefined();
+});
+it('resolves the locale and previous URL of a deleted page from its custom slug', () => {
+	const reader = createFileChangesReader(
+		{
+			diffs: {},
+			deleted: [
+				{
+					path: 'en/guide.md',
+					sourcePath: 'src/en/guide.md',
+					markdown: '---\nslug: ja/archived-guide\n---\n# Guide',
+				},
+			],
+		},
+		routing,
+	);
+
+	expect(reader.files.deleted).toMatchObject([
+		{ locale: 'ja', previousHref: '/ja/archived-guide/' },
+	]);
+});
 it('lists deleted routes without parsing bodies and returns a tree only for a matching page', () => {
 	const parse = vi.spyOn(parser, 'markdownBody');
 	const markdown = '# Archived heading';
 	const reader = createFileChangesReader(
 		{
-			added: [],
-			modified: [],
+			diffs: {},
 			deleted: [
 				{ path: 'ja/old.md', sourcePath: 'src/ja/old.md', markdown },
 				{ path: 'en/other.md', sourcePath: 'src/en/other.md', markdown: '# Other' },
 			],
 		},
-		{
-			defaultEntryId: (path) => path.replace(/\.md$/, ''),
-			routeHref: (id) => `/${id}/`,
-			slugToLocaleData: (id) => ({ locale: id.split('/')[0] }),
-		},
+		routing,
 	);
 	const [archive] = reader.files.deleted;
 

@@ -20,7 +20,7 @@ describe('Git raw paths and patches', () => {
 	it('uses literal paths and ignores mode changes, symlinks and binary files', () => {
 		const output = [
 			`${record}a\n\t"\\.md`,
-			`${record}mode.md`,
+			':100644 100755 aaaa aaaa M\0mode.md',
 			':120000 120000 aaaa bbbb M\0link.md',
 			`${record}file.md`,
 			'',
@@ -43,9 +43,14 @@ describe('Git raw paths and patches', () => {
 		]);
 	});
 	it.each([
+		[`${record}a.md\0\0diff --git a b\n@@ -bad +1 @@`, 'Invalid hunk'],
+		[`${record}a.md\0\0diff --git a b\n@@ -0 +1 @@\n-old\n+new\n`, 'Invalid hunk'],
+		[`${record}a.md\0\0diff --git a b\n@@ -1,0 +0,0 @@`, 'Invalid hunk'],
+		[`${record}a.md\0\0diff --git a b\n@@ -1 +1 @@\n@@ -x +2 @@`, 'Invalid hunk'],
+		[`${record}a.md\0\0diff --git a b\n--- a\n+++ b\n`, 'Missing Git hunk'],
 		[`${record}a.md\0`, 'Missing Git patch section'],
 		[`${record}a.md\0\0`, 'Git file and patch counts differ'],
-		[':100644 100644 aaaa bbbb X\0a.md\0\0diff --git a b\n', 'Unexpected Git change status'],
+		[':100644 100644 aaaa bbbb X\0a.md\0\0diff --git a b\n', 'Invalid Git record'],
 	])('rejects ambiguous patch data %j', (patch, message) => {
 		expect(() => parsePatches(patch)).toThrow(message);
 	});

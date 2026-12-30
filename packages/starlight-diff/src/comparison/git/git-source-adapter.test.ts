@@ -9,7 +9,7 @@ import { createSimpleGitClient } from './simple-git-client';
 
 vi.mock('node:fs/promises', async (importOriginal) => {
 	const fs = await importOriginal<typeof import('node:fs/promises')>();
-	return { ...fs, readFile: vi.fn(fs.readFile) };
+	return { ...fs, readFile: vi.fn(fs.readFile), realpath: vi.fn(fs.realpath) };
 });
 
 let repoRoot: string;
@@ -54,6 +54,7 @@ beforeEach(async () => {
 afterEach(async () => {
 	vi.unstubAllEnvs();
 	vi.mocked(readFile).mockReset();
+	vi.mocked(realpath).mockReset();
 	await rm(repoRoot, { recursive: true, force: true });
 });
 
@@ -168,18 +169,18 @@ describe('tracked Markdown diffs', () => {
 				{
 					kind: 'deleted',
 					sourcePath: '../retired.md',
-					repoPath: 'docs/retired.md',
+
 					before: 'retired\n',
 				},
 				{
 					kind: 'modified',
 					sourcePath: '../guide.md',
-					repoPath: 'docs/guide.md',
+
 					before: 'before\n',
 					after: 'after\n',
 					ranges: [{ oldStart: 1, oldCount: 1, newStart: 1, newCount: 1 }],
 				},
-				{ kind: 'added', sourcePath: '../new.md', repoPath: 'docs/new.md' },
+				{ kind: 'added', sourcePath: '../new.md' },
 			]),
 		);
 		expect(readFile).not.toHaveBeenCalledWith(join(viewer, 'guide.md'));
@@ -198,7 +199,7 @@ describe('tracked Markdown diffs', () => {
 		expect(changes).toEqual(
 			expect.arrayContaining([
 				expect.objectContaining({
-					repoPath: first,
+					sourcePath: "src/content/docs/日本語/a's guide.mdx",
 					before: 'a\nb\nc\n',
 					after: 'b\nc\nd\n',
 					ranges: [
@@ -207,7 +208,7 @@ describe('tracked Markdown diffs', () => {
 					],
 				}),
 				expect.objectContaining({
-					repoPath: second,
+					sourcePath: "src/content/docs/nested/a's guide.mdx",
 					before: 'x\n',
 					after: 'y\n',
 					ranges: [{ oldStart: 1, oldCount: 1, newStart: 1, newCount: 1 }],
@@ -231,7 +232,7 @@ describe('tracked Markdown diffs', () => {
 	it('allows the repository root as docsDir while keeping project-relative paths', async () => {
 		await write('top.md', 'document');
 		expect(await collectChangedSources(siteConfig(), 'baseline', { docsDir: '..' })).toEqual([
-			{ kind: 'added', repoPath: 'top.md', sourcePath: '../top.md' },
+			{ kind: 'added', sourcePath: '../top.md' },
 		]);
 	});
 	it.skipIf(process.platform === 'win32')(
@@ -275,7 +276,7 @@ describe('working tree sources', () => {
 		expect(await collectChangedSources(siteConfig(), 'baseline')).toEqual([
 			{
 				kind: 'modified',
-				repoPath: documentPath,
+
 				sourcePath: 'src/content/docs/document.md',
 				before: original,
 				after: 'A\n-\nB\n-\nC\n',
@@ -295,9 +296,13 @@ describe('working tree sources', () => {
 		expect(changes).toHaveLength(3);
 		expect(changes).toEqual(
 			expect.arrayContaining([
-				expect.objectContaining({ kind: 'added', repoPath: `${docs}/empty.md` }),
-				expect.objectContaining({ kind: 'added', repoPath: `${docs}/other.mdx` }),
-				expect.objectContaining({ kind: 'deleted', repoPath: documentPath, before: 'baseline\n' }),
+				expect.objectContaining({ kind: 'added', sourcePath: 'src/content/docs/empty.md' }),
+				expect.objectContaining({ kind: 'added', sourcePath: 'src/content/docs/other.mdx' }),
+				expect.objectContaining({
+					kind: 'deleted',
+					sourcePath: 'src/content/docs/document.md',
+					before: 'baseline\n',
+				}),
 			]),
 		);
 	});
@@ -308,7 +313,7 @@ describe('working tree sources', () => {
 		expect(await collectChangedSources(siteConfig(), 'baseline')).toEqual([
 			{
 				kind: 'modified',
-				repoPath: documentPath,
+
 				sourcePath: 'src/content/docs/document.md',
 				before: 'baseline\n',
 				after: 'baseline\nextra\n',
@@ -327,7 +332,7 @@ describe('working tree sources', () => {
 		expect(await collectChangedSources(siteConfig(), 'baseline')).toEqual([
 			{
 				kind: 'deleted',
-				repoPath: documentPath,
+
 				sourcePath: 'src/content/docs/document.md',
 				before: 'baseline\n',
 			},
@@ -360,6 +365,26 @@ describe('Git failures', () => {
 			/baseline.*detect Git worktree/,
 		);
 	});
+
+	it('retains an unexpected failure when locating the docs directory', async () => {
+		vi.mocked(realpath).mockRejectedValueOnce('lookup failed');
+		await expect(collectChangedSources(siteConfig(), 'baseline')).rejects.toMatchObject({
+			message: expect.stringMatching(/baseline.*locate docs sources.*docs.*lookup failed/),
+			cause: 'lookup failed',
+		});
+	});
+
+	it.skipIf(process.platform === 'win32')(
+		'identifies the Git operation and path when a patch is malformed',
+		async () => {
+			await stubGit(
+				`if [ "$2" = diff ]; then printf ':100644 100644 aaaa bbbb M\\0${documentPath}\\0\\0diff --git a b\\n@@ -bad +1 @@\\n'; exit 0; fi`,
+			);
+			await expect(collectChangedSources(siteConfig(), 'baseline')).rejects.toThrow(
+				/baseline.*read Git diff.*document\.md.*Invalid hunk/,
+			);
+		},
+	);
 
 	it('reports source read failure with branch, path and original cause', async () => {
 		await write(documentPath, 'new');

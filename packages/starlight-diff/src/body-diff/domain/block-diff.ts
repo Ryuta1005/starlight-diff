@@ -1,4 +1,4 @@
-import type { ChangeRange } from '../../comparison/domain/change-range';
+import type { ChangeRange } from '../../comparison/prepare-diffs';
 import { compareText } from './text-diff';
 
 export interface BlockRange {

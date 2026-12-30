@@ -1,7 +1,7 @@
 import type { Element, Root, RootContent } from 'hast';
 import { toHtml } from 'hast-util-to-html';
 import { htmlToHast } from 'satteri';
-import type { BodyDiff } from '../comparison/application/prepare-diffs';
+import type { BodyDiff } from '../comparison/prepare-diffs';
 import { markdownBody } from '../markup/parse-markdown';
 import { bodyDiffElement, createBodyDiffElement } from '../presentation/ui/body-diff/elements';
 import { classes, removedContent, text } from './content';

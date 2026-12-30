@@ -1,7 +1,6 @@
 import type { Element, ElementContent } from 'hast';
 import { toHtml } from 'hast-util-to-html';
 import { text } from '../markup/removed-content';
-
 import { compareText, normalizeQuotes } from './text-diff';
 
 // Typography applies to visible text only. Keep attributes such as href verbatim.

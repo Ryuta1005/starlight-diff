@@ -15,13 +15,9 @@ const shouldRender =
 	(Astro.locals.starlightDiffDeletedPage ||
 		(route?.entry.collection === 'docs' && Boolean(route.entry.filePath && route.Content)));
 const japanese = Astro.currentLocale === 'ja';
-const initialText = config.defaultVisible
-	? japanese
-		? '差分 ON'
-		: 'Diff ON'
-	: japanese
-		? '差分 OFF'
-		: 'Diff OFF';
+const onLabel = japanese ? '差分 ON' : 'Diff ON';
+const offLabel = japanese ? '差分 OFF' : 'Diff OFF';
+const initiallyVisible = config.comparisonEnabled && config.defaultVisible;
 ---
 
 {shouldRender && (
@@ -29,9 +25,9 @@ const initialText = config.defaultVisible
 		class:list={['diff-toggle', { compact }]}
 		type="button"
 		aria-label={japanese ? '本文の差分表示' : 'Inline diff visibility'}
-		aria-pressed={config.defaultVisible}
-		data-starlight-diff-on-label={japanese ? '差分 ON' : 'Diff ON'}
-		data-starlight-diff-off-label={japanese ? '差分 OFF' : 'Diff OFF'}
+		aria-pressed={initiallyVisible}
+		data-starlight-diff-on-label={onLabel}
+		data-starlight-diff-off-label={offLabel}
 		disabled
 		data-starlight-diff-toggle-button
 	>
@@ -41,7 +37,7 @@ const initialText = config.defaultVisible
 			<span class="diff-toggle__thumb"></span>
 		</span>
 		<span class="sr-only" data-starlight-diff-toggle-label>
-			{initialText}
+			{initiallyVisible ? onLabel : offLabel}
 		</span>
 	</button>
 )}
@@ -117,18 +113,6 @@ const initialText = config.defaultVisible
 
 :global(:where(html[data-starlight-diff="on"])) .diff-toggle__thumb {
 	transform: translateX(1rem);
-}
-
-.sr-only {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	padding: 0;
-	margin: -1px;
-	overflow: hidden;
-	clip: rect(0, 0, 0, 0);
-	white-space: nowrap;
-	border: 0;
 }
 
 .diff-toggle:focus-visible {

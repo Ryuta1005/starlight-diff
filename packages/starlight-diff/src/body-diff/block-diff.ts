@@ -9,6 +9,23 @@ function overlap<T extends BlockRange>(blocks: T[], start: number, count: number
 	return blocks.filter((block) => block.start < start + count && block.end >= start);
 }
 
+// A partial overlap means an existing block continues across the edit.
+// The same rule applies to top-level blocks and to direct list items.
+export function completeAdditions<T extends BlockRange>(
+	blocks: T[],
+	ranges: ChangeRange[],
+): T[] | undefined {
+	const added: T[] = [];
+	for (const { oldCount, newStart, newCount } of ranges) {
+		if (oldCount) return;
+		for (const block of overlap(blocks, newStart, newCount)) {
+			if (block.start < newStart || block.end >= newStart + newCount) return;
+			added.push(block);
+		}
+	}
+	return added;
+}
+
 // A zero count names the preceding line. A block that extends outside the
 // edited range continues on the unchanged line just before or after it.
 function continuing<T extends BlockRange>(

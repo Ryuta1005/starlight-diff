@@ -3,7 +3,7 @@ import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initializeToggleController } from './toggle-controller';
 
 const storageKey = 'starlight-diff:/manual/:body-visible';
-const config = { comparisonEnabled: true, defaultVisible: true, storageKey };
+const config = { comparisonEnabled: true, defaultVisible: true, storageKey } as const;
 const pageHtml =
 	'<button disabled data-starlight-diff-toggle-button data-starlight-diff-on-label="On" data-starlight-diff-off-label="Off">' +
 	'<span data-starlight-diff-toggle-label>Initial</span></button>' +
@@ -77,16 +77,16 @@ describe('toggle controller', () => {
 		expect(window.localStorage.getItem(storageKey)).toBe('on');
 	});
 
-	it('uses the enabled default and keeps a toggle without optional labels operable', () => {
+	it('keeps a toggle without optional labels operable', () => {
 		document.body.innerHTML = '<button data-starlight-diff-toggle-button>Differences</button>';
 		const button = element('button');
-		initializeToggleController({ comparisonEnabled: true });
+		initializeToggleController(config);
 
 		expect(button.getAttribute('aria-pressed')).toBe('true');
 		button.click();
 		expect(button.getAttribute('aria-pressed')).toBe('false');
 		expect(button.textContent).toBe('Differences');
-		expect(window.localStorage.length).toBe(0);
+		expect(window.localStorage.getItem(storageKey)).toBe('off');
 	});
 
 	it('keeps the page interactive when the browser blocks access to local storage', () => {

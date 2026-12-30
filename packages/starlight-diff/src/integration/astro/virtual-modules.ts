@@ -1,8 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import type { AstroConfig } from 'astro';
-import type { SourceOptions } from '../../comparison/prepare-diffs';
+import type { FileChanges, SourceOptions } from '../../comparison/prepare-diffs';
 import type { ToggleConfig } from '../../display-mode/toggle-controller';
-import type { compareDocuments } from './compare-documents';
 
 const markdownModuleId = 'virtual:starlight-diff/markdown-content';
 const diffsModuleId = 'virtual:starlight-diff/diffs';
@@ -12,9 +11,7 @@ const configModuleId = 'virtual:starlight-diff/config';
 const originalComponentsModuleId = 'virtual:starlight-diff/original-components';
 export const clientModuleId = 'virtual:starlight-diff/client';
 
-export type ComparisonResult = Awaited<ReturnType<typeof compareDocuments>>;
-
-function serializeDevelopmentValue(value: unknown) {
+function serializeDevelopmentValue(value: string | SourceOptions) {
 	return JSON.stringify(value)
 		.replaceAll('<', '\\u003C')
 		.replaceAll('>', '\\u003E')
@@ -24,13 +21,13 @@ function serializeDevelopmentValue(value: unknown) {
 }
 
 interface ModuleOptions {
-	browserConfig: ToggleConfig;
+	browserConfig: Extract<ToggleConfig, { comparisonEnabled: true }>;
 	components: { Header: string; ThemeSelect: string; MarkdownContent: string };
-	baseBranch?: string;
+	baseBranch: string;
 	selection: SourceOptions;
 	isDev: boolean;
 	getConfig(): AstroConfig;
-	getBuildResult(): ComparisonResult;
+	getBuildResult(): FileChanges;
 }
 
 function starlightRoutingModule({ build, root }: Pick<AstroConfig, 'build' | 'root'>) {
@@ -84,58 +81,52 @@ import config from ${JSON.stringify(configModuleId)};
 initializeToggleController(config);`;
 }
 
-export function createVirtualModules(options: ModuleOptions) {
-	const { browserConfig, components } = options;
-	const ids = new Set([configModuleId]);
-	if (browserConfig.comparisonEnabled) {
-		for (const id of [
-			markdownModuleId,
-			diffsModuleId,
-			filesModuleId,
-			routesModuleId,
-			originalComponentsModuleId,
-			clientModuleId,
-		])
-			ids.add(id);
+export function createVirtualModules(options?: ModuleOptions) {
+	const modules = new Map<string, () => string>();
+	const config: ToggleConfig = options?.browserConfig ?? { comparisonEnabled: false };
+	modules.set(`\0${configModuleId}`, () => `export default ${JSON.stringify(config)};`);
+	if (options) {
+		const { components } = options;
+		modules.set(`\0${clientModuleId}`, browserEntry);
+		modules.set(
+			`\0${markdownModuleId}`,
+			() => `export { default } from ${JSON.stringify(components.MarkdownContent)};`,
+		);
+		modules.set(
+			`\0${originalComponentsModuleId}`,
+			() =>
+				`export { default as Header } from ${JSON.stringify(components.Header)};
+export { default as ThemeSelect } from ${JSON.stringify(components.ThemeSelect)};`,
+		);
+		modules.set(`\0${diffsModuleId}`, () => {
+			if (options.isDev) return developmentModule(options);
+			return `const changes = ${JSON.stringify(options.getBuildResult())};
+export default () => changes;`;
+		});
+		modules.set(`\0${routesModuleId}`, () => starlightRoutingModule(options.getConfig()));
+		modules.set(`\0${filesModuleId}`, () => {
+			const fileChanges = fileURLToPath(
+				new URL('../../deleted-pages/archived-documents.ts', import.meta.url),
+			);
+			const read = options.isDev
+				? 'async function read(locals) { return createFileChangesReader(await comparison(locals), routing); }'
+				: 'const reader = createFileChangesReader(comparison(), routing); const read = () => reader;';
+			return `import { createFileChangesReader } from ${JSON.stringify(fileChanges)};
+import * as routing from ${JSON.stringify(routesModuleId)};
+import comparison from "${diffsModuleId}";
+${read}
+export default async locals => (await read(locals)).files;
+export const getDeletedPage = async (id, locale, locals) => (await read(locals)).getDeletedPage(id, locale);`;
+		});
 	}
 	return {
 		name: 'starlight-diff-config',
 		resolveId(id: string) {
-			if (ids.has(id)) return `\0${id}`;
+			const resolved = `\0${id}`;
+			if (modules.has(resolved)) return resolved;
 		},
 		load(id: string) {
-			switch (id) {
-				case `\0${configModuleId}`:
-					return `export default ${JSON.stringify(browserConfig)};`;
-				case `\0${clientModuleId}`:
-					return browserEntry();
-				case `\0${markdownModuleId}`:
-					return `export { default } from ${JSON.stringify(components.MarkdownContent)};`;
-				case `\0${originalComponentsModuleId}`:
-					return `export { default as Header } from ${JSON.stringify(components.Header)};
-export { default as ThemeSelect } from ${JSON.stringify(components.ThemeSelect)};`;
-				case `\0${diffsModuleId}`:
-					if (options.isDev) return developmentModule(options);
-					return `const changes = ${JSON.stringify(options.getBuildResult())};
-export default () => changes;`;
-				case `\0${routesModuleId}`:
-					return starlightRoutingModule(options.getConfig());
-				case `\0${filesModuleId}`: {
-					const fileChanges = fileURLToPath(
-						new URL('../../deleted-pages/archived-documents.ts', import.meta.url),
-					);
-					const header = `import { createFileChangesReader } from ${JSON.stringify(fileChanges)};
-import * as routing from ${JSON.stringify(routesModuleId)};
-`;
-					const read = options.isDev
-						? 'async function read(locals) { return createFileChangesReader(await comparison(locals), routing); }'
-						: 'const reader = createFileChangesReader(comparison(), routing); const read = () => reader;';
-					return `${header}import comparison from "${diffsModuleId}";
-${read}
-export default async locals => (await read(locals)).files;
-export const getDeletedPage = async (id, locale, locals) => (await read(locals)).getDeletedPage(id, locale);`;
-				}
-			}
+			return modules.get(id)?.();
 		},
 	};
 }

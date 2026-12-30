@@ -1,10 +1,8 @@
 import { readToggleState, writeToggleState } from './toggle-state';
 
-export interface ToggleConfig {
-	comparisonEnabled: boolean;
-	defaultVisible?: boolean;
-	storageKey?: string;
-}
+export type ToggleConfig =
+	| { comparisonEnabled: false }
+	| { comparisonEnabled: true; defaultVisible: boolean; storageKey: string };
 
 const buttonSelector = '[data-starlight-diff-toggle-button]';
 
@@ -16,13 +14,7 @@ function browserStorage(): Storage | undefined {
 	}
 }
 
-function getSavedVisibility(config: ToggleConfig): boolean {
-	if (config.storageKey === undefined || config.defaultVisible === undefined)
-		return config.defaultVisible ?? true;
-	return readToggleState(browserStorage(), config.storageKey, config.defaultVisible);
-}
-
-function syncButtons(visible: boolean, root: Document = document): void {
+function syncButtons(visible: boolean, root: Document): void {
 	for (const button of root.querySelectorAll<HTMLButtonElement>(buttonSelector)) {
 		const label = button.querySelector<HTMLElement>('[data-starlight-diff-toggle-label]');
 		const text = visible
@@ -76,43 +68,31 @@ function syncReadingMode(root: Document, visible: boolean) {
 	}
 }
 
-function syncPage(
-	config: ToggleConfig,
-	visible: boolean,
-	persist: boolean,
-	root: Document = document,
-): void {
+function syncPage(root: Document, visible: boolean) {
 	root.documentElement.dataset.starlightDiff = visible ? 'on' : 'off';
 	syncReadingMode(root, visible);
 	syncButtons(visible, root);
-	if (persist && config.storageKey !== undefined)
-		writeToggleState(browserStorage(), config.storageKey, visible);
 }
 
 export function initializeToggleController(config: ToggleConfig): void {
 	if (!config.comparisonEnabled) return;
-	let currentVisible = getSavedVisibility(config);
-
-	function initializePage() {
-		currentVisible = getSavedVisibility(config);
-		syncPage(config, currentVisible, false);
-	}
+	const { storageKey, defaultVisible } = config;
+	const savedVisibility = () => readToggleState(browserStorage(), storageKey, defaultVisible);
+	const initializePage = () => syncPage(document, savedVisibility());
 
 	document.addEventListener('click', (event) => {
 		if (!(event.target instanceof Element)) return;
 		const button = event.target.closest<HTMLButtonElement>(buttonSelector);
 		if (!button || button.disabled) return;
-		currentVisible = !currentVisible;
-		syncPage(config, currentVisible, true);
+		const visible = document.documentElement.dataset.starlightDiff !== 'on';
+		syncPage(document, visible);
+		writeToggleState(browserStorage(), storageKey, visible);
 		syncToggleVisibility();
 	});
 
 	document.addEventListener('astro:before-swap', (event) => {
 		const newDocument = (event as Event & { newDocument?: Document }).newDocument;
-		if (newDocument) {
-			currentVisible = getSavedVisibility(config);
-			syncPage(config, currentVisible, false, newDocument);
-		}
+		if (newDocument) syncPage(newDocument, savedVisibility());
 	});
 	document.addEventListener('astro:page-load', initializePage);
 	window.addEventListener('resize', syncToggleVisibility);

@@ -3,8 +3,7 @@ import { toHtml } from 'hast-util-to-html';
 import { htmlToHast } from 'satteri';
 import type { BodyDiff, ChangeRange } from '../comparison/prepare-diffs';
 import { markdownBody, removedContent } from '../markup/removed-content';
-
-import { type BlockRange, changedBlocks } from './block-diff';
+import { type BlockRange, changedBlocks, completeAdditions } from './block-diff';
 import { applyInlineDiff } from './render-text-diff';
 
 interface Block extends BlockRange {
@@ -56,38 +55,26 @@ function previousBlocks(before: string): Block[] {
 // Markdown assigns continuation lines and nested lists to their parent li.
 // Only blank separators lie between the ranges of consecutive direct items.
 function addedItems(list: Element, ranges: ChangeRange[], lineOffset: number) {
-	if (ranges.some((range) => range.oldCount)) return [];
-	const additions: Element[] = [];
+	const items: Block[] = [];
 	for (const item of list.children) {
 		if (item.type !== 'element') continue;
 		const block = positioned(list, item, lineOffset);
 		if (item.tagName !== 'li' || !block) return [];
-		const range = ranges.find(
-			({ newStart, newCount }) => block.start < newStart + newCount && block.end >= newStart,
-		);
-		if (!range) continue;
-		if (block.start < range.newStart || block.end >= range.newStart + range.newCount) return [];
-		additions.push(item);
+		items.push(block);
 	}
-	return additions;
+	return completeAdditions(items, ranges) ?? [];
 }
 
 function decorate(root: Root, diff: Exclude<BodyDiff, string>) {
 	const current = readBlocks(root, diff.lineOffset);
-	// A complete insertion cannot need text or placement from the old source.
-	const standalone =
-		current.length > 0 &&
-		diff.ranges.every(
-			({ oldCount, newStart, newCount }) =>
-				!oldCount &&
-				current.every(
-					({ start, end }) =>
-						end < newStart ||
-						start >= newStart + newCount ||
-						(start >= newStart && end < newStart + newCount),
-				),
-		);
-	const previous = standalone ? [] : previousBlocks(diff.before);
+	if (current.length) {
+		const additions = completeAdditions(current, diff.ranges);
+		if (additions) {
+			for (const block of additions) markAdded(block.node);
+			return additions.length > 0;
+		}
+	}
+	const previous = previousBlocks(diff.before);
 	// A legacy MarkdownContent slot can supply one paragraph directly, without a processor.
 	const only = root.children.filter((child) => child.type === 'element');
 	if (
@@ -117,7 +104,7 @@ function decorate(root: Root, diff: Exclude<BodyDiff, string>) {
 			if (old.tagName === node.tagName && (node.tagName === 'ol' || node.tagName === 'ul')) {
 				const items = addedItems(node, ranges, diff.lineOffset);
 				if (items.length) {
-					for (const item of items) markAdded(item);
+					for (const item of items) markAdded(item.node);
 					edited = true;
 					continue;
 				}

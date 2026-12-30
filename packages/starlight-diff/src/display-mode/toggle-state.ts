@@ -1,5 +1,3 @@
-export type ToggleState = 'on' | 'off';
-
 export function getToggleState(value: string | null, defaultVisible: boolean): boolean {
 	if (value === 'on') return true;
 	if (value === 'off') return false;
@@ -31,7 +29,7 @@ export function writeToggleState(
 	}
 }
 
-export function normalizedBase(base: string): string {
+function normalizedBase(base: string): string {
 	const path = base.split('/').filter(Boolean).join('/');
 	return path ? `/${path}/` : '/';
 }

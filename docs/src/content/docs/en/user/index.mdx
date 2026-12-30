@@ -10,3 +10,19 @@ When diff display is on, the sidebar lists only pages with changes. `U` means ad
 - [Getting started](./getting-started/) — install the plugin and view your first diff
 - [Sample Café](./examples/) — browse the opening hours and menu of a fictional café
 - [Configuration](./configuration/) — choose the branch, files, and initial display state
+
+## Which changes appear?
+
+Starlight Diff supports Starlight’s default Markdown and MDX setup. It shows changes to headings, paragraphs, lists, and code blocks. This includes Markdown inside built-in components such as `Steps` when the rendered content can be traced back to the source.
+
+For tracked files, Starlight Diff uses the changes Git detects between your base branch and working tree. For example, if Git normalizes line endings and finds no difference, the sidebar won’t show an `M`. You can also review new pages as soon as you save them. The comparison includes untracked source files unless Git ignores them.
+
+### Unsupported configurations and changes
+
+Inline diffs aren’t guaranteed in the following cases.
+
+- Only the output of an MDX expression or component changes. For example, you edit the implementation of an imported component without editing the MDX page.
+- You use a custom Markdown processor or disable inheritance of the default Markdown settings, for example with `extendMarkdownConfig: false` in MDX.
+- A third-party plugin replaces elements and loses the connection to their source lines.
+
+Changes to frontmatter that doesn’t appear in the page body can mark a page with an `M` in the sidebar without highlighting any text. Binary files are excluded from the comparison.

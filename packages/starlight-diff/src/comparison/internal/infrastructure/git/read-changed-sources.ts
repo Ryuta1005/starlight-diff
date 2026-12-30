@@ -1,14 +1,13 @@
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createPatch } from 'diff';
 import type { ChangedSourceReader } from '../../application/prepare-diffs';
 import { resolveDocsPath } from '../../application/resolve-document-source-path';
-import type { ChangeRange, LineRange } from '../../domain/change-range';
+import type { LineRange } from '../../domain/change-range';
 import { createDocsMatcher } from '../../domain/match-documents';
-import type { SourceChange } from '../../domain/source-change';
+import { classifySourceChange, type SourceChange } from '../../domain/source-change';
 import { createSimpleGitClient } from './create-git-client';
-import { type FilePatch, parsePatches, parseRanges } from './parse-patch';
+import { parsePatches } from './parse-patch';
 
 async function runOperation<T>(
 	baseBranch: string,
@@ -71,6 +70,11 @@ function isBinary(source: Buffer) {
 	return source.subarray(0, 8_000).includes(0);
 }
 
+function toLineRange(start: number, count: number): LineRange {
+	const first = count === 0 ? start : start - 1;
+	return { start: first, end: first + count };
+}
+
 async function readWorktree(
 	repoRoot: string,
 	worktreePath: string,
@@ -82,30 +86,6 @@ async function readWorktree(
 	if (!(await stat(path)).isFile()) return 'missing';
 	const source = await readFile(path);
 	return isBinary(source) ? 'excluded' : source;
-}
-
-function compareSource(
-	sourcePath: string,
-	patch: Exclude<FilePatch, { status: 'A' }>,
-	before: string,
-	current: Buffer | 'missing',
-): SourceChange | undefined {
-	if (current === 'missing') return { kind: 'deleted', sourcePath, before };
-	const after = current.toString('utf8');
-	// A staged deletion hides any untracked replacement from Git's patch.
-	const gitRanges =
-		patch.status === 'D'
-			? parseRanges(createPatch('document', before, after, undefined, undefined, { context: 0 }))
-			: patch.ranges;
-	const toLineRange = (start: number, count: number): LineRange => {
-		const first = count === 0 ? start : start - 1;
-		return { start: first, end: first + count };
-	};
-	const ranges: ChangeRange[] = gitRanges.map(({ oldStart, oldCount, newStart, newCount }) => ({
-		before: toLineRange(oldStart, oldCount),
-		after: toLineRange(newStart, newCount),
-	}));
-	if (ranges.length) return { kind: 'modified', sourcePath, before, after, ranges };
 }
 
 async function readGitChanges(
@@ -192,7 +172,13 @@ export const collectChangedSources: ChangedSourceReader = async (
 		);
 		if (current === 'excluded') continue;
 		if (!patch || patch.status === 'A') {
-			if (current !== 'missing') changes.push({ kind: 'added', sourcePath });
+			const change = classifySourceChange({
+				sourcePath,
+				before: undefined,
+				after: current === 'missing' ? undefined : current.toString('utf8'),
+				ranges: [],
+			});
+			if (change) changes.push(change);
 			continue;
 		}
 		const previous = await runOperation<Buffer>(
@@ -202,7 +188,18 @@ export const collectChangedSources: ChangedSourceReader = async (
 			repoPath,
 		);
 		if (isBinary(previous)) continue;
-		const change = compareSource(sourcePath, patch, previous.toString('utf8'), current);
+		const before = previous.toString('utf8');
+		const after = current === 'missing' ? undefined : current.toString('utf8');
+		const ranges =
+			after !== undefined && patch.status === 'D'
+				? undefined
+				: patch.status === 'M'
+					? patch.ranges.map(({ oldStart, oldCount, newStart, newCount }) => ({
+							before: toLineRange(oldStart, oldCount),
+							after: toLineRange(newStart, newCount),
+						}))
+					: [];
+		const change = classifySourceChange({ sourcePath, before, after, ranges });
 		if (change) changes.push(change);
 	}
 	return changes;

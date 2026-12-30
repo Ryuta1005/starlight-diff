@@ -1,6 +1,6 @@
 import { diffArrays, diffWordsWithSpace } from 'diff';
 
-function normalizeQuotes(value: string) {
+export function normalizeQuotes(value: string) {
 	return value.replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
 }
 

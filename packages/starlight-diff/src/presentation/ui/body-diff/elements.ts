@@ -18,7 +18,7 @@ export const bodyDiffElement = {
 		marker: bodyDiffMarker.addedWrapper,
 	},
 	addedInline: { ...addedText, marker: bodyDiffMarker.addedInline },
-	removedInline: { ...removedText, marker: bodyDiffMarker.removedInline },
+	removedInline: { ...removedText, excludeFromSearch: true, marker: bodyDiffMarker.removedInline },
 	removedBlock: {
 		tagName: 'div',
 		className: bodyDiffClass.removed,

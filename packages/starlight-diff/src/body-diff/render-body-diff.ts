@@ -2,10 +2,10 @@ import type { Element, Root, RootContent } from 'hast';
 import { toHtml } from 'hast-util-to-html';
 import { htmlToHast } from 'satteri';
 import type { BodyDiff } from '../comparison/prepare-diffs';
-import { markdownBody, removedContent, text } from '../markup/removed-content';
+import { markdownBody, removedContent } from '../markup/removed-content';
 import { bodyDiffElement, createBodyDiffElement } from '../presentation/ui/body-diff/elements';
+import { type BlockRange, changedBlocks } from './block-diff';
 import { classes } from './content';
-import { type BlockRange, changedBlocks } from './domain/block-diff';
 import { applyListDiff } from './render-list-diff';
 import { applyInlineDiff } from './render-text-diff';
 
@@ -14,7 +14,7 @@ interface Block extends BlockRange {
 }
 
 function block(node: Element, start: number, end: number): Block {
-	return { node, start, end, isParagraph: node.tagName === 'p' };
+	return { node, start, end };
 }
 
 function readBlocks(parent: Root | Element, lineOffset: number): Block[] {
@@ -40,8 +40,21 @@ function previousBlocks(before: string): Block[] {
 }
 
 function decorate(root: Root, diff: Exclude<BodyDiff, string>) {
-	const previous = previousBlocks(diff.before);
 	const current = readBlocks(root, diff.lineOffset);
+	// A complete insertion cannot need text or placement from the old source.
+	const standalone =
+		current.length > 0 &&
+		diff.ranges.every(
+			({ oldCount, newStart, newCount }) =>
+				!oldCount &&
+				current.every(
+					({ start, end }) =>
+						end < newStart ||
+						start >= newStart + newCount ||
+						(start >= newStart && end < newStart + newCount),
+				),
+		);
+	const previous = standalone ? [] : previousBlocks(diff.before);
 	// A legacy MarkdownContent slot can supply one paragraph directly, without a processor.
 	const only = root.children.filter((child) => child.type === 'element');
 	if (
@@ -63,40 +76,32 @@ function decorate(root: Root, diff: Exclude<BodyDiff, string>) {
 		insertions.set(anchor, elements);
 	}
 	let edited = false;
-	const changes = changedBlocks(previous, current, diff.ranges, (block) => text(block.node));
-	for (const { before, after, next } of changes) {
-		for (const [index, block] of after.entries()) {
-			const node = block.node;
-			const old = before[index]?.node;
-			if (old?.tagName === 'p' && node.tagName === 'p') {
-				const beforeText = text(old);
-				const afterText = text(node);
-				if (beforeText !== afterText) {
-					edited = applyInlineDiff(node, beforeText, afterText) || edited;
+	for (const { before, after, next } of changedBlocks(previous, current, diff.ranges)) {
+		if (before.length === 1 && after.length === 1) {
+			const old = before[0].node;
+			const node = after[0].node;
+			if (old.tagName === 'p' && node.tagName === 'p') {
+				const result = applyInlineDiff(node, old);
+				if (result !== 'block') {
+					edited ||= result === 'inline';
 					continue;
 				}
-				// Mark a link or formatting change even when its visible words stay the same.
-				if (toHtml(old.children) === toHtml(node.children)) continue;
 			}
-			if (old?.tagName === node.tagName && (node.tagName === 'ol' || node.tagName === 'ul')) {
+			if (old.tagName === node.tagName && (node.tagName === 'ol' || node.tagName === 'ul')) {
 				const { changed, note } = applyListDiff(node, old);
 				if (note) insert(node, note);
 				edited ||= changed;
 				continue;
 			}
-			additions.add(node);
-			if (old)
-				insert(node, createBodyDiffElement(bodyDiffElement.removedBlock, removedContent(old)));
 		}
-		const deleted = before.slice(after.length);
-		if (deleted.length)
+		if (before.length) {
+			const content = before.flatMap((block) => removedContent(block.node));
 			insert(
-				next?.node,
-				createBodyDiffElement(
-					bodyDiffElement.removedBlock,
-					deleted.flatMap((block) => removedContent(block.node)),
-				),
+				(after[0] ?? next)?.node,
+				createBodyDiffElement(bodyDiffElement.removedBlock, content),
 			);
+		}
+		for (const block of after) additions.add(block.node);
 	}
 	if (!insertions.size && !additions.size) return edited;
 	root.children = applyBlockChanges(root.children, insertions, additions);

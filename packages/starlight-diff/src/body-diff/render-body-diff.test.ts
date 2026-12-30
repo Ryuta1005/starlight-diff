@@ -116,14 +116,14 @@ describe('paragraphs', () => {
 			},
 		);
 		const edit =
-			'<del class="starlight-diff-inline-removed" data-starlight-diff-toggle="inline-removed">Old</del><ins class="starlight-diff-inline-added" data-starlight-diff-toggle="inline-added">New</ins>';
+			'<del class="starlight-diff-inline-removed" data-starlight-diff-toggle="inline-removed" data-pagefind-ignore>Old</del><ins class="starlight-diff-inline-added" data-starlight-diff-toggle="inline-added">New</ins>';
 		expect(result).toBe(
 			`<p data-sl-lines="1-3">${edit} start\nKeep\n${edit} <strong>end</strong>.</p>`,
 		);
 	});
 	it('leaves an inline comment in place and removes only historical text', () => {
 		expect(replace('Use <!-- old -->22', '<p data-sl-lines="1-1">Use <!-- current -->24</p>')).toBe(
-			'<p data-sl-lines="1-1">Use <!-- current --><del class="starlight-diff-inline-removed" data-starlight-diff-toggle="inline-removed">22</del><ins class="starlight-diff-inline-added" data-starlight-diff-toggle="inline-added">24</ins></p>',
+			'<p data-sl-lines="1-1">Use <!-- current --><del class="starlight-diff-inline-removed" data-starlight-diff-toggle="inline-removed" data-pagefind-ignore>22</del><ins class="starlight-diff-inline-added" data-starlight-diff-toggle="inline-added">24</ins></p>',
 		);
 	});
 	it('keeps current smart punctuation, attributes and inline formatting', () => {
@@ -131,12 +131,15 @@ describe('paragraphs', () => {
 		const html =
 			'<p class="article-copy" data-origin="current" data-sl-lines="1-1">Use <strong>Node.js 24</strong> for “local” preview.</p>';
 		expect(replace(before, html)).toBe(
-			'<p class="article-copy" data-origin="current" data-sl-lines="1-1">Use <strong>Node.js <del class="starlight-diff-inline-removed" data-starlight-diff-toggle="inline-removed">22</del><ins class="starlight-diff-inline-added" data-starlight-diff-toggle="inline-added">24</ins></strong> for “local” preview.</p>',
+			'<p class="article-copy" data-origin="current" data-sl-lines="1-1">Use <strong>Node.js <del class="starlight-diff-inline-removed" data-starlight-diff-toggle="inline-removed" data-pagefind-ignore>22</del><ins class="starlight-diff-inline-added" data-starlight-diff-toggle="inline-added">24</ins></strong> for “local” preview.</p>',
 		);
 	});
 	it('preserves the current paragraph when image alternative text is edited', () => {
 		const html = '<p data-sl-lines="1-1">See <img src="/preview.png" alt="new preview">.</p>';
-		expect(replace('See ![old preview](/preview.png).', html)).toBe(html);
+		const result = replace('See ![old preview](/preview.png).', html);
+		expect(result).toContain('<p>See old preview.</p>');
+		expect(result).toContain(html);
+		expect(result.match(/<img/g)).toHaveLength(1);
 	});
 	it('preserves rendered smart quotes when only their source spelling changes', () => {
 		const html = '<p data-sl-lines="1-1">Say “hello”.</p>';
@@ -146,8 +149,15 @@ describe('paragraphs', () => {
 		expect(
 			replace('Read the **guide** before deployment.', '<p>Read the <strong>guide</strong></p>'),
 		).toBe(
-			'<p>Read the <strong>guide<del class="starlight-diff-inline-removed" data-starlight-diff-toggle="inline-removed"> before deployment.</del></strong></p>',
+			'<p>Read the <strong>guide</strong><del class="starlight-diff-inline-removed" data-starlight-diff-toggle="inline-removed" data-pagefind-ignore> before deployment.</del></p>',
 		);
+	});
+	it('still detects a changed link target when the renderer converted quotes', () => {
+		const html = '<p data-sl-lines="1-1">Read “this” <a href="/new">guide</a></p>';
+		const result = replace('Read "this" [guide](/old)', html);
+		expect(result).toContain('starlight-diff-removed');
+		expect(result).toContain(html);
+		expect(result).not.toContain('/old');
 	});
 	it('shows both blocks when only the link target changes', () => {
 		const html = '<p data-sl-lines="1-1"><a href="/new">Guide</a></p>';
@@ -158,89 +168,59 @@ describe('paragraphs', () => {
 				'</div>',
 		);
 	});
-	it('keeps a trailing paragraph edit inline after replacing a heading with another block', () => {
-		const before = '## Old heading\n\nRead the guide for Node.js 22.';
-		const html = replace(
-			before,
-			'<blockquote data-sl-lines="1-1"><p>Intro</p></blockquote><p data-sl-lines="3-3">Read the guide for Node.js 24.</p>',
-			3,
-		);
-		expect(html).toContain(
-			'data-starlight-diff-toggle="removed-block" data-pagefind-ignore><h2>Old heading</h2>',
-		);
-		expect(html).toContain('data-starlight-diff-toggle="added-wrapper"><blockquote');
-		expect(html).toContain(
-			'<p data-sl-lines="3-3">Read the guide for Node.js <del class="starlight-diff-inline-removed" data-starlight-diff-toggle="inline-removed">22</del><ins class="starlight-diff-inline-added" data-starlight-diff-toggle="inline-added">24</ins>.',
-		);
-	});
-	it('keeps an edit inline after an added heading in the same hunk', () => {
+	it('keeps old words outside the new link even across formatting boundaries', () => {
 		const result = replace(
-			'Use Node.js 22.',
-			'<h2 data-sl-lines="1-1">Runtime</h2><p data-sl-lines="3-3">Use Node.js 24.</p>',
-			1,
-			3,
+			'See [Old](/old).',
+			'<p data-sl-lines="1-1">See <a href="/new"><strong>Ne</strong>w</a>.</p>',
 		);
-		expect(result).toBe(
-			'<div class="starlight-diff-added" data-starlight-diff-toggle="added-wrapper"><h2 data-sl-lines="1-1">Runtime</h2></div>' +
-				'<p data-sl-lines="3-3">Use Node.js <del class="starlight-diff-inline-removed" data-starlight-diff-toggle="inline-removed">22</del><ins class="starlight-diff-inline-added" data-starlight-diff-toggle="inline-added">24</ins>.</p>',
-		);
+		expect(result).toContain('Old</del><a href="/new"><strong>');
+		expect(result).toMatch(/>Ne<.+>w<.+<\/a>/);
+		expect(result).not.toContain('/old');
 	});
-	describe('a paragraph edit and another paragraph in the same hunk', () => {
-		const versionEdit =
-			'Use Node.js <del class="starlight-diff-inline-removed" data-starlight-diff-toggle="inline-removed">22</del><ins class="starlight-diff-inline-added" data-starlight-diff-toggle="inline-added">24</ins>.';
-
-		it('marks only the preceding paragraph as added and keeps the edit inline', () => {
-			const result = replace(
-				'Use Node.js 22.',
-				'<p data-sl-lines="1-1">Intro.</p><p data-sl-lines="3-3">Use Node.js 24.</p>',
-				1,
-				3,
-			);
-			expect(result).toBe(
-				'<div class="starlight-diff-added" data-starlight-diff-toggle="added-wrapper"><p data-sl-lines="1-1">Intro.</p></div>' +
-					`<p data-sl-lines="3-3">${versionEdit}</p>`,
-			);
-		});
-		it('marks only the following paragraph as added and keeps the edit inline', () => {
-			const result = replace(
-				'Use Node.js 22.',
-				'<p data-sl-lines="1-1">Use Node.js 24.</p><p data-sl-lines="3-3">Intro.</p>',
-				1,
-				3,
-			);
-			expect(result).toBe(
-				`<p data-sl-lines="1-1">${versionEdit}</p>` +
-					'<div class="starlight-diff-added" data-starlight-diff-toggle="added-wrapper"><p data-sl-lines="3-3">Intro.</p></div>',
-			);
-		});
-		it('restores only the preceding paragraph as removed and keeps the edit inline', () => {
-			const result = replace(
-				'Intro.\n\nUse Node.js 22.',
-				'<p data-sl-lines="1-1">Use Node.js 24.</p>',
-				3,
-				1,
-			);
-			expect(result).toBe(
-				'<div class="starlight-diff-removed" data-starlight-diff-toggle="removed-block" data-pagefind-ignore><p>Intro.</p></div>' +
-					`<p data-sl-lines="1-1">${versionEdit}</p>`,
-			);
-		});
+	it('uses blocks when a removed word would become part of a link', () => {
+		const html = '<p data-sl-lines="1-1"><a href="/new">Step two</a></p>';
+		const result = replace('[Step one](/old)', html);
+		expect(result).toContain('<p>Step one</p>');
+		expect(result).toContain(html);
+		expect(result).not.toContain('<del');
 	});
-	it('separates an edited paragraph from an added section in one hunk', () => {
-		const result = replace(
-			'Use Node.js 22.',
-			'<p data-sl-lines="1-1">Use Node.js 24.</p><h2 data-sl-lines="3-3">Added</h2><p data-sl-lines="5-5">Install dependencies.</p>',
-			1,
-			5,
-		);
-		expect(result.match(/Use Node\.js/g)).toHaveLength(1);
-		expect(result).toContain(
-			'data-starlight-diff-toggle="inline-removed">22</del><ins class="starlight-diff-inline-added" data-starlight-diff-toggle="inline-added">24</ins>',
-		);
-		expect(result).toContain(
-			'data-starlight-diff-toggle="added-wrapper"><h2 data-sl-lines="3-3">Added</h2><p data-sl-lines="5-5">Install dependencies.</p></div>',
-		);
-	});
+});
+describe('ambiguous paragraph edits', () => {
+	it.each([
+		{
+			name: 'a heading change',
+			before: '## Old\n\nUse 22.',
+			previousHtml: '<h2>Old</h2><p>Use 22.</p>',
+			html: '<blockquote data-sl-lines="1-1">Intro</blockquote><p data-sl-lines="3-3">Use 24.</p>',
+			oldCount: 3,
+			newCount: 3,
+		},
+		{
+			name: 'two surrounding additions',
+			before: 'Use 22.',
+			previousHtml: '<p>Use 22.</p>',
+			html: '<p data-sl-lines="1-1">Intro.</p><p data-sl-lines="3-3">Use 24.</p><p data-sl-lines="5-5">Tail.</p>',
+			oldCount: 1,
+			newCount: 5,
+		},
+		{
+			name: 'a preceding deletion',
+			before: 'Intro.\n\nUse 22.',
+			previousHtml: '<p>Intro.</p><p>Use 22.</p>',
+			html: '<p data-sl-lines="1-1">Use 24.</p>',
+			oldCount: 3,
+			newCount: 1,
+		},
+	])(
+		'shows both groups without pairing words for $name',
+		({ before, previousHtml, html, oldCount, newCount }) => {
+			const result = replace(before, html, oldCount, newCount);
+			expect(result).toContain(previousHtml);
+			expect(result).toContain(html);
+			expect(result.indexOf(previousHtml)).toBeLessThan(result.indexOf(html));
+			expect(result).not.toContain('starlight-diff-inline');
+		},
+	);
 });
 describe('lists', () => {
 	it('marks only the new item at the end of an existing list in a component', () => {

@@ -7,7 +7,7 @@ import {
 	bodyDiffMarker,
 } from '../presentation/ui/body-diff/markup';
 import { ascendingListStart, classes, listItems } from './content';
-import { compareList } from './domain/text-diff';
+import { compareList } from './text-diff';
 
 function listStartNote(before: number, after: number): Element {
 	return createBodyDiffElement(bodyDiffElement.listStartChange, [

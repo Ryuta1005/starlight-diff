@@ -189,3 +189,95 @@ const entry = await getEntry('docs', 'ja/primary');
 	await expect(page.locator('main h1')).toHaveText('404');
 	await expect(page.locator(diffSelector)).toHaveCount(0);
 });
+
+test.describe('formatted and multi-paragraph edits in a built guide', {
+	tag: '@001-FR-006',
+}, () => {
+	test.beforeEach(async ({ diffFixture, page }) => {
+		const origin = await test.step('Given two edits separated by unchanged text', async () => {
+			const source = `${sources}/guide.md`;
+			const title = 'title: Build guide';
+			const before = [
+				'Use **legacy** `install` with [quartz](/ja/).',
+				'Next steps',
+				'Read the granite guide.',
+			];
+			const after = [
+				'Use **modern** `build` with [sapphire](/ja/developer/rules/).',
+				'Next steps',
+				'Introduction.',
+				'Read the marble guide.',
+				'Summary.',
+			];
+			const fixture = await diffFixture((root) =>
+				write(root, source, document(title, before.join('\n\n'))),
+			);
+			await write(fixture.siteRoot, source, document(title, after.join('\n\n')));
+			const result = await fixture.build();
+			expect(result.code, result.stdout + result.stderr).toBe(0);
+			return fixture.preview();
+		});
+		await test.step('When opening the guide with changes visible', async () => {
+			await page.goto(`${origin}/ja/guide/`);
+			const toggle = page.getByRole('button', { name: '本文の差分表示' });
+			await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+		});
+	});
+
+	test('keeps current formatting and only links the new word', async ({ page }) => {
+		const body = page.locator('main .sl-markdown-content');
+		await expect(body.locator('p').filter({ hasText: 'Use' })).toHaveText(
+			'Use legacymodern installbuild with quartzsapphire.',
+			{ useInnerText: true },
+		);
+		await expect(body.locator('.starlight-diff-inline-removed')).toHaveText([
+			'legacy',
+			'install',
+			'quartz',
+		]);
+		await expect(body.locator('strong .starlight-diff-inline-added')).toHaveText('modern');
+		await expect(body.locator('code .starlight-diff-inline-added')).toHaveText('build');
+		await expect(body.locator('a .starlight-diff-inline-added')).toHaveText('sapphire');
+		await expect(body.locator('a')).toHaveText(['sapphire']);
+		await test.step('When following the new link, then the current destination opens', async () => {
+			const destination = new URL('/ja/developer/rules/', page.url());
+			await body.getByRole('link', { name: 'sapphire', exact: true }).click();
+			await expect(page).toHaveURL(destination.href);
+		});
+	});
+
+	test('shows the old paragraph followed by all three new paragraphs as blocks', async ({
+		page,
+	}) => {
+		const body = page.locator('main .sl-markdown-content');
+		const previous = 'Read the granite guide.';
+		const current = ['Introduction.', 'Read the marble guide.', 'Summary.'];
+		await expect(body.locator('p')).toHaveText([/^Use /, 'Next steps', previous, ...current], {
+			useInnerText: true,
+		});
+		for (const paragraph of [previous, ...current]) {
+			await expect(body.getByText(paragraph, { exact: true })).toBeVisible();
+		}
+		await expect(body.locator('.starlight-diff-removed')).toHaveText(previous);
+		await expect(body.locator('p.starlight-diff-added, .starlight-diff-added p')).toHaveText(
+			current,
+		);
+	});
+
+	test('Pagefind finds current words and excludes removed words and blocks', async ({ page }) => {
+		await page.getByRole('button', { name: '検索', exact: true }).click();
+		const search = page.getByRole('dialog', { name: '検索' });
+		const input = search.getByRole('textbox');
+		await test.step('When searching for both current words, then the guide appears', async () => {
+			await input.fill('sapphire marble');
+			await expect(search.locator('a[href="/ja/guide/"]')).toHaveText('Build guide');
+			await expect(search.locator('mark')).toHaveText(['sapphire', 'marble']);
+		});
+		for (const word of ['quartz', 'granite']) {
+			await test.step(`When searching for ${word}, then no results appear`, async () => {
+				await input.fill(word);
+				await expect(search).toContainText(`No results for ${word}`);
+			});
+		}
+	});
+});

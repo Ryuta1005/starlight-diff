@@ -1,6 +1,15 @@
 import type { Element, ElementContent } from 'hast';
+import { toHtml } from 'hast-util-to-html';
+import { text } from '../markup/removed-content';
 import { bodyDiffElement, createBodyDiffElement } from '../presentation/ui/body-diff/elements';
-import { compareText } from './domain/text-diff';
+import { compareText, normalizeQuotes } from './text-diff';
+
+// Typography applies to visible text only. Keep attributes such as href verbatim.
+function normalizeTextQuotes(node: ElementContent): ElementContent {
+	if (node.type === 'text') return { ...node, value: normalizeQuotes(node.value) };
+	if (node.type === 'element') return { ...node, children: node.children.map(normalizeTextQuotes) };
+	return node;
+}
 
 function containsImage(node: Element): boolean {
 	return (
@@ -9,55 +18,64 @@ function containsImage(node: Element): boolean {
 	);
 }
 
-function removedInlineText(value: string): Element {
-	return createBodyDiffElement(bodyDiffElement.removedInline, [{ type: 'text', value }]);
-}
+// Only commit the replacement once all old words have a non-interactive home.
+export function applyInlineDiff(current: Element, previous: Element) {
+	if (containsImage(previous) || containsImage(current)) return 'block';
+	const parts = compareText(text(previous), text(current));
+	if (!parts.some((part) => part.added || part.removed)) {
+		const before = toHtml(previous.children.map(normalizeTextQuotes));
+		const after = toHtml(current.children.map(normalizeTextQuotes));
+		return before === after ? 'unchanged' : 'block';
+	}
 
-// Rewrites the rendered paragraph in place against the old one's text, because the rendered
-// text, not the source, is what the reader sees. Returns false when nothing differs.
-export function applyInlineDiff(current: Element, before: string, after: string) {
-	const parts = compareText(before, after);
-	if (parts.every((part) => !part.added && !part.removed)) return false;
 	let index = 0;
 	let consumed = 0;
-	let last: ElementContent[] | undefined;
-	function rewrite(parent: Element) {
+	let insideLinkDeletion = false;
+	function emitRemoval(output: ElementContent[], inLink: boolean) {
+		if (!parts[index]?.removed) return;
+		if (inLink) insideLinkDeletion = true;
+		output.push(
+			createBodyDiffElement(bodyDiffElement.removedInline, [
+				{ type: 'text', value: parts[index++].value },
+			]),
+		);
+	}
+
+	function rewrite(parent: Element, inLink: boolean): ElementContent[] {
 		const result: ElementContent[] = [];
 		for (const child of parent.children) {
-			if (child.type !== 'text') {
-				if (child.type === 'element') rewrite(child);
-				result.push(child);
-				continue;
-			}
-			let offset = 0;
-			while (offset < child.value.length && index < parts.length) {
-				const part = parts[index];
-				if (part.removed) {
-					result.push(removedInlineText(part.value));
-					index++;
-					continue;
+			if (child.type === 'element') {
+				const link = child.tagName === 'a';
+				if (link) emitRemoval(result, inLink);
+				result.push({ ...child, children: rewrite(child, inLink || link) });
+			} else if (child.type === 'text') {
+				// Diff words and inline markup may split the same text at different offsets.
+				let offset = 0;
+				while (offset < child.value.length) {
+					emitRemoval(result, inLink);
+					const part = parts[index];
+					const length = Math.min(child.value.length - offset, part.value.length - consumed);
+					const chunk = {
+						type: 'text' as const,
+						value: child.value.slice(offset, offset + length),
+					};
+					result.push(
+						part.added ? createBodyDiffElement(bodyDiffElement.addedInline, [chunk]) : chunk,
+					);
+					offset += length;
+					consumed += length;
+					if (consumed === part.value.length) {
+						consumed = 0;
+						index++;
+					}
 				}
-				const length = Math.min(child.value.length - offset, part.value.length - consumed);
-				const chunk = { type: 'text' as const, value: child.value.slice(offset, offset + length) };
-				result.push(
-					part.added ? createBodyDiffElement(bodyDiffElement.addedInline, [chunk]) : chunk,
-				);
-				offset += length;
-				consumed += length;
-				if (consumed === part.value.length) {
-					consumed = 0;
-					index++;
-				}
-			}
-			last = result;
+			} else result.push(child);
 		}
-		parent.children = result;
+		return result;
 	}
-	// Image alt text is not a text node. Preserve the current element in this case.
-	if (containsImage(current)) return false;
-	rewrite(current);
-	for (const part of parts.slice(index)) {
-		if (part.removed) (last ?? current.children).push(removedInlineText(part.value));
-	}
-	return true;
+	const children = rewrite(current, false);
+	if (insideLinkDeletion) return 'block';
+	emitRemoval(children, false);
+	current.children = children;
+	return 'inline';
 }

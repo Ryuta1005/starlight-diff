@@ -35,15 +35,26 @@ interface ModuleOptions {
 	getBuildResult(): ComparisonResult;
 }
 
-function starlightRoutingModule() {
+function starlightRoutingModule(buildFormat: AstroConfig['build']['format']) {
 	// Starlight's public middleware API only exposes the current page's route.
 	const entry = import.meta.resolve('@astrojs/starlight/route-data');
 	const modulePath = (file: string) => JSON.stringify(fileURLToPath(new URL(file, entry)));
-	return `export { routes } from ${modulePath('utils/routing/index.js')};
+	return `import { routes as starlightRoutes } from ${modulePath('utils/routing/index.js')};
 export { slugToLocaleData } from ${modulePath('utils/slugs.js')};
 import { slugToPathname } from ${modulePath('utils/slugs.js')};
 import { formatPath } from ${modulePath('utils/format-path.js')};
-export const routeHref = (id) => formatPath(slugToPathname(id));`;
+export function routeHref(id) {
+	const pathname = slugToPathname(id);
+	// Astro adds an output extension even when the slug already ends in .html.
+	if (${buildFormat === 'file'} && pathname.endsWith('.html/')) {
+		return formatPath(pathname.slice(0, -1) + '.html');
+	}
+	return formatPath(pathname);
+}
+export const routes = starlightRoutes.map(({ id, entry }) => ({
+	href: routeHref(id),
+	filePath: entry.filePath,
+}));`;
 }
 
 function developmentModule(options: ModuleOptions, filesOnly: boolean) {
@@ -102,7 +113,7 @@ export { default as ThemeSelect } from ${JSON.stringify(components.ThemeSelect)}
 					if (options.isDev) return developmentModule(options, false);
 					return `export default ${JSON.stringify(options.getBuildResult().diffs)};`;
 				case `\0${routesModuleId}`:
-					return starlightRoutingModule();
+					return starlightRoutingModule(options.getConfig().build.format);
 				case `\0${filesModuleId}`: {
 					const routing = fileURLToPath(new URL('./deleted-routes.ts', import.meta.url));
 					const header = `import { routeFileChanges } from ${JSON.stringify(routing)};

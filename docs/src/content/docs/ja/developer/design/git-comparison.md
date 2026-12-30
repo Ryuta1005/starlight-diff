@@ -21,6 +21,7 @@ sidebar:
 
 ## comparison の内部レイヤー
 
+- `domain/document-source-path` は既定・設定済みの docs root と、変更結果を参照する source key の正規化を扱う。これらはI/Oを伴わない比較Featureのパス規則であり、Feature外の利用者には `comparison/api` が提供する。
 - `domain/match-documents` は `docsPattern` と対象拡張子から比較対象を選ぶ。Git やファイルシステムにはアクセスしない。
 - `domain/source-change` は旧原文・現行原文・正規化した変更範囲から `added` / `modified` / `deleted` / 変更なしを決める。Git hunk がない削除後の同一パス再作成では、原文同士から変更範囲を求める。
 - `infrastructure/git/parse-patch` は Git の `--raw -z` レコードと hunk header を解析し、Git 固有のパッチ状態と行範囲にする。

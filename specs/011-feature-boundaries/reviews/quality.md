@@ -69,3 +69,5 @@
 - `npm run check`、example build、matcher と Git adapter のユニット 47 件、比較 E2E 8 件が成功。設計・実装・テストの独立レビューは P0 / P1 指摘なし（テストラインは P2 もなし）。
 - comparison の責務を再評価。実装後アーキテクチャレビューで、`read-changed-sources` が変更種別と再作成時の fallback 範囲まで決めているP1を検出。`classifySourceChange()` を既存の `source-change` domain に追加し、Git/FS I/O と Git形式の解析は adapter に残して判断を domain へ移した。`ranges: []`（範囲なし）と `ranges: undefined`（domainで原文比較）の違い、空文字の原文、再作成時の範囲をテストで確認。
 - 最終検証: `npm run check`、全ユニット20 files / 214 tests、example build、docs build、比較 E2E 8件が成功。E2E 既知不安定性は今回の関連ケースでは発生しなかった。設計・実装・テストの最終独立レビューにP0/P1なし。実装・アーキテクチャレビューのP2として `ranges: undefined` がfallback範囲計算を指すことをコメントで説明する提案が残る。動作・完了を妨げない。
+- `resolveDocsPath` と `normalizeDocumentSourcePath` を `comparison/internal/domain/document-source-path.ts` に移し、application同士の依存を除去。Feature外利用者は既存 `comparison/api` 経由で継続利用し、未使用だった `ComparisonProject` 再exportを削除。パス解決・source key正規化は比較Featureが所有する規則と設計書に記録。
+- 最終検証: `npm run check`、全ユニット21 files / 217 tests、example/docs build、本文・サイドバー・比較 E2E 18件が成功。設計・実装・テストの独立レビューにP0/P1なし。テストのPOSIX固定パス期待値に関するP2はOS別期待値に修正して再確認済み。残るP2は `document-source-path.ts` の同一domain importを `./source-change` とする可読性提案のみ。

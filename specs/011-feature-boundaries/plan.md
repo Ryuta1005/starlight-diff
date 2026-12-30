@@ -7,6 +7,8 @@
 - [Git 比較の設計](../../docs/src/content/docs/ja/developer/design/git-comparison.md#対象原本の絞り込み)で文書選択ルールを comparison domain が所有し、Git adapter が照合関数を使う依存方向を明記。
 - [Git 比較の設計](../../docs/src/content/docs/ja/developer/design/git-comparison.md#comparison-の内部レイヤー)に patch 解析、Git/ファイルシステムadapter、比較ユースケースの責務と依存方向を明記。
 - [Git 比較の設計](../../docs/src/content/docs/ja/developer/design/git-comparison.md#comparison-の内部レイヤー)に変更種別と再作成時のfallback範囲をdomainが決め、Git adapterが正規化済みの値を渡す設計を追加。
+- [Git 比較の設計](../../docs/src/content/docs/ja/developer/design/git-comparison.md#comparison-の内部レイヤー)にdocs root解決とsource key正規化をcomparison domainが所有し、Feature外にはcomparison APIから提供する方針を追加。
+- [Git 比較の設計](../../docs/src/content/docs/ja/developer/design/git-comparison.md#comparison-の内部レイヤー)に `document-source-path` のdomain所有、利用者ごとの依存方向、および削除原本の出力パス組み立てをapplicationに残す判断を記録。
 
 ## 未決事項
 

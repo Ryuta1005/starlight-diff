@@ -71,3 +71,5 @@
 - 最終検証: `npm run check`、全ユニット20 files / 214 tests、example build、docs build、比較 E2E 8件が成功。E2E 既知不安定性は今回の関連ケースでは発生しなかった。設計・実装・テストの最終独立レビューにP0/P1なし。実装・アーキテクチャレビューのP2として `ranges: undefined` がfallback範囲計算を指すことをコメントで説明する提案が残る。動作・完了を妨げない。
 - `resolveDocsPath` と `normalizeDocumentSourcePath` を `comparison/internal/domain/document-source-path.ts` に移し、application同士の依存を除去。Feature外利用者は既存 `comparison/api` 経由で継続利用し、未使用だった `ComparisonProject` 再exportを削除。パス解決・source key正規化は比較Featureが所有する規則と設計書に記録。
 - 最終検証: `npm run check`、全ユニット21 files / 217 tests、example/docs build、本文・サイドバー・比較 E2E 18件が成功。設計・実装・テストの独立レビューにP0/P1なし。テストのPOSIX固定パス期待値に関するP2はOS別期待値に修正して再確認済み。残るP2は `document-source-path.ts` の同一domain importを `./source-change` とする可読性提案のみ。
+- PRレビューの追加指摘に対応し、`ranges` の `undefined` / `[]` の意味をコメントで説明。`virtual-modules.ts` 内の `changeFor` とFeature合成を型付き `integration/astro/create-file-changes.ts` に移し、移動先でadded/modified/未変更と削除ページ一覧の組み合わせを単体テストする。generated module の業務ロジックを除去。
+- 最終検証: `npm run check`、全ユニット22 files / 219 tests、example/docs build、関連E2E18件が成功。設計・実装・テストレビューはP0/P1なし。組み合わせテストのP2は修正後の独立再確認で解消。

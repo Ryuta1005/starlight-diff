@@ -27,6 +27,7 @@ sidebar:
 - `infrastructure/git/parse-patch` は Git の `--raw -z` レコードと hunk header を解析し、Git 固有のパッチ状態と行範囲にする。
 - `infrastructure/git/read-changed-sources` は `simple-git` とファイルシステムで基準・作業ツリーの状態を取得し、domain の照合規則と source-change 操作へ渡す入力を用意する `ChangedSourceReader` adapter である。Git status・patch 型を domain に持ち込まない。
 - `application/prepare-diffs` は reader を呼び出す比較ユースケースであり、`SourceChange[]` を本文差分と削除原本の `FileChanges` に組み立てる。
+- `integration/astro/create-file-changes` は comparison と deleted-pages の API を型付きで組み合わせる。生成する virtual module は dev/build の比較結果と routing を渡す配線に限る。
 
 依存は `comparison/api` から application と Git adapter、application から domain、Git adapter から application の reader 契約と domain へ向かう。Git 形式の解析と外部アクセスは infrastructure に留め、選択規則は domain、Feature の結果の組み立ては application が所有する。
 

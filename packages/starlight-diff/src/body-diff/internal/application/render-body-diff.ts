@@ -1,8 +1,8 @@
 import type { Element, Root } from 'hast';
 import { toHtml } from 'hast-util-to-html';
 import { htmlToHast } from 'satteri';
-import type { BodyDiff, ChangeRange, LineRange } from '../../../comparison/api';
-import { markdownBody, removedContent } from '../../../markup/api';
+import type { ChangeRange, Document, LineRange, SourceChange } from '../../../document/api';
+import { lineOffset, markdownBody, removedContent } from '../../../markup/api';
 import { changedBlocks, completeAdditions } from '../domain/find-changed-blocks';
 import { applyInlineDiff } from './apply-inline-diff';
 
@@ -68,7 +68,7 @@ function previousBlocks(before: string): Block[] {
 
 // Markdown assigns continuation lines and nested lists to their parent li.
 // Only blank separators lie between the ranges of consecutive direct items.
-function addedItems(list: Element, ranges: ChangeRange[], lineOffset: number) {
+function addedItems(list: Element, ranges: readonly ChangeRange[], lineOffset: number) {
 	const items: Block[] = [];
 	for (const item of list.children) {
 		if (item.type !== 'element') continue;
@@ -79,16 +79,20 @@ function addedItems(list: Element, ranges: ChangeRange[], lineOffset: number) {
 	return completeAdditions(items, ranges) ?? [];
 }
 
-function decorate(root: Root, diff: Exclude<BodyDiff, string>) {
-	const current = readBlocks(root, diff.lineOffset);
+function decorate(
+	root: Root,
+	change: Extract<SourceChange, { type: 'modified' }>,
+	currentLineOffset: number,
+) {
+	const current = readBlocks(root, currentLineOffset);
 	if (current.length) {
-		const additions = completeAdditions(current, diff.ranges);
+		const additions = completeAdditions(current, change.ranges);
 		if (additions.length) {
 			for (const block of additions) markAdded(block.node);
 			return true;
 		}
 	}
-	const previous = previousBlocks(diff.before);
+	const previous = previousBlocks(change.before);
 	// A legacy MarkdownContent slot can supply one paragraph directly, without a processor.
 	const only = root.children.filter((child) => child.type === 'element');
 	if (
@@ -104,7 +108,7 @@ function decorate(root: Root, diff: Exclude<BodyDiff, string>) {
 	if (!current.length && only.length) return false;
 	let edited = false;
 	let removal: { anchor: Block | undefined; node: Element } | undefined;
-	for (const { before, after, next, ranges } of changedBlocks(previous, current, diff.ranges)) {
+	for (const { before, after, next, ranges } of changedBlocks(previous, current, change.ranges)) {
 		if (before.length === 1 && after.length === 1) {
 			const old = before[0].node;
 			const node = after[0].node;
@@ -116,7 +120,7 @@ function decorate(root: Root, diff: Exclude<BodyDiff, string>) {
 				}
 			}
 			if (old.tagName === node.tagName && (node.tagName === 'ol' || node.tagName === 'ul')) {
-				const items = addedItems(node, ranges, diff.lineOffset);
+				const items = addedItems(node, ranges, currentLineOffset);
 				if (items.length) {
 					for (const item of items) markAdded(item.node);
 					edited = true;
@@ -156,12 +160,16 @@ function markAdded(node: Element) {
 	node.properties.className = [...classes(node), 'starlight-diff-added'];
 }
 
-export function renderBodyDiff(html: string, diff: BodyDiff): string {
+export function renderBodyDiff(html: string, document: Document): string {
+	const change = document.sourceChanges[0];
+	if (!change) return html;
 	// Mark the slot at the end to leave its first element and spacing intact.
-	if (diff === 'new-page')
+	if (change.type === 'added')
 		return html.trim() ? `${html}<span hidden data-starlight-diff-new></span>` : html;
-	if (!diff.ranges.length) return html;
+	if (change.type === 'deleted') return html;
 	const root = htmlToHast(html, { fragment: true });
 	if (root.type !== 'root') throw new Error('Expected an HTML fragment');
-	return decorate(root, diff) ? toHtml(root, { allowDangerousHtml: true }) : html;
+	return decorate(root, change, lineOffset(document.path, change.after))
+		? toHtml(root, { allowDangerousHtml: true })
+		: html;
 }

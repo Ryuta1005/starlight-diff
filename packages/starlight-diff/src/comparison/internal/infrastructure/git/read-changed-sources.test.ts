@@ -5,7 +5,7 @@ import { delimiter, dirname, join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSimpleGitClient } from './create-git-client';
-import { collectChangedSources, openComparison } from './read-changed-sources';
+import { collectChangedDocuments, openComparison } from './read-changed-sources';
 
 vi.mock('node:fs/promises', async (importOriginal) => {
 	const fs = await importOriginal<typeof import('node:fs/promises')>();
@@ -119,6 +119,10 @@ exit "$1"
 
 const docs = 'site/src/content/docs';
 const documentPath = `${docs}/document.md`;
+function documentStates(documents: { path: string; sourceChanges: readonly unknown[] }[]) {
+	return documents.map(({ path, sourceChanges }) => ({ path, sourceChanges }));
+}
+
 function snapshot() {
 	git('add', '.');
 	git('commit', '-qm', 'Additional baseline');
@@ -130,7 +134,7 @@ describe('tracked Markdown diffs', () => {
 		await write('.gitattributes', '*.md text eol=lf\n');
 		snapshot();
 		await write(documentPath, 'baseline\r\n');
-		expect(await collectChangedSources(siteConfig(), 'baseline')).toEqual([]);
+		expect(await collectChangedDocuments(siteConfig(), 'baseline')).toEqual([]);
 		expect(readFile).not.toHaveBeenCalled();
 	});
 	it('excludes hidden directories from additions, modifications and deletions', async () => {
@@ -142,8 +146,8 @@ describe('tracked Markdown diffs', () => {
 		await write(`${docs}/.hidden/edit.mdx`, 'new');
 		await write(`${docs}/.hidden/new.md`, 'new');
 		await write(`${docs}/.draft.md`, 'new');
-		expect(await collectChangedSources(siteConfig(), 'baseline')).toMatchObject([
-			{ kind: 'modified', sourcePath: 'src/content/docs/.draft.md' },
+		expect(await collectChangedDocuments(siteConfig(), 'baseline')).toMatchObject([
+			{ path: 'src/content/docs/.draft.md', sourceChanges: [{ type: 'modified' }] },
 		]);
 	});
 	it('selects both old and current documents under an external docsDir', async () => {
@@ -159,28 +163,29 @@ describe('tracked Markdown diffs', () => {
 		await write('docs/viewer/new.md', 'ignored');
 		await write('docs/guide.md', 'after\n');
 		await write('docs/new.md', 'new');
-		const changes = await collectChangedSources(siteConfigAt(viewer), 'baseline', {
+		const changes = await collectChangedDocuments(siteConfigAt(viewer), 'baseline', {
 			docsDir: '..',
 			docsPattern: ['**/*.md', '!viewer/**/*.md'],
 		});
 		expect(changes).toHaveLength(3);
-		expect(changes).toEqual(
+		expect(documentStates(changes)).toEqual(
 			expect.arrayContaining([
 				{
-					kind: 'deleted',
-					sourcePath: '../retired.md',
-
-					before: 'retired\n',
+					path: '../retired.md',
+					sourceChanges: [{ type: 'deleted', before: 'retired\n' }],
 				},
 				{
-					kind: 'modified',
-					sourcePath: '../guide.md',
-
-					before: 'before\n',
-					after: 'after\n',
-					ranges: [{ before: { start: 0, end: 1 }, after: { start: 0, end: 1 } }],
+					path: '../guide.md',
+					sourceChanges: [
+						{
+							type: 'modified',
+							before: 'before\n',
+							after: 'after\n',
+							ranges: [{ before: { start: 0, end: 1 }, after: { start: 0, end: 1 } }],
+						},
+					],
 				},
-				{ kind: 'added', sourcePath: '../new.md' },
+				{ path: '../new.md', sourceChanges: [{ type: 'added' }] },
 			]),
 		);
 		expect(readFile).not.toHaveBeenCalledWith(join(viewer, 'guide.md'));
@@ -194,24 +199,34 @@ describe('tracked Markdown diffs', () => {
 		await write(first, 'b\nc\nd\n');
 		await write(second, 'y\n');
 		const beforeIndex = git('ls-files', '--stage');
-		const changes = await collectChangedSources(siteConfig(), 'baseline');
+		const changes = await collectChangedDocuments(siteConfig(), 'baseline');
 		expect(changes).toHaveLength(2);
 		expect(changes).toEqual(
 			expect.arrayContaining([
 				expect.objectContaining({
-					sourcePath: "src/content/docs/日本語/a's guide.mdx",
-					before: 'a\nb\nc\n',
-					after: 'b\nc\nd\n',
-					ranges: [
-						{ before: { start: 0, end: 1 }, after: { start: 0, end: 0 } },
-						{ before: { start: 3, end: 3 }, after: { start: 2, end: 3 } },
+					path: "src/content/docs/日本語/a's guide.mdx",
+					sourceChanges: [
+						expect.objectContaining({
+							type: 'modified',
+							before: 'a\nb\nc\n',
+							after: 'b\nc\nd\n',
+							ranges: [
+								{ before: { start: 0, end: 1 }, after: { start: 0, end: 0 } },
+								{ before: { start: 3, end: 3 }, after: { start: 2, end: 3 } },
+							],
+						}),
 					],
 				}),
 				expect.objectContaining({
-					sourcePath: "src/content/docs/nested/a's guide.mdx",
-					before: 'x\n',
-					after: 'y\n',
-					ranges: [{ before: { start: 0, end: 1 }, after: { start: 0, end: 1 } }],
+					path: "src/content/docs/nested/a's guide.mdx",
+					sourceChanges: [
+						expect.objectContaining({
+							type: 'modified',
+							before: 'x\n',
+							after: 'y\n',
+							ranges: [{ before: { start: 0, end: 1 }, after: { start: 0, end: 1 } }],
+						}),
+					],
 				}),
 			]),
 		);
@@ -227,13 +242,13 @@ describe('tracked Markdown diffs', () => {
 		await write(`${docs}/before.md`, 'text');
 		await rm(join(repoRoot, docs, 'deleted.mdx'));
 		await write(`${docs}/new.md`, bytes);
-		expect(await collectChangedSources(siteConfig(), 'baseline')).toEqual([]);
+		expect(await collectChangedDocuments(siteConfig(), 'baseline')).toEqual([]);
 	});
 	it('allows the repository root as docsDir while keeping project-relative paths', async () => {
 		await write('top.md', 'document');
-		expect(await collectChangedSources(siteConfig(), 'baseline', { docsDir: '..' })).toEqual([
-			{ kind: 'added', sourcePath: '../top.md' },
-		]);
+		expect(
+			documentStates(await collectChangedDocuments(siteConfig(), 'baseline', { docsDir: '..' })),
+		).toEqual([{ path: '../top.md', sourceChanges: [{ type: 'added' }] }]);
 	});
 	it.skipIf(process.platform === 'win32')(
 		'ignores dangling links, directories and targets outside the repository',
@@ -241,7 +256,7 @@ describe('tracked Markdown diffs', () => {
 			await symlink('missing', join(repoRoot, docs, 'dangling.md'));
 			await symlink('.', join(repoRoot, docs, 'folder.md'));
 			await symlink(devNull, join(repoRoot, docs, 'outside.md'));
-			expect(await collectChangedSources(siteConfig(), 'baseline')).toEqual([]);
+			expect(await collectChangedDocuments(siteConfig(), 'baseline')).toEqual([]);
 			expect(readFile).not.toHaveBeenCalled();
 		},
 	);
@@ -249,13 +264,15 @@ describe('tracked Markdown diffs', () => {
 		'reports a symlink loop instead of treating the document as deleted',
 		async () => {
 			await symlink('loop.md', join(repoRoot, docs, 'loop.md'));
-			await expect(collectChangedSources(siteConfig(), 'baseline')).rejects.toThrow(
+			await expect(collectChangedDocuments(siteConfig(), 'baseline')).rejects.toThrow(
 				/read worktree source.*loop\.md.*ELOOP/,
 			);
 		},
 	);
 	it('does not compare an external directory outside the repository', async () => {
-		expect(await collectChangedSources(siteConfig(), 'baseline', { docsDir: '../..' })).toEqual([]);
+		expect(await collectChangedDocuments(siteConfig(), 'baseline', { docsDir: '../..' })).toEqual(
+			[],
+		);
 	});
 });
 
@@ -273,17 +290,20 @@ describe('working tree sources', () => {
 		await write(`${docs}/ignored.md`, 'ignored');
 		await write('.git/info/exclude', `/${docs}/local.md\n`);
 		await write(`${docs}/local.md`, 'local');
-		expect(await collectChangedSources(siteConfig(), 'baseline')).toEqual([
+		expect(documentStates(await collectChangedDocuments(siteConfig(), 'baseline'))).toEqual([
 			{
-				kind: 'modified',
-
-				sourcePath: 'src/content/docs/document.md',
-				before: original,
-				after: 'A\n-\nB\n-\nC\n',
-				ranges: [
-					{ before: { start: 0, end: 1 }, after: { start: 0, end: 1 } },
-					{ before: { start: 2, end: 3 }, after: { start: 2, end: 3 } },
-					{ before: { start: 4, end: 5 }, after: { start: 4, end: 5 } },
+				path: 'src/content/docs/document.md',
+				sourceChanges: [
+					{
+						type: 'modified',
+						before: original,
+						after: 'A\n-\nB\n-\nC\n',
+						ranges: [
+							{ before: { start: 0, end: 1 }, after: { start: 0, end: 1 } },
+							{ before: { start: 2, end: 3 }, after: { start: 2, end: 3 } },
+							{ before: { start: 4, end: 5 }, after: { start: 4, end: 5 } },
+						],
+					},
 				],
 			},
 		]);
@@ -292,49 +312,55 @@ describe('working tree sources', () => {
 		git('mv', documentPath, `${docs}/other.mdx`);
 		await write(`${docs}/empty.md`, '');
 		git('add', docs);
-		const changes = await collectChangedSources(siteConfig(), 'baseline');
+		const changes = await collectChangedDocuments(siteConfig(), 'baseline');
 		expect(changes).toHaveLength(3);
 		expect(changes).toEqual(
 			expect.arrayContaining([
-				expect.objectContaining({ kind: 'added', sourcePath: 'src/content/docs/empty.md' }),
-				expect.objectContaining({ kind: 'added', sourcePath: 'src/content/docs/other.mdx' }),
 				expect.objectContaining({
-					kind: 'deleted',
-					sourcePath: 'src/content/docs/document.md',
-					before: 'baseline\n',
+					path: 'src/content/docs/empty.md',
+					sourceChanges: [{ type: 'added' }],
+				}),
+				expect.objectContaining({
+					path: 'src/content/docs/other.mdx',
+					sourceChanges: [{ type: 'added' }],
+				}),
+				expect.objectContaining({
+					path: 'src/content/docs/document.md',
+					sourceChanges: [{ type: 'deleted', before: 'baseline\n' }],
 				}),
 			]),
 		);
 	});
 	it('compares a recreated file against its original exactly once', async () => {
 		git('rm', '--cached', documentPath);
-		expect(await collectChangedSources(siteConfig(), 'baseline')).toEqual([]);
+		expect(await collectChangedDocuments(siteConfig(), 'baseline')).toEqual([]);
 		await write(documentPath, 'baseline\nextra\n');
-		expect(await collectChangedSources(siteConfig(), 'baseline')).toEqual([
+		expect(documentStates(await collectChangedDocuments(siteConfig(), 'baseline'))).toEqual([
 			{
-				kind: 'modified',
-
-				sourcePath: 'src/content/docs/document.md',
-				before: 'baseline\n',
-				after: 'baseline\nextra\n',
-				ranges: [{ before: { start: 1, end: 1 }, after: { start: 1, end: 2 } }],
+				path: 'src/content/docs/document.md',
+				sourceChanges: [
+					{
+						type: 'modified',
+						before: 'baseline\n',
+						after: 'baseline\nextra\n',
+						ranges: [{ before: { start: 1, end: 1 }, after: { start: 1, end: 2 } }],
+					},
+				],
 			},
 		]);
 	});
 	it('omits an ignored file remaining at its original path after it was untracked', async () => {
 		git('rm', '--cached', documentPath);
 		await write('.gitignore', `/${documentPath}\n`);
-		expect(await collectChangedSources(siteConfig(), 'baseline')).toEqual([]);
+		expect(await collectChangedDocuments(siteConfig(), 'baseline')).toEqual([]);
 		expect(readFile).not.toHaveBeenCalled();
 	});
 	it('finds the old source after the entire directory was removed', async () => {
 		await rm(join(repoRoot, docs), { recursive: true });
-		expect(await collectChangedSources(siteConfig(), 'baseline')).toEqual([
+		expect(documentStates(await collectChangedDocuments(siteConfig(), 'baseline'))).toEqual([
 			{
-				kind: 'deleted',
-
-				sourcePath: 'src/content/docs/document.md',
-				before: 'baseline\n',
+				path: 'src/content/docs/document.md',
+				sourceChanges: [{ type: 'deleted', before: 'baseline\n' }],
 			},
 		]);
 	});
@@ -357,18 +383,18 @@ async function stubGit(script: string) {
 
 describe('Git failures', () => {
 	it('diagnoses an undetected repository and an unresolved branch', async () => {
-		await expect(collectChangedSources(siteConfig(), 'missing-branch')).rejects.toThrow(
+		await expect(collectChangedDocuments(siteConfig(), 'missing-branch')).rejects.toThrow(
 			/missing-branch.*resolve local branch/,
 		);
 		await rm(join(repoRoot, '.git'), { recursive: true });
-		await expect(collectChangedSources(siteConfig(), 'baseline')).rejects.toThrow(
+		await expect(collectChangedDocuments(siteConfig(), 'baseline')).rejects.toThrow(
 			/baseline.*detect Git worktree/,
 		);
 	});
 
 	it('retains an unexpected failure when locating the docs directory', async () => {
 		vi.mocked(realpath).mockRejectedValueOnce('lookup failed');
-		await expect(collectChangedSources(siteConfig(), 'baseline')).rejects.toMatchObject({
+		await expect(collectChangedDocuments(siteConfig(), 'baseline')).rejects.toMatchObject({
 			message: expect.stringMatching(/baseline.*locate docs sources.*docs.*lookup failed/),
 			cause: 'lookup failed',
 		});
@@ -380,7 +406,7 @@ describe('Git failures', () => {
 			await stubGit(
 				`if [ "$2" = diff ]; then printf ':100644 100644 aaaa bbbb M\\0${documentPath}\\0\\0diff --git a b\\n@@ -bad +1 @@\\n'; exit 0; fi`,
 			);
-			await expect(collectChangedSources(siteConfig(), 'baseline')).rejects.toThrow(
+			await expect(collectChangedDocuments(siteConfig(), 'baseline')).rejects.toThrow(
 				/baseline.*read Git diff.*document\.md.*Invalid hunk/,
 			);
 		},
@@ -390,7 +416,7 @@ describe('Git failures', () => {
 		await write(documentPath, 'new');
 		const failure = new Error('source failed');
 		vi.mocked(readFile).mockRejectedValueOnce(failure);
-		const changes = collectChangedSources(siteConfig(), 'baseline');
+		const changes = collectChangedDocuments(siteConfig(), 'baseline');
 		await expect(changes).rejects.toThrow(
 			/baseline.*read worktree source.*document\.md.*source failed/,
 		);
@@ -404,7 +430,7 @@ describe('Git failures', () => {
 			await stubGit(
 				`if [ "$1" = cat-file ]; then printf 'simulated blob read failure\\n' >&2; exit 128; fi`,
 			);
-			await expect(collectChangedSources(siteConfig(), 'baseline')).rejects.toThrow(
+			await expect(collectChangedDocuments(siteConfig(), 'baseline')).rejects.toThrow(
 				/baseline.*read baseline blob.*document\.md.*simulated blob read failure/,
 			);
 		},
@@ -412,7 +438,7 @@ describe('Git failures', () => {
 
 	it.skipIf(process.platform === 'win32')('propagates a failure to start Git', async () => {
 		vi.stubEnv('PATH', join(repoRoot, 'missing-git'));
-		await expect(collectChangedSources(siteConfig(), 'baseline')).rejects.toThrow(
+		await expect(collectChangedDocuments(siteConfig(), 'baseline')).rejects.toThrow(
 			/baseline.*detect Git worktree.*(?:spawn|ENOENT)/,
 		);
 	});

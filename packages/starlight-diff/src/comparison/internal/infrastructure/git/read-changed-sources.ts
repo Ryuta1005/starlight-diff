@@ -1,11 +1,11 @@
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { ChangedSourceReader } from '../../application/prepare-diffs';
-import type { LineRange } from '../../domain/change-range';
+import { createDocument, type Document, type LineRange } from '../../../../document/api';
+import type { ChangedDocumentReader } from '../../application/prepare-documents';
+import { compareSourceRanges } from '../../domain/compare-source-ranges';
 import { resolveDocsPath } from '../../domain/document-source-path';
 import { createDocsMatcher } from '../../domain/match-documents';
-import { compareSourceRanges, type SourceChange } from '../../domain/source-change';
 import { createSimpleGitClient } from './create-git-client';
 import { parsePatches } from './parse-patch';
 
@@ -137,7 +137,7 @@ async function readGitChanges(
 	return { patches, untracked };
 }
 
-export const collectChangedSources: ChangedSourceReader = async (
+export const collectChangedDocuments: ChangedDocumentReader = async (
 	project,
 	baseBranch,
 	{ docsDir, docsPattern } = {},
@@ -156,7 +156,7 @@ export const collectChangedSources: ChangedSourceReader = async (
 	const projectRoot = fileURLToPath(project.root);
 	const pathspec = posixRelative(repoRoot, docsRoot) || '.';
 	const { patches, untracked } = await readGitChanges(comparison, pathspec);
-	const changes: SourceChange[] = [];
+	const documents: Document[] = [];
 	for (const repoPath of new Set([...patches.keys(), ...untracked])) {
 		const worktreePath = join(repoRoot, repoPath);
 		const docsRelative = posixRelative(docsRoot, worktreePath);
@@ -173,7 +173,7 @@ export const collectChangedSources: ChangedSourceReader = async (
 		if (current === 'excluded') continue;
 		if (!patch || patch.status === 'A') {
 			if (current !== 'missing') {
-				changes.push({ kind: 'added', sourcePath });
+				documents.push(createDocument(sourcePath, [{ type: 'added' }]));
 			}
 			continue;
 		}
@@ -186,7 +186,7 @@ export const collectChangedSources: ChangedSourceReader = async (
 		if (isBinary(previous)) continue;
 		const before = previous.toString('utf8');
 		if (current === 'missing') {
-			changes.push({ kind: 'deleted', sourcePath, before });
+			documents.push(createDocument(sourcePath, [{ type: 'deleted', before }]));
 			continue;
 		}
 		const after = current.toString('utf8');
@@ -197,8 +197,13 @@ export const collectChangedSources: ChangedSourceReader = async (
 						before: toLineRange(oldStart, oldCount),
 						after: toLineRange(newStart, newCount),
 					}));
-		if (ranges.length === 0) continue;
-		changes.push({ kind: 'modified', sourcePath, before, after, ranges });
+		const [firstRange, ...remainingRanges] = ranges;
+		if (!firstRange) continue;
+		documents.push(
+			createDocument(sourcePath, [
+				{ type: 'modified', before, after, ranges: [firstRange, ...remainingRanges] },
+			]),
+		);
 	}
-	return changes;
+	return documents;
 };

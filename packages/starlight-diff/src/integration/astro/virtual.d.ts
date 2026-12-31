@@ -1,16 +1,15 @@
-declare module 'virtual:starlight-diff/diffs' {
-	type Comparison = import('../../comparison/api').FileChanges;
-	export default function comparison(locals: object): Comparison | Promise<Comparison>;
-}
-
 declare module 'virtual:starlight-diff/markdown-content' {
 	export { default } from '@astrojs/starlight/components/MarkdownContent.astro';
 }
 
-declare module 'virtual:starlight-diff/file-changes' {
-	type Reader = ReturnType<typeof import('./create-file-changes').createFileChangesReader>;
-	type FileChanges = Pick<Reader, 'changeFor' | 'deleted'>;
-	export default function getFileChanges(locals?: object): Promise<FileChanges>;
+declare module 'virtual:starlight-diff/document-reader' {
+	type Reader = ReturnType<typeof import('./create-document-reader').createDocumentReader>;
+	type DocumentReader = Pick<Reader, 'changeFor' | 'deleted'>;
+	export default function getDocumentReader(locals?: object): Promise<DocumentReader>;
+	export function getDocument(
+		path: string,
+		locals?: object,
+	): Promise<import('../../document/api').Document | undefined>;
 	export function getDeletedPage(
 		id: string | undefined,
 		locale: string | undefined,
@@ -37,6 +36,7 @@ declare module 'virtual:starlight-diff/starlight-routing' {
 	export function defaultEntryId(path: string): string;
 	export function slugToLocaleData(id: string): { locale?: string };
 	export function routeHref(id: string): string;
+	export function sourcePathToDocsRelative(path: string): string;
 }
 
 declare namespace App {

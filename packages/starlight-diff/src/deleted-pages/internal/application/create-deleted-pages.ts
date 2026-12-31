@@ -1,9 +1,10 @@
 import type { Root } from 'hast';
-import type { DeletedSource } from '../../../comparison/api';
+import type { Document } from '../../../document/api';
 import { markdownBody } from '../../../markup/api';
 import { readMetadata } from './read-deleted-metadata';
 
-export type DeletedDocument = Omit<DeletedSource, 'markdown'> & {
+type DeletedDocument = {
+	path: string;
 	title?: string;
 	id: string;
 	locale?: string;
@@ -11,31 +12,41 @@ export type DeletedDocument = Omit<DeletedSource, 'markdown'> & {
 	href: string;
 };
 
-export type DeletedPage = DeletedDocument & { body: Root };
+type DeletedPage = DeletedDocument & { body: Root };
 
 export interface DeletedPageRouteResolver {
+	sourcePathToDocsRelative(path: string): string;
 	defaultEntryId(path: string): string;
 	routeHref(id: string): string;
 	slugToLocaleData(id: string): { locale?: string };
 }
 
 export function createDeletedPages(
-	sources: DeletedSource[],
-	{ defaultEntryId, routeHref, slugToLocaleData }: DeletedPageRouteResolver,
+	documents: Document[],
+	{
+		sourcePathToDocsRelative,
+		defaultEntryId,
+		routeHref,
+		slugToLocaleData,
+	}: DeletedPageRouteResolver,
 ) {
 	const archives = new Map<string, { document: DeletedDocument; markdown: string }>();
-	const deleted = sources.map(({ markdown, ...source }) => {
+	const deleted = documents.flatMap((source) => {
+		const change = source.sourceChanges[0];
+		if (change?.type !== 'deleted') return [];
+		const markdown = change.before;
+		const path = sourcePathToDocsRelative(source.path);
 		const { title, slug } = readMetadata(markdown);
-		const entryId = slug ?? defaultEntryId(source.path);
+		const entryId = slug ?? defaultEntryId(path);
 		const { locale } = slugToLocaleData(entryId);
-		const id = Buffer.from(source.sourcePath).toString('base64url');
+		const id = Buffer.from(source.path).toString('base64url');
 		// A custom slug may have a different locale and directory than the original file.
-		const folder = source.path.slice(0, source.path.lastIndexOf('/') + 1);
-		const prefix = slugToLocaleData(source.path).locale;
+		const folder = path.slice(0, path.lastIndexOf('/') + 1);
+		const prefix = slugToLocaleData(path).locale;
 		const directory =
 			prefix && folder.startsWith(`${prefix}/`) ? folder.slice(prefix.length + 1) : folder;
-		const document = {
-			...source,
+		const document: DeletedDocument = {
+			path,
 			title,
 			id,
 			locale,
@@ -43,7 +54,7 @@ export function createDeletedPages(
 			href: routeHref(`${locale ? `${locale}/` : ''}diff/deleted/${id}`),
 		};
 		archives.set(id, { document, markdown });
-		return document;
+		return [document];
 	});
 	return {
 		deleted,

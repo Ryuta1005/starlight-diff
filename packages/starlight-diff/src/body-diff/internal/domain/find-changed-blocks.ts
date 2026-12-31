@@ -1,4 +1,4 @@
-import type { ChangeRange, LineRange } from '../../../comparison/api';
+import type { ChangeRange, LineRange } from '../../../document/api';
 
 function isEmpty(range: LineRange) {
 	return range.start === range.end;
@@ -31,7 +31,7 @@ function continuing<T extends { range: LineRange }>(
 
 export function completeAdditions<T extends { range: LineRange }>(
 	blocks: T[],
-	ranges: ChangeRange[],
+	ranges: readonly ChangeRange[],
 ): T[] {
 	const added: T[] = [];
 	for (const { before, after } of ranges) {
@@ -47,7 +47,7 @@ export function completeAdditions<T extends { range: LineRange }>(
 export function changedBlocks<T extends { range: LineRange }>(
 	previous: T[],
 	current: T[],
-	ranges: ChangeRange[],
+	ranges: readonly ChangeRange[],
 ) {
 	const groups: { before: T[]; after: T[]; next: T | undefined; ranges: ChangeRange[] }[] = [];
 	for (const range of ranges) {

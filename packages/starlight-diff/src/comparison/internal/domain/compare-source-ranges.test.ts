@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareSourceRanges } from './source-change';
+import { compareSourceRanges } from './compare-source-ranges';
 
 describe('source range comparison', () => {
 	it('returns the changed line ranges between source versions', () => {

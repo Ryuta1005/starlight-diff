@@ -1,10 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { createDocument } from '../../../document/api';
 import * as parser from '../../../markup/api';
 import { createDeletedPages } from './create-deleted-pages';
 
 afterEach(() => vi.restoreAllMocks());
 
 const routing = {
+	sourcePathToDocsRelative: (path: string) => path.replace(/^src\//, ''),
 	defaultEntryId: (path: string) => path.replace(/\.md$/, ''),
 	routeHref: (id: string) => `/${id}/`,
 	slugToLocaleData: (id: string) => ({ locale: id.split('/')[0] }),
@@ -12,11 +14,9 @@ const routing = {
 it('uses the slug locale for the URL and the source path for the directory', () => {
 	const reader = createDeletedPages(
 		[
-			{
-				path: 'en/design/guide.md',
-				sourcePath: 'src/en/design/guide.md',
-				markdown: '---\nslug: ja/archived-guide\n---\n# Guide',
-			},
+			createDocument('src/en/design/guide.md', [
+				{ type: 'deleted', before: '---\nslug: ja/archived-guide\n---\n# Guide' },
+			]),
 		],
 		routing,
 	);
@@ -30,8 +30,8 @@ it('lists deleted routes without parsing bodies and returns a tree only for a ma
 	const markdown = '# Archived heading';
 	const reader = createDeletedPages(
 		[
-			{ path: 'ja/old.md', sourcePath: 'src/ja/old.md', markdown },
-			{ path: 'en/other.md', sourcePath: 'src/en/other.md', markdown: '# Other' },
+			createDocument('src/ja/old.md', [{ type: 'deleted', before: markdown }]),
+			createDocument('src/en/other.md', [{ type: 'deleted', before: '# Other' }]),
 		],
 		routing,
 	);
@@ -59,7 +59,7 @@ it('lists deleted routes without parsing bodies and returns a tree only for a ma
 
 it('keeps the full relative directory for a site without locale prefixes', () => {
 	const reader = createDeletedPages(
-		[{ path: 'guide/old.md', sourcePath: 'src/guide/old.md', markdown: 'Archived' }],
+		[createDocument('src/guide/old.md', [{ type: 'deleted', before: 'Archived' }])],
 		{ ...routing, slugToLocaleData: () => ({}) },
 	);
 	const [entry] = reader.deleted;

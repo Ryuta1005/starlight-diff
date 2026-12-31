@@ -23,9 +23,10 @@ sidebar:
 
 - `domain/document-source-path` は既定・設定済みの docs root と、変更結果を参照する source key の正規化を扱う。これらはI/Oを伴わない比較Featureのパス規則であり、Feature外の利用者には `comparison/api` が提供する。
 - `domain/match-documents` は `docsPattern` と対象拡張子から比較対象を選ぶ。Git やファイルシステムにはアクセスしない。
-- `domain/source-change` は旧原文・現行原文・正規化した変更範囲から `added` / `modified` / `deleted` / 変更なしを決める。Git hunk がない削除後の同一パス再作成では、原文同士から変更範囲を求める。
+- `domain/source-change` は `ChangeKind` と `SourceChangeBase` を共通契約とし、`AddedSourceChange`・`ModifiedSourceChange`・`DeletedSourceChange` を `SourceChange` の判別可能な union として定義する。`sourcePath` は区切り文字を `/` にそろえたプロジェクト相対の原本キーである。追加は原本キー、修正は新旧原文と変更範囲、削除は原本キーと旧原文を持つ。追加後の本文は Astro が現在ページとして処理するため比較結果に重ねて保持しない。
+- `compareSourceRanges` は新旧原文から `ChangeRange[]` を計算する純粋な domain 操作であり、同じ原文なら空配列を返す。通常の修正は Git hunk から範囲を取得し、Git hunk がない削除後の同一パス再作成時だけ adapter がこの操作で範囲を補う。
 - `infrastructure/git/parse-patch` は Git の `--raw -z` レコードと hunk header を解析し、Git 固有のパッチ状態と行範囲にする。
-- `infrastructure/git/read-changed-sources` は `simple-git` とファイルシステムで基準・作業ツリーの状態を取得し、domain の照合規則と source-change 操作へ渡す入力を用意する `ChangedSourceReader` adapter である。Git status・patch 型を domain に持ち込まない。
+- `infrastructure/git/read-changed-sources` は `simple-git` とファイルシステムで基準・作業ツリーの状態を取得する `ChangedSourceReader` adapter である。`FilePatch` の `A` / `M` / `D` と原本の実在状態を解釈して変更範囲を確定し、変更なしを除外して比較結果の variant を組み立てる。Git status・patch 型は domain に持ち込まない。
 - `application/prepare-diffs` は reader を呼び出す比較ユースケースであり、`SourceChange[]` を本文差分と削除原本の `FileChanges` に組み立てる。
 - `integration/astro/create-file-changes` は comparison と deleted-pages の API を型付きで組み合わせる。生成する virtual module は dev/build の比較結果と routing を渡す配線に限る。
 
@@ -48,7 +49,7 @@ Git のリポジトリ相対パスは取得に使い、以後は区切り文字�
 - 現在の原本はキーで変更を引く。追加は種別だけ、修正は旧原文・変更行・本文先頭の行補正を持つ。本文とサイドバーが同じ索引を見る。変更なしと対象外は登録しない。
 - 削除原本は原本キー・原本ルート相対パスと旧原文を[削除ページ](../sidebar-diff-display/)に渡す。取得済みの原文とファイル不在、選択対象外を区別し、読み取り失敗を削除や変更なしとして扱わない。
 
-削除をステージした後で同じパスに未追跡ファイルを作ると、Git のパッチには削除だけが現れる。この場合だけ jsdiff で旧原本と未追跡ファイルの行差分を取る。
+削除をステージした後で同じパスに未追跡ファイルを作ると、Git のパッチには削除だけが現れる。作業ツリーに同じパスの原本があれば削除結果にせず、`modified` として旧原本と現行原本を比較する。この場合は adapter が `compareSourceRanges` を呼び出し、空配列なら変更なしとして除外する。
 
 修正ページでは、差分の各 `@@` 行を旧側・新側の開始行と行数に変換する。行番号は1始まり。行数省略は1、0はその行の直後の境界を表す。
 

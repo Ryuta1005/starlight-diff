@@ -5,7 +5,13 @@ import type { ChangedSourceReader } from '../../application/prepare-diffs';
 import type { LineRange } from '../../domain/change-range';
 import { resolveDocsPath } from '../../domain/document-source-path';
 import { createDocsMatcher } from '../../domain/match-documents';
-import { classifySourceChange, type SourceChange } from '../../domain/source-change';
+import {
+	type AddedSourceChange,
+	compareSourceRanges,
+	type DeletedSourceChange,
+	type ModifiedSourceChange,
+	type SourceChange,
+} from '../../domain/source-change';
 import { createSimpleGitClient } from './create-git-client';
 import { parsePatches } from './parse-patch';
 
@@ -172,13 +178,10 @@ export const collectChangedSources: ChangedSourceReader = async (
 		);
 		if (current === 'excluded') continue;
 		if (!patch || patch.status === 'A') {
-			const change = classifySourceChange({
-				sourcePath,
-				before: undefined,
-				after: current === 'missing' ? undefined : current.toString('utf8'),
-				ranges: [],
-			});
-			if (change) changes.push(change);
+			if (current !== 'missing') {
+				const change: AddedSourceChange = { kind: 'added', sourcePath };
+				changes.push(change);
+			}
 			continue;
 		}
 		const previous = await runOperation<Buffer>(
@@ -189,18 +192,22 @@ export const collectChangedSources: ChangedSourceReader = async (
 		);
 		if (isBinary(previous)) continue;
 		const before = previous.toString('utf8');
-		const after = current === 'missing' ? undefined : current.toString('utf8');
+		if (current === 'missing') {
+			const change: DeletedSourceChange = { kind: 'deleted', sourcePath, before };
+			changes.push(change);
+			continue;
+		}
+		const after = current.toString('utf8');
 		const ranges =
-			after !== undefined && patch.status === 'D'
-				? undefined
-				: patch.status === 'M'
-					? patch.ranges.map(({ oldStart, oldCount, newStart, newCount }) => ({
-							before: toLineRange(oldStart, oldCount),
-							after: toLineRange(newStart, newCount),
-						}))
-					: [];
-		const change = classifySourceChange({ sourcePath, before, after, ranges });
-		if (change) changes.push(change);
+			patch.status === 'D'
+				? compareSourceRanges(before, after)
+				: patch.ranges.map(({ oldStart, oldCount, newStart, newCount }) => ({
+						before: toLineRange(oldStart, oldCount),
+						after: toLineRange(newStart, newCount),
+					}));
+		if (ranges.length === 0) continue;
+		const change: ModifiedSourceChange = { kind: 'modified', sourcePath, before, after, ranges };
+		changes.push(change);
 	}
 	return changes;
 };

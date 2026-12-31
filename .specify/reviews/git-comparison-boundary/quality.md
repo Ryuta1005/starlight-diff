@@ -1,5 +1,14 @@
 # Git 比較の境界整理の品質記録
 
+**現在の判定: 完了** — 比較元は作業前の `HEAD`。ドメインモデル、行範囲計算、Gitアダプターと関連テストを確認した。
+
+- 設計レビューのP1（型名・比較契約をマスタ設計に同期）とP2（`sourcePath` の相対基準を明記）は、設計書の更新で解消した。実装・テストラインの最終独立レビューにはP0・P1・P2の指摘がない。
+- `ChangeKind`、`SourceChangeBase` と3つの具体型の union を定義し、`compareSourceRanges` の空配列契約、Git adapter での範囲確定と変更モデルの生成を実装した。同一パス再作成の変更・同一内容の挙動も維持する。
+- 対象 UT 25 件と `npm run check`（Biome、型、依存関係検査）に成功。
+- 変更した設計正本は [Git 比較と変更データ](../../../docs/src/content/docs/ja/developer/design/git-comparison.md)。
+
+## 前回の判定
+
 **判定: 完了** — 比較元 `a8b3b7a`。先行する責務図の変更を保持し、Git クライアント、変更原本の取得アダプター、比較処理、Astro の接続と、それらに対応するテスト・設計書を確認した。
 
 - 独立レビューでは、設計、実装規約、実装アーキテクチャ、テストの各ラインに未解決の P0・P1 はない。設計の正本は [Git 比較と変更データ](../../../docs/src/content/docs/ja/developer/design/git-comparison.md#比較処理と-git-入出力の境界) および [責務と依存方向](../../../docs/src/content/docs/ja/developer/design/architecture.md#責務と依存方向)。

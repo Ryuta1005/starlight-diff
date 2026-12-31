@@ -5,13 +5,7 @@ import type { ChangedSourceReader } from '../../application/prepare-diffs';
 import type { LineRange } from '../../domain/change-range';
 import { resolveDocsPath } from '../../domain/document-source-path';
 import { createDocsMatcher } from '../../domain/match-documents';
-import {
-	type AddedSourceChange,
-	compareSourceRanges,
-	type DeletedSourceChange,
-	type ModifiedSourceChange,
-	type SourceChange,
-} from '../../domain/source-change';
+import { compareSourceRanges, type SourceChange } from '../../domain/source-change';
 import { createSimpleGitClient } from './create-git-client';
 import { parsePatches } from './parse-patch';
 
@@ -179,8 +173,7 @@ export const collectChangedSources: ChangedSourceReader = async (
 		if (current === 'excluded') continue;
 		if (!patch || patch.status === 'A') {
 			if (current !== 'missing') {
-				const change: AddedSourceChange = { kind: 'added', sourcePath };
-				changes.push(change);
+				changes.push({ kind: 'added', sourcePath });
 			}
 			continue;
 		}
@@ -193,8 +186,7 @@ export const collectChangedSources: ChangedSourceReader = async (
 		if (isBinary(previous)) continue;
 		const before = previous.toString('utf8');
 		if (current === 'missing') {
-			const change: DeletedSourceChange = { kind: 'deleted', sourcePath, before };
-			changes.push(change);
+			changes.push({ kind: 'deleted', sourcePath, before });
 			continue;
 		}
 		const after = current.toString('utf8');
@@ -206,8 +198,7 @@ export const collectChangedSources: ChangedSourceReader = async (
 						after: toLineRange(newStart, newCount),
 					}));
 		if (ranges.length === 0) continue;
-		const change: ModifiedSourceChange = { kind: 'modified', sourcePath, before, after, ranges };
-		changes.push(change);
+		changes.push({ kind: 'modified', sourcePath, before, after, ranges });
 	}
 	return changes;
 };

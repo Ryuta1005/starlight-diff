@@ -28,3 +28,14 @@
 ## 関連箇所と修正の観点
 
 現在はエントリーIDの末尾とURLの部分一致で判定している。404、実在する文書、プラグイン生成の削除ページ、独自の合成ページを識別する根拠を設計に定め、4種類を個別に確認する。 [ボタンの表示判定](../../../packages/starlight-diff/src/components/DiffToggle.astro#L10-L22) · [ヘッダーへの組み込み設計](../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#ヘッダーへの組み込み)
+
+## 現行実装の再現確認（2026-12-31）
+
+- **分類**: 解消済み
+- **根拠**: Chromium で `toggle-header.spec.ts` の通常文書 `guides/404` と、`diff/deleted` を含む独自ページの build/dev ケースが通過。通常文書に toggle があり、合成ページにはなく、削除 archive は正しい状態で表示された（同 spec 24件すべて成功）。
+
+## リファクタリング後の最終確認（2026-12-31）
+
+- **分類**: 解消済み
+- **仕様照合**: [003_display-mode-switch FR-001](../../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#fr-001切り替えボタンの表示対象と標準配置) は通常の `guides/404` 文書に表示し、実 404 と原本のない合成ページには表示しない。
+- **検証とアサーション**: `toggle-header.spec.ts` の対象 build/dev ケースで、`guides/404` の operable toggle と synthetic `diff/deleted` page の toggle count 0 を確認。全24件成功し、報告の両誤判定を直接検証している。

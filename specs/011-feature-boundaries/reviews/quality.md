@@ -58,3 +58,18 @@
 - 94 件目は `tests/003-display-mode/toggle-header.spec.ts` の「comparison disabled 時に手動配置された toggle を出力しない」テスト。既存の公開 `DiffToggle` の利用と比較無効時の互換性を確認するために追加され、今回の移行に伴う意図的なテスト追加である。
 - `external-glob` のライブ更新不安定性と、同テストの移行前反復時に観測された fixture サーバー停止問題は別々の未解決課題として記録する。fixture 停止問題により10回反復の移行前比較は完遂できず、1件成功・2件失敗・1件中断の後に残りを実行できなかった。両課題とも今回の変更範囲外であり、今回の調査では修正していない。
 - テストの期待値、失敗ケース、実行対象を成功扱いのために変更していない。全 E2E 成功とは記載せず、追加の反復テストも行わない。
+
+## 責務分離の追補
+
+- `ChangeKind` を `SourceChange.kind` から導出して comparison API で公開。`deleted-pages` は `DeletedSource[]` と所有するルーティング契約だけを受け、削除ページ情報と本文を提供する。現存原本の変更状態と Feature 結果の結合は Astro 統合層へ移した。関連設計を architecture.md に記録。
+- 変更種別の横断調査では、ドメインの `added` / `modified` / `deleted` は `SourceChange` に集約済みで、重複定義は `RoutedFileChanges.changeFor` の返却型だけだった。`new-page` は本文差分描画用の `BodyDiff` 表現であり、同じドメイン概念ではない。
+- `npm run check`、example build、関連ユニット 13 件、関連 E2E 38 件は成功。E2E はサイドバーの追加・修正・削除項目、比較表示、ビルド時・開発時を含む。
+- 設計・実装・テストの独立レビューはすべて P0 / P1 指摘なし。重大な残件なし。全体 E2E の既知の阻害要因は上記のとおりで、この追補では再実行していない。
+- `match-documents` とそのテストを `comparison/internal/domain/` に移し、Git adapter は domain の照合関数を利用する構成に変更。ロジック・選択結果は変更していない。設計判断は git-comparison.md に記録。
+- `npm run check`、example build、matcher と Git adapter のユニット 47 件、比較 E2E 8 件が成功。設計・実装・テストの独立レビューは P0 / P1 指摘なし（テストラインは P2 もなし）。
+- comparison の責務を再評価。実装後アーキテクチャレビューで、`read-changed-sources` が変更種別と再作成時の fallback 範囲まで決めているP1を検出。`classifySourceChange()` を既存の `source-change` domain に追加し、Git/FS I/O と Git形式の解析は adapter に残して判断を domain へ移した。`ranges: []`（範囲なし）と `ranges: undefined`（domainで原文比較）の違い、空文字の原文、再作成時の範囲をテストで確認。
+- 最終検証: `npm run check`、全ユニット20 files / 214 tests、example build、docs build、比較 E2E 8件が成功。E2E 既知不安定性は今回の関連ケースでは発生しなかった。設計・実装・テストの最終独立レビューにP0/P1なし。実装・アーキテクチャレビューのP2として `ranges: undefined` がfallback範囲計算を指すことをコメントで説明する提案が残る。動作・完了を妨げない。
+- `resolveDocsPath` と `normalizeDocumentSourcePath` を `comparison/internal/domain/document-source-path.ts` に移し、application同士の依存を除去。Feature外利用者は既存 `comparison/api` 経由で継続利用し、未使用だった `ComparisonProject` 再exportを削除。パス解決・source key正規化は比較Featureが所有する規則と設計書に記録。
+- 最終検証: `npm run check`、全ユニット21 files / 217 tests、example/docs build、本文・サイドバー・比較 E2E 18件が成功。設計・実装・テストの独立レビューにP0/P1なし。テストのPOSIX固定パス期待値に関するP2はOS別期待値に修正して再確認済み。残るP2は `document-source-path.ts` の同一domain importを `./source-change` とする可読性提案のみ。
+- PRレビューの追加指摘に対応し、`ranges` の `undefined` / `[]` の意味をコメントで説明。`virtual-modules.ts` 内の `changeFor` とFeature合成を型付き `integration/astro/create-file-changes.ts` に移し、移動先でadded/modified/未変更と削除ページ一覧の組み合わせを単体テストする。generated module の業務ロジックを除去。
+- 最終検証: `npm run check`、全ユニット22 files / 219 tests、example/docs build、関連E2E18件が成功。設計・実装・テストレビューはP0/P1なし。組み合わせテストのP2は修正後の独立再確認で解消。

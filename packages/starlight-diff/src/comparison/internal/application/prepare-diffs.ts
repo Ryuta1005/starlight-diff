@@ -2,12 +2,8 @@ import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lineOffset } from '../../../markup/api';
 import type { ChangeRange } from '../domain/change-range';
-import type { SourceChange, SourceOptions } from '../domain/source-change';
-import { resolveDocsPath } from './resolve-document-source-path';
-
-export type { ComparisonProject } from '../domain/source-change';
-
-import type { ComparisonProject } from '../domain/source-change';
+import { resolveDocsPath } from '../domain/document-source-path';
+import type { ComparisonProject, SourceChange, SourceOptions } from '../domain/source-change';
 
 export type ChangedSourceReader = (
 	project: ComparisonProject,

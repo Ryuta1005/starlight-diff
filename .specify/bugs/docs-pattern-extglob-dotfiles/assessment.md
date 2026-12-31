@@ -31,3 +31,13 @@
 ## 関連箇所
 
 否定 extglob を包含パターンとして picomatch に渡したとき、その照合でドットファイルに一致する。 [対象パターンの実装](../../../packages/starlight-diff/src/git.ts#L113-L127) · [既存の extglob テスト](../../../packages/starlight-diff/src/git.test.ts#L190-L198) · [対象原本の設計](../../../docs/src/content/docs/ja/developer/design/git-comparison.md#対象原本の絞り込み)
+
+## 現行実装の再現確認（2026-12-31）
+
+- **分類**: 現行仕様では対象外
+- **根拠**: 報告にある `.draft.md` の一致は指定した包含パターンの意味に従う挙動であり、現在の [004_plugin-configuration 仕様](../../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md) は `docsPattern` を原本選択条件として定義している。標準ローダーとの不一致として別途扱うドットディレクトリ問題とは区別する。
+
+## リファクタリング後の最終確認（2026-12-31）
+
+- **分類**: 現行仕様では対象外
+- **仕様照合**: [004_plugin-configuration FR-002](../../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md#fr-002原本のディレクトリと対象パターンの指定) では明示 `docsPattern` が loader と同じ対象条件を表す。`!(private).md` が Astro glob と同様に `.draft.md` に一致すること自体は条件違反ではない。今回の E2E 対象外とし、同じ既定ローダーの差を扱う `docs-pattern-dotfile-matching` と混同しない。

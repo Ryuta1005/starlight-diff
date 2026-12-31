@@ -8,13 +8,14 @@ declare module 'virtual:starlight-diff/markdown-content' {
 }
 
 declare module 'virtual:starlight-diff/file-changes' {
-	type FileChanges = import('../../deleted-pages/api').RoutedFileChanges;
+	type Reader = ReturnType<typeof import('./create-file-changes').createFileChangesReader>;
+	type FileChanges = Pick<Reader, 'changeFor' | 'deleted'>;
 	export default function getFileChanges(locals?: object): Promise<FileChanges>;
 	export function getDeletedPage(
 		id: string | undefined,
 		locale: string | undefined,
 		locals: object,
-	): Promise<import('../../deleted-pages/api').DeletedPage | undefined>;
+	): Promise<ReturnType<Reader['getDeletedPage']>>;
 }
 
 declare module 'virtual:starlight-diff/config' {

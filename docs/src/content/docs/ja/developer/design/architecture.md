@@ -40,6 +40,7 @@ links -> browser
 | 基準ブランチ、原本ルート、選択条件    | [comparison](../git-comparison/)                           | 現存原本の索引と削除原本の一覧                    |
 | 表示する原本の変更、位置情報付き HTML | [body-diff](../line-diff-display/)                         | 現在の本文に変更箇所を示した HTML                 |
 | 削除原本                              | [deleted-pages](../sidebar-diff-display/#削除ページの生成) | 専用 URL とリンク情報、指定された一件の本文・目次 |
+| 比較結果と削除ページ情報              | `integration/astro`                                        | 各 Feature の結果を結合した virtual module 契約   |
 | 現在のルート、変更種別、削除リンク    | [sidebar](../sidebar-diff-display/)                        | 変更の印と削除グループを加えた標準の項目          |
 | 初期値・保存値・読者の操作            | [display-mode](../display-mode-switch/)                    | ページ全体の表示状態、ボタンと読み上げ情報        |
 
@@ -64,7 +65,10 @@ links -> browser
 ### Feature 間の依存
 
 - `integration/astro` は各 Feature の API を組み立てる。
-- `body-diff` は `comparison` と `markup`、`deleted-pages` は `comparison` と `markup`、`sidebar` は `comparison` の API に依存する。
+- `body-diff` は `comparison` と `markup`、`deleted-pages` は `comparison` の `DeletedSource` 型と `markup` API、`sidebar` は `comparison` の変更結果型に依存する。
+- `deleted-pages` は `DeletedSource[]` と自 Feature が所有するルーティング契約を受け、削除ページ情報と指定ページの本文を返す。現存原本の変更状態は扱わない。
+- `integration/astro` は比較結果の `diffs` から現存原本の変更状態を解決し、`comparison` の削除原本を `deleted-pages` に渡す。両 Feature の結果を sidebar 用 virtual module の契約にまとめる。
+- `comparison` は変更種別のドメイン型 `ChangeKind` を公開する。`FileChanges.diffs` の描画用表現 (`new-page` または変更前本文・範囲) は変更種別と別の契約として維持する。
 - `comparison` は Markdown の行補正を求めるため `markup` の API に依存する。`markup` は比較結果に依存しない。
 - `display-mode` は独立した表示状態を管理する。`markup` は過去の Markdown の安全な変換と位置合わせを提供する。
 
@@ -74,7 +78,7 @@ links -> browser
 
 Astro への登録が必要なコンポーネント、middleware、CSS のパスは所有 Feature の API が提供し、統合層はその値を使用する。Feature の内部パスを統合層で組み立てない。Feature 内で完結する描画補助処理は公開しない。
 
-現在のルート情報を読む契約は、`body-diff` と `display-mode` がそれぞれ必要な情報を定義し、所有する。本文側には route の有無、entry の collection・id・filePath、Content の有無を渡し、表示切り替え側には collection・filePath・Content の有無を渡す。各契約の宣言は所有 Feature に置き、Astro 統合が契約を実装して virtual module を供給する。統合層は `Astro.locals.starlightRoute` の取得と、Starlight ページ外で発生する既知の例外を未取得として扱う処理を担う。取得不能時の既存の props と entry 照合、削除ページの印、404 判定は維持する。virtual module の宣言、提供元、利用先を依存契約として記録し、Feature から統合層への逆依存を含む静的解析で見えない接続も検査・レビューする。契約の分離に不要な実装や抽象化は強制しない。
+現在のルート情報を読む契約は、`body-diff` と `display-mode` がそれぞれ必要な情報を定義し、所有する。本文側には route の有無、entry の collection・id・filePath、Content の有無を渡し、表示切り替え側には collection・filePath・Content の有無を渡す。削除ページ側は既定 entry ID、URL、slug からロケールを得る関数の契約を所有し、Astro 統合が virtual routing module を適合させる。各契約の宣言は所有 Feature に置き、Astro 統合が契約を実装して virtual module を供給する。統合層は `Astro.locals.starlightRoute` の取得と、Starlight ページ外で発生する既知の例外を未取得として扱う処理を担う。取得不能時の既存の props と entry 照合、削除ページの印、404 判定は維持する。virtual module の宣言、提供元、利用先を依存契約として記録し、Feature から統合層への逆依存を含む静的解析で見えない接続も検査・レビューする。契約の分離に不要な実装や抽象化は強制しない。
 
 ### 依存の自動検証
 

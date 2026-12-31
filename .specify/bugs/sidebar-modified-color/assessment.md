@@ -27,3 +27,13 @@
 ## 関連箇所
 
 修正リンクの CSS は橙の変数を先に参照し、黄の変数をフォールバックに指定する。 [修正項目のCSS](../../../packages/starlight-diff/src/components/sidebar-diff.css#L7-L11) · [項目の状態設計](../../../docs/src/content/docs/ja/developer/design/sidebar-diff-display.md#項目に付ける状態)
+
+## 現行実装の再現確認（2026-12-31）
+
+- **分類**: 現行仕様では対象外
+- **根拠**: [002_sidebar 仕様](../../../docs/src/content/docs/ja/developer/specs/002_sidebar.md) は修正項目の色を黄〜橙系として許容し、状態文字 `M` も要求している。橙色であること自体は受け入れ条件に反しない。現行サイトに modified 項目を作る独立 fixture がなく、計算済み色の再測定はしていない。
+
+## リファクタリング後の最終確認（2026-12-31）
+
+- **分類**: 現行仕様では対象外
+- **仕様照合**: [002_sidebar FR-001](../../../docs/src/content/docs/ja/developer/specs/002_sidebar.md#fr-001追加修正削除ページの識別と移動) は黄〜橙系と `M` での識別を受け入れる。橙色という報告の結果は要求違反ではないため色のブラウザー再測定は不要。

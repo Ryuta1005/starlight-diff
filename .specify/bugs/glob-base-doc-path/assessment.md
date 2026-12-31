@@ -115,3 +115,15 @@ Astro の loader は `name` / `load` を返し、`globOptions` の base / patter
 - 以前の文書ルートに関する未確定事項は `docsDir` の明示指定、プロジェクトルート相対または絶対パスとして解決済み。
 - 推奨契約は `docsPattern` の明示指定、文書ルート相対、現在の対象条件を baseline path にも適用する方式。自動抽出は採用しない。名称は提案だが、候補選定・直接URL404・正規削除維持の要件は確定。
 - 今回は assessment 更新のみ。受け入れ条件の修正後実行結果は未記録であり、次の bug-fix / bug-test で確認する。
+
+## 現行実装の再現確認（2026-12-31）
+
+- **分類**: 解消済み
+- **根拠**: Chromium で `compatibility/external-glob.spec.ts` の build/dev 2件が通過。外部 docs の本文差分・追加・削除を確認し、除外 README は sidebar に出ず、独立に計算した archive URL が 404、build の archive HTML も未生成だった。
+- **実行上の制約**: 別の対象テストでは現行作業ツリーの `read-changed-sources.ts` が未 export の `createModifiedSource` を参照して build 失敗した。external-glob の2ケースは完走したため、本報告の受け入れ条件に限って解消と判定する。
+
+## リファクタリング後の最終確認（2026-12-31）
+
+- **分類**: 解消済み
+- **仕様照合**: [004_plugin-configuration FR-002](../../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md#fr-002原本のディレクトリと対象パターンの指定) は外部 `docsDir` の比較と、対象外パターンの baseline/worktree 両方での除外を要求する。
+- **検証とアサーション**: `external-glob.spec.ts` の build/dev 2件が同一実行で成功。本文の Before/After、追加ページ、正規削除 archive 200 と比較元本文、除外 README の sidebar 不在・独立計算 URL 404（build は静的 archive 不在）を明示検証しており、報告の追加受け入れ条件に一致する。

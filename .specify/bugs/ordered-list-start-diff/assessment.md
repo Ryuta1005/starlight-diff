@@ -40,3 +40,14 @@ ONでは番号が変わったことを本文中で識別でき、OFFでは変更
 ## 関連箇所と修正の観点
 
 リスト項目の照合で全項目が一致すると、リスト自体の開始番号の差を判定せず終了する。番号の差分と、過去の項目を挿入した際に現在の番号を維持する処理の両方を確認する。 [リストの差分処理](../../../packages/starlight-diff/src/body-diff.ts#L269-L296) · [本文差分の設計](../../../docs/src/content/docs/ja/developer/design/line-diff-display.md#描画済み本文への適用)
+
+## 現行実装の再現確認（2026-12-31）
+
+- **分類**: 解消済み
+- **根拠**: Chromium で `ordered-list-browser.spec.ts` の開始番号変更 build/dev ケースが通過。差分 ON では旧開始番号のリストと現行 `start="4"` のリストが別々に表示され、OFF では現行番号とリンクを保ったリストだけが表示された。
+
+## リファクタリング後の最終確認（2026-12-31）
+
+- **分類**: 解消済み
+- **仕様照合**: [001_content-page FR-006](../../../docs/src/content/docs/ja/developer/specs/001_content-page.md#fr-006削除箇所と段落内の置き換えの表示) は開始番号だけの変更でも旧・現リスト全体を表示し、OFF では現行番号を保つと明記する。
+- **検証とアサーション**: `ordered-list-browser.spec.ts` の開始番号変更 build/dev 2件が成功。ON で旧/現の list count・start・items と差分装飾、OFF で current list の `start=4` と項目・リンクを確認しており、期待結果に直接対応する。

@@ -37,3 +37,14 @@ Starlight の `docsLoader()` は `**/[^_]*.{…}` を Astro の `glob()` に渡�
 ## 前回判定の見直し
 
 明示パターンの `*.md`、`!(private).md`、`.draft.md`、`**/*.md`、`.hidden/page.md`、`['!(private).md', '!*draft.md']` は、同じパターンを設定した Astro の `glob()` と現行の差分判定で一致した。以前の「通常のワイルドカードでドットファイルが漏れる」「ワイルドカードの除外でドットファイルが残る」という判定は撤回し、標準ローダーを使用したときの上記の不一致を対象とする。
+
+## 現行実装の再現確認（2026-12-31）
+
+- **分類**: 解消済み
+- **根拠**: Chromium で `compatibility/default-docs-loader-pattern.spec.ts` の build 削除、dev 削除、編集の3ケースが通過。通常階層の `.draft.md` は archive/差分対象に残り、ドットディレクトリの原本は sidebar と直接 URL の双方から除外された。
+
+## リファクタリング後の最終確認（2026-12-31）
+
+- **分類**: 解消済み
+- **仕様照合**: [004_plugin-configuration FR-002](../../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md#fr-002原本のディレクトリと対象パターンの指定) は標準 `docsLoader()` と同じドットパス規則を要求する。
+- **検証とアサーション**: `default-docs-loader-pattern.spec.ts` の build 削除、dev 削除、編集の3 E2E が成功。登録対象の root/nested `.draft.md` は HTTP 200 と基準本文、非登録の hidden-directory は sidebar 0 件・直接 URL 404 を検証しており、現行受け入れ結果を直接確認している。

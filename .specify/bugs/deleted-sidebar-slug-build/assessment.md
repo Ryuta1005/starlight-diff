@@ -39,3 +39,13 @@ Starlight は `node_modules/@astrojs/starlight/dist/utils/navigation.js` の 34�
 この事象は再現するが、sidebar の `slug` はビルド時点で `docs` コレクションに存在する文書を参照することを仕様上の前提とする。削除済み文書を指す `slug` の救済は対象外であり、文書の削除時に sidebar 設定を更新する。Starlight の検証前に設定を書き換える実装は追加しない。
 
 明示 `link` の URL を削除原本と照合する際のスラッグ正規化については、別の記録に再現手順がある。 [削除原本の元のリンクを置き換えられない](../deleted-page-original-slug/assessment.md)
+
+## 現行実装の再現確認（2026-12-31）
+
+- **分類**: 現行仕様では対象外
+- **根拠**: [002_sidebar 仕様](../../../docs/src/content/docs/ja/developer/specs/002_sidebar.md) は sidebar の `slug` がビルド時点で存在する docs 文書を指すことを前提とし、削除時は管理者が項目を更新するよう定めている。Starlight の設定契約外の救済は対象外として扱う。
+
+## リファクタリング後の最終確認（2026-12-31）
+
+- **分類**: 現行仕様では対象外
+- **仕様照合**: [002_sidebar の前提](../../../docs/src/content/docs/ja/developer/specs/002_sidebar.md#前提・制約) は削除時に明示 `slug` の削除・更新をサイト管理者に求める。Starlight が collection を検証する前に削除済み slug を救済する期待は現行仕様にないため、再現 E2E は実行しない。

@@ -51,3 +51,16 @@
 - ユーザーの実際の文書は削除・変更していない。新規テストは隔離 fixture を使う。
 - 生成物はこのディレクトリの `.gitignore` で除外。ローカルホームパスを記録には含めない。
 - ステージ・コミット・push は実施していない。
+
+## 現行実装の再現確認（2026-12-31）
+
+- **分類**: 確認不能
+- **確認**: 現行 Chromium の `deleted-directory.spec.ts` で、削除フォルダーを扱う dev と明示 sidebar の build/dev ケースは通過した。一方、報告の通常 sidebar・build ケースは再現手順の build に入る前に失敗した。
+- **根拠**: `npx playwright test -c packages/starlight-diff/playwright.config.ts` で対象を含む5 specを実行。該当 build は `read-changed-sources.ts` が `source-change.ts` から export されていない `createModifiedSource` を import して失敗。報告された階層の期待結果を確認できていない。
+
+## リファクタリング後の最終確認（2026-12-31）
+
+- **分類**: 現行仕様では対象外
+- **仕様照合**: [002_sidebar FR-001](../../../docs/src/content/docs/ja/developer/specs/002_sidebar.md#fr-001追加修正削除ページの識別と移動) は、削除ページを末尾の一グループ直下に並べ、削除前の階層を復元しないと明記する。
+- **検証とアサーション**: 現行 `deleted-directory.spec.ts` は build/dev の通常・設定済み sidebar で、削除項目が専用グループ直下にあること、旧ルート階層が出ないこと、archive を開けることを確認している。今回の対象 E2E 59件はすべて通過。旧 fix 記録が期待していた階層復元は現行要件では廃止済みなので、バグとして残さない。
+- この判定は同日の先行確認「確認不能」を置き換える。先行確認後に現行仕様とアサーションを照合し、階層復元の廃止を確認した。

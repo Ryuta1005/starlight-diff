@@ -25,6 +25,7 @@ export function classifySourceChange({
 		return { kind: 'added', sourcePath };
 	}
 	if (after === undefined) return { kind: 'deleted', sourcePath, before };
+	// undefined requests a text-based fallback; [] means the adapter found no change ranges.
 	const changeRanges =
 		ranges ??
 		structuredPatch('document', 'document', before, after, undefined, undefined, {

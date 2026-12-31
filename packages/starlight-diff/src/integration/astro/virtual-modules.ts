@@ -114,27 +114,13 @@ export default () => changes;`;
 		});
 		modules.set(`\0${routesModuleId}`, () => starlightRoutingModule(options.getConfig()));
 		modules.set(`\0${filesModuleId}`, () => {
-			const fileChanges = fileURLToPath(
-				new URL('../../deleted-pages/api/index.ts', import.meta.url),
-			);
+			const fileChangesReader = fileURLToPath(new URL('./create-file-changes.ts', import.meta.url));
 			const read = options.isDev
-				? 'async function read(locals) { const changes = await comparison(locals); return createReader(changes, routing); }'
-				: 'const reader = createReader(comparison(), routing); const read = () => reader;';
-			return `import { createDeletedPages } from ${JSON.stringify(fileChanges)};
+				? 'async function read(locals) { return createFileChangesReader(await comparison(locals), routing); }'
+				: 'const reader = createFileChangesReader(comparison(), routing); const read = () => reader;';
+			return `import { createFileChangesReader } from ${JSON.stringify(fileChangesReader)};
 import * as routing from ${JSON.stringify(routesModuleId)};
 import comparison from "${diffsModuleId}";
-function createReader(changes, resolver) {
-  const deletedPages = createDeletedPages(changes.deleted, resolver);
-  return {
-    changeFor(sourcePath) {
-      const change = changes.diffs[sourcePath];
-      if (!change) return;
-      return change === 'new-page' ? 'added' : 'modified';
-    },
-    deleted: deletedPages.deleted,
-    getDeletedPage: deletedPages.getDeletedPage,
-  };
-}
 ${read}
 export default async locals => read(locals);
 export const getDeletedPage = async (id, locale, locals) => (await read(locals)).getDeletedPage(id, locale);`;

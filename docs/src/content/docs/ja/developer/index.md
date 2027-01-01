@@ -14,7 +14,6 @@ Starlight のドキュメント上で Git の差分を可視化し、ページ�
 - [切り替え表示の仕様](./specs/003_display-mode-switch/)
 - [プラグイン設定の仕様](./specs/004_plugin-configuration/)
 - [ドキュメントの比較の仕様](./specs/005_document-comparison/)
-- [D2図の差分表示の仕様](./specs/006_d2-diagram-diff/)
 - [要件一覧](./specs/requirements/)
 - [全体アーキテクチャ](./design/architecture/)
 - [ドメイン設計](./design/document-domain/)

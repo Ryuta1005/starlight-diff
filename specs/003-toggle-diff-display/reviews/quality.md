@@ -111,7 +111,7 @@
 
 | 対象（ワークスペース相対）                                                                    | SHA-256                                                            |
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| [仕様正本](../../../docs/src/content/docs/ja/developer/specs/001_content-page.md)             | `ae914c67dc27054ba66c0416a42b624ea9ac78e63f85466a273545e72b6172e7` |
+| [仕様正本](../../../docs/src/content/docs/ja/developer/specs/001_content-page/index.md)             | `ae914c67dc27054ba66c0416a42b624ea9ac78e63f85466a273545e72b6172e7` |
 | [設定仕様正本](../../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md) | `c560290d69e523c5bde3d21c2e7eb5b9dc9bb89e23acf8839eb00bfc21809a5d` |
 | [設計正本](../../../docs/src/content/docs/ja/developer/design/line-diff-display.md)           | `8c350e0b3776583c393f1df9f0c8bdc1de5fbe0f928bffbdc6c52fa24b6284ef` |
 | [仕様履歴](../spec.md)                                                                        | `b6bebe4bc39fb9541fbd027dc6cb37afc971e8f7a3cd55f0ca98f3a011fe7ea1` |
@@ -151,7 +151,7 @@
 
 修正適用後の対象版（親の照合済み）：
 
-- [仕様正本](../../../docs/src/content/docs/ja/developer/specs/001_content-page.md)：`0931833a12664070d31ac7a6fd7e23c214cf8d2749ecc3d3380dc546c741fb90`
+- [仕様正本](../../../docs/src/content/docs/ja/developer/specs/001_content-page/index.md)：`0931833a12664070d31ac7a6fd7e23c214cf8d2749ecc3d3380dc546c741fb90`
 - [設定仕様正本](../../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md)：`184ed7f0215a70859203aa3ba9aa12074003929d8c48b9f8a157c55b64a45c9f`
 - [設計正本](../../../docs/src/content/docs/ja/developer/design/line-diff-display.md)：`70b5d9949a7e3f340057526b087d58ddf898e35672d28b2301e02e24ee9c0617`
 - [仕様履歴](../spec.md)：`e95ebb423d7850d50c56db4f1e39782686dca433d93cc82fdd3520c70f549f19`

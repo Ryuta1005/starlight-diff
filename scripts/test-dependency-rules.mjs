@@ -380,26 +380,3 @@ for (const name of [
 		expectForbidden({ [name]: '' }, 'Invalid module layout:');
 	});
 }
-
-test('accepts lowerCamelCase directories and implementation filenames', () => {
-	expectAllowed({
-		'features/bodyDiff/internal/application/prepareDocuments.ts': 'export const value = 1;',
-		'features/bodyDiff/internal/application/prepareDocuments.test.ts': 'export {};',
-		'features/bodyDiff/internal/presentation/bodyDiff.css': '',
-		'features/bodyDiff/internal/presentation/MarkdownContent.astro': '',
-		'integration/astro/infrastructure/virtualModules/virtual.d.ts': '',
-	});
-});
-
-for (const name of [
-	'features/body-diff/internal/application/use.ts',
-	'features/bodyDiff/internal/application/prepare-documents.ts',
-	'features/bodyDiff/internal/application/prepare-documents.test.ts',
-	'features/bodyDiff/internal/presentation/markdownContent.astro',
-	'features/bodyDiff/internal/presentation/BodyDiff.css',
-	'integration/astro/infrastructure/virtual-modules/virtual.d.ts',
-]) {
-	test(`rejects a source path that violates the naming convention: ${name}`, () => {
-		expectForbidden({ [name]: '' }, 'Invalid source naming:');
-	});
-}

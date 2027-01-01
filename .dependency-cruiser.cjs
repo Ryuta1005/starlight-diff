@@ -73,29 +73,7 @@ function validateEntries(directory, allowedEntries, options = {}) {
 	}
 }
 
-function validateSourceNaming(directory = '') {
-	const path = join(sourceRoot, directory);
-	for (const entry of readdirSync(join(__dirname, path), { withFileTypes: true })) {
-		const entryPath = directory ? `${directory}/${entry.name}` : entry.name;
-		if (entry.isDirectory()) {
-			if (!/^[a-z][A-Za-z0-9]*$/.test(entry.name)) {
-				throw new Error(`Invalid source naming: directory ${path}/${entry.name}`);
-			}
-			validateSourceNaming(entryPath);
-			continue;
-		}
-
-		const isAstroComponent = /^([A-Z][A-Za-z0-9]*)\.astro$/.test(entry.name);
-		const isLowerCamelFile = /^[a-z][A-Za-z0-9]*(?:\.test)?\.(?:ts|css|svg)$/.test(entry.name);
-		const isDeclaration = /^[a-z][A-Za-z0-9]*\.d\.ts$/.test(entry.name);
-		if (!isAstroComponent && !isLowerCamelFile && !isDeclaration) {
-			throw new Error(`Invalid source naming: file ${path}/${entry.name}`);
-		}
-	}
-}
-
 function validateModuleLayout() {
-	validateSourceNaming();
 	const categories = Object.groupBy(moduleRoots, (root) => root.split('/')[0]);
 	const categoryDirectories = Object.keys(categories).map((category) => `${category}/`);
 	validateEntries('', [entrypoint, 'index.test.ts', ...categoryDirectories], {

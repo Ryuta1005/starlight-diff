@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { perRequest } from './compare-documents';
+import { perRequest } from './per-request';
 
 it('shares a read within one request and reads again for distinct request locals', async () => {
 	const read = vi.fn().mockResolvedValueOnce('old').mockResolvedValueOnce('new');

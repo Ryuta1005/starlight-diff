@@ -33,7 +33,9 @@ links -> browser
 
 ## 責務と依存方向
 
-最初に `integration/astro/` が設定を検証し、原本の選択条件とブラウザーに渡す初期値を確定する。Git の比較結果と Astro が変換した本文を別々に取得し、ページ生成時に結び付ける。
+`integration/astro/plugin.ts` は Composition Root として設定を検証し、Feature API と Astro 接続を組み立てる。`runtime/` は Feature の組み立てと request・build の実行ライフサイクルを管理する。`infrastructure/` は Astro / Starlight 固有の Adapter と virtual module の生成・型契約・JSON 復元を担う。Git の比較結果と Astro が変換した本文を別々に取得し、ページ生成時に結び付ける。
+
+統合層が所有するのは Feature API の組み立て、外部フレームワークとの接続、フレームワーク固有のライフサイクル、境界でのデータ変換である。ドメイン不変条件、変更種別の決定、Feature 固有の Application 判断は所有 Feature に置く。シリアライズ、JSON 復元、virtual module 生成は技術接続処理として `infrastructure/virtual-modules/` に閉じる。Feature から統合層への依存は禁止する。
 
 | 入力                                       | 担当                                                       | 出力                                              |
 | ------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------- |
@@ -64,7 +66,7 @@ links -> browser
 
 ### Feature 間の依存
 
-- `integration/astro` は各 Feature の API を組み立てる。
+- `integration/astro/plugin.ts` は各 Feature の API を組み立てる Composition Root である。`runtime/` は組み立てた Feature の実行とライフサイクルを管理し、`infrastructure/` は Astro / Starlight との技術接続を担う。
 - `body-diff`、`deleted-pages`、`sidebar` はそれぞれ document domain のモデルを公開 API 経由で利用し、固有の描画・ルーティングを担う。各モデルの意味と不変条件は[ドメイン設計書](../document-domain/)を参照する。
 - `comparison` は変更を検出して `Document` を構築し、Document から `DocumentChange` を導出する。Git 固有の型・操作は infrastructure に留める。
 - `integration/astro` は比較結果ごとに `Document` と `DocumentChange` をそれぞれ一度だけパス索引化して各 Feature に供給する。索引構築は変更済み文書数 `C` に対して `O(C)`、path lookup は平均 `O(1)` とし、route やサイドバー項目ごとに変更文書を全件走査しない。サイドバー索引には `DocumentChange` のみを保持する。
@@ -91,7 +93,7 @@ dependency-cruiser を TypeScript の依存検査の第一候補とする。型�
 | 比較結果と Reader の共有   | 同じ要求の本文とサイドバーで共有。次の要求には持ち越さない | 仮想モジュールで文書を一度復元し、Reader を各ページで共有 |
 | 原文を変更せず基準だけ更新 | 次の再読み込みで反映                                       | 次のビルドで反映                                          |
 
-静的ビルド時、`integration/astro` はサイトごとの比較結果を JSON 化し、ビルド用の仮想モジュールに埋め込む。文書の JSON 表現は `path` と `sourceChanges` を持ち、変更種別に応じて本文と変更範囲を含む。行範囲の端点は `start` と `end` で表す。モジュールの評価時に `restoreDocument()` を文書ごとに一度呼び、`Document` のコンストラクターと `LineRange.create()` でインスタンスを復元する。JSON 表現の型は復元処理の内部に置く。開発時は比較で生成した `Document` を Reader に直接渡す。
+静的ビルド時、`infrastructure/virtual-modules/` はサイトごとの比較結果を JSON 化し、ビルド用の仮想モジュールに埋め込む。文書の JSON 表現は `path` と `sourceChanges` を持ち、変更種別に応じて本文と変更範囲を含む。行範囲の端点は `start` と `end` で表す。モジュールの評価時に同じ領域の `restoreDocument()` を文書ごとに一度呼び、`Document` のコンストラクターと `LineRange.create()` でインスタンスを復元する。JSON 表現の型は復元処理の内部に置く。開発時は比較で生成した `Document` を Reader に直接渡す。
 
 Astro が再利用する HTML に比較結果を焼き込まない。変更行は、位置情報を持つ本文を `MarkdownContent` が受け取った時点で適用する。基準ブランチの監視やキャッシュの強制クリアは不要になる。
 

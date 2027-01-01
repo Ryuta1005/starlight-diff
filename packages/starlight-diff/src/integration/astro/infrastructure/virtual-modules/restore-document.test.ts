@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ChangeType, Document, LineRange, type ModifiedSourceChange } from '../../document/api';
+import {
+	ChangeType,
+	Document,
+	LineRange,
+	type ModifiedSourceChange,
+} from '../../../../document/api';
 import { restoreDocument } from './restore-document';
 
 function lineRange(start: number, end: number): LineRange {

@@ -3,13 +3,15 @@ declare module 'virtual:starlight-diff/markdown-content' {
 }
 
 declare module 'virtual:starlight-diff/document-reader' {
-	type Reader = ReturnType<typeof import('./create-document-reader').createDocumentReader>;
+	type Reader = ReturnType<
+		typeof import('../../runtime/create-document-reader').createDocumentReader
+	>;
 	type DocumentReader = Pick<Reader, 'changeFor' | 'deleted'>;
 	export default function getDocumentReader(locals?: object): Promise<DocumentReader>;
 	export function getDocument(
 		path: string,
 		locals?: object,
-	): Promise<import('../../document/api').Document | undefined>;
+	): Promise<import('../../../../document/api').Document | undefined>;
 	export function getDeletedPage(
 		id: string | undefined,
 		locale: string | undefined,
@@ -18,7 +20,7 @@ declare module 'virtual:starlight-diff/document-reader' {
 }
 
 declare module 'virtual:starlight-diff/config' {
-	const config: import('../../display-mode/api').ToggleConfig;
+	const config: import('../../../../display-mode/api').ToggleConfig;
 	export default config;
 }
 

@@ -4,9 +4,12 @@
 
 - 2027-01-01：[001_コンテンツページ](../../docs/src/content/docs/ja/developer/specs/001_content-page.md#要求)の要求を満たす追加要件として、本文中のD2図の差分表示を[新しいマスタ仕様](../../docs/src/content/docs/ja/developer/specs/006_d2-diagram-diff.md)に暫定で定義した。新たな要求は加えていない。差分判定・装飾の暫定範囲は、ラベル・ノード・エッジの追加・削除・置き換えとし、各要件に交渉可能バッジを付けた。[要件一覧](../../docs/src/content/docs/ja/developer/specs/requirements.mdx)と[仕様書の一覧](../../docs/src/content/docs/ja/developer/specs/index.md)へ反映した。
 - 2027-01-01：D2のその他の描画要素を[対応範囲の検討事項](../../docs/src/content/docs/ja/developer/specs/006_d2-diagram-diff.md#appendix対応範囲の検討事項について)に整理した。予備調査の経過は[research.md](./research.md)に記録した。Mermaidなど、D2以外の図表記法は対象外とした。
+- 2027-01-01：先回りして加えた要件を整理した。[FR-001](../../docs/src/content/docs/ja/developer/specs/006_d2-diagram-diff.md#fr-001d2図の変更判定)を「変更前後のD2図でノード・エッジ・ラベルの追加・削除・置き換えを判定する」に絞り、判定基準・要素の同一性・描画結果に影響しない変更の扱いをPoC後の決定とした。FR-006（代替表示）は削除し、欠番のIDは再利用しない。NFR-001から読み上げの要件を外し、要調査とした。
 
 ## 未決事項
 
+- 差分の判定方式（ソース差分ベースか構造差分ベースか）。[判定方式の候補](../../docs/src/content/docs/ja/developer/specs/006_d2-diagram-diff.md#判定方式の候補)を残し、PoCで決める。
+- 三つの要素以外の変更が同じ図にあるときの表示と、読み上げの要否。
 - 削除された要素の表示方法（配置を保つか、旧図と現在の図を合成するか、旧図を別に示すか）。PoCで検証する。
 - 差分の装飾を、描画済みSVGに重ねるか、差分用の図を生成し直すか。PoCで検証する。
 - 図の描画を行う仕組みが図をどの形式で本文に出力するか（画像参照か埋め込みか）と、装飾を付けられるか。

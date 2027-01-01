@@ -6,10 +6,10 @@ import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type ComparisonResult, compareDocuments } from './comparison/api';
 import { ChangeType, Document, LineRange } from './document/api';
 import starlightDiff, { type StarlightDiffConfig } from './index';
-import { perRequest } from './integration/astro/compare-documents';
-import { createDocumentReader } from './integration/astro/create-document-reader';
-import { restoreDocument } from './integration/astro/restore-document';
-import type { createVirtualModules } from './integration/astro/virtual-modules';
+import type { createVirtualModules } from './integration/astro/infrastructure/virtual-modules/create-virtual-modules';
+import { restoreDocument } from './integration/astro/infrastructure/virtual-modules/restore-document';
+import { createDocumentReader } from './integration/astro/runtime/create-document-reader';
+import { perRequest } from './integration/astro/runtime/per-request';
 
 vi.mock('./comparison/api', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./comparison/api')>()),

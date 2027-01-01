@@ -3,15 +3,16 @@ import { fileURLToPath } from 'node:url';
 import type { HookParameters, StarlightPlugin } from '@astrojs/starlight/types';
 import type { AstroConfig } from 'astro';
 import { markdownContentEntrypoint } from '../../body-diff/api';
-import type { ComparisonResult } from '../../comparison/api';
-import { resolveDocsPath } from '../../comparison/api';
+import { type ComparisonResult, compareDocuments, resolveDocsPath } from '../../comparison/api';
 import { deletedPageEntrypoint } from '../../deleted-pages/api';
 import type { ToggleConfig } from '../../display-mode/api';
 import { getDisplayModeEntrypoints, storageKeyForBase } from '../../display-mode/api';
 import { sidebarMiddlewareEntrypoint, sidebarStylesheet } from '../../sidebar/api';
-import { compareDocuments } from './compare-documents';
-import { sourcePositions } from './markdown-plugin';
-import { clientModuleId, createVirtualModules } from './virtual-modules';
+import { sourcePositions } from './infrastructure/markdown-plugin';
+import {
+	clientModuleId,
+	createVirtualModules,
+} from './infrastructure/virtual-modules/create-virtual-modules';
 
 export interface StarlightDiffConfig {
 	baseBranch?: string;

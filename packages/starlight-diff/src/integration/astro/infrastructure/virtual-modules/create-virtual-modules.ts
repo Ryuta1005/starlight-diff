@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import type { AstroConfig } from 'astro';
-import type { ComparisonResult, SourceOptions } from '../../comparison/api';
-import type { ToggleConfig } from '../../display-mode/api';
+import type { ComparisonResult, SourceOptions } from '../../../../comparison/api';
+import type { ToggleConfig } from '../../../../display-mode/api';
 
 const markdownModuleId = 'virtual:starlight-diff/markdown-content';
 const documentsModuleId = 'virtual:starlight-diff/documents';
@@ -77,16 +77,20 @@ export const routes = starlightRoutes.map(({ id, entry }) => ({
 
 function developmentModule(options: ModuleOptions) {
 	const { root, srcDir } = options.getConfig();
-	const comparison = fileURLToPath(new URL('./compare-documents.ts', import.meta.url));
+	const comparison = fileURLToPath(new URL('../../../../comparison/api/index.ts', import.meta.url));
+	const requestReader = fileURLToPath(new URL('../../runtime/per-request.ts', import.meta.url));
 	const branch = serializeDevelopmentValue(options.baseBranch);
 	const selection = serializeDevelopmentValue(options.selection);
-	return `import { compareDocuments, perRequest } from ${JSON.stringify(comparison)};
+	return `import { compareDocuments } from ${JSON.stringify(comparison)};
+import { perRequest } from ${JSON.stringify(requestReader)};
 const project = { root: new URL(${JSON.stringify(root.href)}), srcDir: new URL(${JSON.stringify(srcDir.href)}) };
 export default perRequest(() => compareDocuments(project, ${branch}, ${selection}));`;
 }
 
 function browserEntry() {
-	const controller = fileURLToPath(new URL('../../display-mode/api/index.ts', import.meta.url));
+	const controller = fileURLToPath(
+		new URL('../../../../display-mode/api/index.ts', import.meta.url),
+	);
 	return `import { initializeToggleController } from ${JSON.stringify(controller)};
 import config from ${JSON.stringify(configModuleId)};
 initializeToggleController(config);`;
@@ -96,7 +100,7 @@ export function createVirtualModules(options?: ModuleOptions) {
 	const modules = new Map<string, () => string>();
 	const config: ToggleConfig = options?.browserConfig ?? { comparisonEnabled: false };
 	modules.set(`\0${configModuleId}`, () => `export default ${JSON.stringify(config)};`);
-	const routeData = fileURLToPath(new URL('./route-data.ts', import.meta.url));
+	const routeData = fileURLToPath(new URL('../route-data.ts', import.meta.url));
 	modules.set(
 		'\0virtual:starlight-diff/body-route',
 		() => `import { getStarlightRoute } from ${JSON.stringify(routeData)};
@@ -132,8 +136,12 @@ export default () => changes;`;
 			starlightRoutingModule(options.getConfig(), options.selection),
 		);
 		modules.set(`\0${readerModuleId}`, () => {
-			const documentReader = fileURLToPath(new URL('./create-document-reader.ts', import.meta.url));
-			const comparisonReader = fileURLToPath(new URL('./compare-documents.ts', import.meta.url));
+			const documentReader = fileURLToPath(
+				new URL('../../runtime/create-document-reader.ts', import.meta.url),
+			);
+			const comparisonReader = fileURLToPath(
+				new URL('../../runtime/per-request.ts', import.meta.url),
+			);
 			const read = options.isDev
 				? 'const read = perRequest(async locals => createDocumentReader(await comparison(locals), routing));'
 				: 'const reader = createDocumentReader(comparison(), routing); const read = () => reader;';

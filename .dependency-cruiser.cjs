@@ -23,6 +23,12 @@ const allowedFeatureDependencies = {
 
 module.exports = {
 	forbidden: [
+		{
+			name: 'integration-runtime-not-infrastructure',
+			severity: 'error',
+			from: { path: '^packages/starlight-diff/src/integration/astro/runtime/' },
+			to: { path: '^packages/starlight-diff/src/integration/astro/infrastructure/' },
+		},
 		...Object.entries(allowedFeatureDependencies).map(([name, allowed]) => ({
 			name: `feature-dependencies-${name}`,
 			severity: 'error',

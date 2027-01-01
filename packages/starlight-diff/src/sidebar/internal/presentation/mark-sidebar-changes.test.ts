@@ -1,4 +1,4 @@
-import type getFileChanges from 'virtual:starlight-diff/file-changes';
+import type getDocumentReader from 'virtual:starlight-diff/document-reader';
 import type { StarlightRouteData } from '@astrojs/starlight/route-data';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { onRequest } from './mark-sidebar-changes';
@@ -8,11 +8,11 @@ type Link = Extract<Sidebar[number], { type: 'link' }>;
 type Group = Extract<Sidebar[number], { type: 'group' }>;
 type Route = Pick<StarlightRouteData, 'hasSidebar' | 'lang' | 'locale' | 'sidebar'>;
 type CurrentRoute = { href: string; filePath?: string };
-type FileChanges = Awaited<ReturnType<typeof getFileChanges>>;
+type DocumentReader = Awaited<ReturnType<typeof getDocumentReader>>;
 
 const astro = vi.hoisted(() => ({
 	routes: [] as CurrentRoute[],
-	getFileChanges: vi.fn<() => Promise<FileChanges>>(),
+	getDocumentReader: vi.fn<() => Promise<DocumentReader>>(),
 	fileOutput: false,
 }));
 
@@ -22,8 +22,8 @@ vi.mock('virtual:starlight-diff/starlight-routing', () => ({
 		return astro.fileOutput;
 	},
 }));
-vi.mock('virtual:starlight-diff/file-changes', () => ({
-	default: astro.getFileChanges,
+vi.mock('virtual:starlight-diff/document-reader', () => ({
+	default: astro.getDocumentReader,
 }));
 
 function currentRoutes(...routes: CurrentRoute[]) {
@@ -62,7 +62,7 @@ beforeEach(() => {
 	vi.resetAllMocks();
 	astro.routes.length = 0;
 	astro.fileOutput = false;
-	astro.getFileChanges.mockResolvedValue({ changeFor: () => undefined, deleted: [] });
+	astro.getDocumentReader.mockResolvedValue({ changeFor: () => undefined, deleted: [] });
 });
 
 describe('sidebar route middleware', () => {
@@ -71,7 +71,7 @@ describe('sidebar route middleware', () => {
 		await request([item], { hasSidebar: false });
 
 		expect(item.attrs).toEqual({});
-		expect(astro.getFileChanges).not.toHaveBeenCalled();
+		expect(astro.getDocumentReader).not.toHaveBeenCalled();
 	});
 
 	it('keeps the existing sidebar when comparison finds no changed files', async () => {
@@ -93,7 +93,7 @@ describe('sidebar route middleware', () => {
 				{ href: '/manual/', filePath: 'src/content/docs/index.md' },
 				{ href: '/manual/ja/概要/', filePath: 'src/content/docs/ja/概要/index.md' },
 			);
-			astro.getFileChanges.mockResolvedValue({
+			astro.getDocumentReader.mockResolvedValue({
 				changeFor: (source) =>
 					new Map<string, 'added' | 'modified'>([
 						['src/content/docs/index.md', 'added'],
@@ -130,7 +130,7 @@ describe('sidebar route middleware', () => {
 		const item = link('Literal slug', 'https://docs.example.invalid/manual/ja/guide.html/');
 		const filePath = 'src/content/docs/ja/guide.md';
 		currentRoutes({ href: '/manual/ja/guide.html.html', filePath });
-		astro.getFileChanges.mockResolvedValue({ changeFor: () => 'modified', deleted: [] });
+		astro.getDocumentReader.mockResolvedValue({ changeFor: () => 'modified', deleted: [] });
 
 		await request([item], { path: '/manual/ja/guide.html/', locale: 'ja' });
 
@@ -146,7 +146,7 @@ describe('sidebar route middleware', () => {
 			{ href: '/manual/current/', filePath: 'src/content/docs/current.md' },
 			{ href: '/manual/unknown/' },
 		);
-		astro.getFileChanges.mockResolvedValue({
+		astro.getDocumentReader.mockResolvedValue({
 			changeFor: () => 'added',
 			deleted: [],
 		});
@@ -171,12 +171,11 @@ describe('sidebar route middleware', () => {
 			path: 'en/old.md',
 			directory: './',
 			href: '/manual/en/diff/deleted/old-en/',
-			sourcePath: 'src/content/docs/en/old.md',
 		};
 
 		it('omits the group when only another locale has deleted pages', async () => {
 			const sidebar: Sidebar = [];
-			astro.getFileChanges.mockResolvedValue({
+			astro.getDocumentReader.mockResolvedValue({
 				changeFor: () => undefined,
 				deleted: [deletedEnglishPage],
 			});
@@ -191,7 +190,7 @@ describe('sidebar route middleware', () => {
 				group('Manual', [link('Previous menu label', '/manual/ja/old-custom-slug/')]),
 				link('Overview', '/manual/ja/'),
 			];
-			astro.getFileChanges.mockResolvedValue({
+			astro.getDocumentReader.mockResolvedValue({
 				changeFor: () => undefined,
 				deleted: [
 					{
@@ -200,7 +199,6 @@ describe('sidebar route middleware', () => {
 						path: 'ja/guides/deep/old.md',
 						directory: 'guides/deep/',
 						href: '/manual/ja/diff/deleted/old-ja/',
-						sourcePath: 'src/content/docs/ja/guides/deep/old.md',
 						title: '旧セットアップ',
 					},
 					deletedEnglishPage,
@@ -210,7 +208,6 @@ describe('sidebar route middleware', () => {
 						path: 'ja/api/old.md',
 						directory: 'api/',
 						href: '/manual/ja/diff/deleted/api-ja/',
-						sourcePath: 'src/content/docs/ja/api/old.md',
 						title: '旧セットアップ',
 					},
 				],
@@ -245,7 +242,7 @@ describe('sidebar route middleware', () => {
 			const sidebar: Sidebar = [link('Live shortcut', '/manual/en/old/')];
 			currentRoutes({ href: '/manual/en/old/', filePath: 'src/content/docs/ja/old.md' });
 			const changes = new Map<string, 'modified'>([['src/content/docs/ja/old.md', 'modified']]);
-			astro.getFileChanges.mockResolvedValue({
+			astro.getDocumentReader.mockResolvedValue({
 				changeFor: (source) => changes.get(source),
 				deleted: [deletedEnglishPage],
 			});

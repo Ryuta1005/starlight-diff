@@ -21,16 +21,16 @@ sidebar:
 
 ## comparison の内部レイヤー
 
-- `domain/document-source-path` は既定・設定済みの docs root と、変更結果を参照する source key の正規化を扱う。これらはI/Oを伴わない比較Featureのパス規則であり、Feature外の利用者には `comparison/api` が提供する。
+- comparison は共有文書モデルを [`document/api`](../document-domain/) から参照し、同じ概念を定義しない。
+- `domain/document-source-path` は既定・設定済みの docs root と、変更結果を参照する source path の正規化を扱う。これらは I/O を伴わない比較 Feature のパス規則であり、Feature 外の利用者には `comparison/api` が提供する。
 - `domain/match-documents` は `docsPattern` と対象拡張子から比較対象を選ぶ。Git やファイルシステムにはアクセスしない。
-- `domain/source-change` は `ChangeKind` と `SourceChangeBase` を共通契約とし、`AddedSourceChange`・`ModifiedSourceChange`・`DeletedSourceChange` を `SourceChange` の判別可能な union として定義する。`sourcePath` は区切り文字を `/` にそろえたプロジェクト相対の原本キーである。追加は原本キー、修正は新旧原文と変更範囲、削除は原本キーと旧原文を持つ。追加後の本文は Astro が現在ページとして処理するため比較結果に重ねて保持しない。
-- `compareSourceRanges` は新旧原文から `ChangeRange[]` を計算する純粋な domain 操作であり、同じ原文なら空配列を返す。通常の修正は Git hunk から範囲を取得し、Git hunk がない削除後の同一パス再作成時だけ adapter がこの操作で範囲を補う。
+- `compareSourceRanges` は新旧原文から document domain の `ChangeRange[]` を計算する比較用の純粋な操作であり、同じ原文なら空配列を返す。通常の修正は Git hunk から範囲を取得し、Git hunk がない削除後の同一パス再作成時だけ adapter がこの操作で範囲を補う。
 - `infrastructure/git/parse-patch` は Git の `--raw -z` レコードと hunk header を解析し、Git 固有のパッチ状態と行範囲にする。
-- `infrastructure/git/read-changed-sources` は `simple-git` とファイルシステムで基準・作業ツリーの状態を取得する `ChangedSourceReader` adapter である。`FilePatch` の `A` / `M` / `D` と原本の実在状態を解釈して変更範囲を確定し、変更なしを除外して比較結果の variant を組み立てる。Git status・patch 型は domain に持ち込まない。
-- `application/prepare-diffs` は reader を呼び出す比較ユースケースであり、`SourceChange[]` を本文差分と削除原本の `FileChanges` に組み立てる。
-- `integration/astro/create-file-changes` は comparison と deleted-pages の API を型付きで組み合わせる。生成する virtual module は dev/build の比較結果と routing を渡す配線に限る。
+- `infrastructure/git/read-changed-sources` は `simple-git` とファイルシステムで比較状態を取得する `ChangedDocumentReader` adapter である。Git の状態と原本の実在状態を解釈し、変更ソースを `document/api` の変更済み `Document` として返す。
+- `application/compare-documents` は reader を呼び出し、変更済み `Document[]` からサイドバー用の `DocumentChange[]` を一度導出する。モデルの多重度と導出規則はドメイン設計書を参照する。
+- `integration/astro` は comparison と deleted-pages の API を型付きで組み合わせる。生成する virtual module は dev/build の比較結果と routing を渡す配線に限り、変更種別を再判定しない。
 
-依存は `comparison/api` から application と Git adapter、application から domain、Git adapter から application の reader 契約と domain へ向かう。Git 形式の解析と外部アクセスは infrastructure に留め、選択規則は domain、Feature の結果の組み立ては application が所有する。
+依存は `comparison/api` から application と Git adapter、application から比較用 domain と `document/api`、Git adapter から application の reader 契約と `document/api` へ向かう。Git 形式の解析と外部アクセスは infrastructure に留め、選択規則は comparison domain、共有文書の意味は document domain、読み取りモデルへの投影は comparison application が所有する。
 
 ## 変更種別の判定
 
@@ -44,10 +44,12 @@ sidebar:
 
 ## 変更データ
 
-Git のリポジトリ相対パスは取得に使い、以後は区切り文字を `/` にそろえたプロジェクト相対パスを原本キーとする。
+Git のリポジトリ相対パスは取得に使う。ドメインの `Document.path` は区切り文字を `/` にそろえたプロジェクトルート相対パスとする。Starlight manifest の `entry.filePath` も同じ規則で正規化して照合し、route ID・href・custom slug は原本キーとして使わない。
 
-- 現在の原本はキーで変更を引く。追加は種別だけ、修正は旧原文・変更行・本文先頭の行補正を持つ。本文とサイドバーが同じ索引を見る。変更なしと対象外は登録しない。
-- 削除原本は原本キー・原本ルート相対パスと旧原文を[削除ページ](../sidebar-diff-display/)に渡す。取得済みの原文とファイル不在、選択対象外を区別し、読み取り失敗を削除や変更なしとして扱わない。
+- 変更された原本だけを `Document` として出力する。追加は種別だけ、修正は旧原文・新旧行範囲・本文先頭の行補正に必要な情報を持つ。サイドバー向け `DocumentChange` は Document から一度導出し、本文や範囲を複製しない。変更なしと対象外は変更結果に登録しない。
+- 削除原本は削除 `Document` のパス・変更前原文を[削除ページ](../sidebar-diff-display/)に渡す。取得済みの原文とファイル不在、選択対象外を区別し、読み取り失敗を削除や変更なしとして扱わない。
+
+Astro 統合のパス索引と lookup の計算量は[全体アーキテクチャ](./architecture/)に定義する。comparison は変更対象のみを返し、変更のない全現存文書を列挙・生成しない。
 
 削除をステージした後で同じパスに未追跡ファイルを作ると、Git のパッチには削除だけが現れる。作業ツリーに同じパスの原本があれば削除結果にせず、`modified` として旧原本と現行原本を比較する。この場合は adapter が `compareSourceRanges` を呼び出し、空配列なら変更なしとして除外する。
 

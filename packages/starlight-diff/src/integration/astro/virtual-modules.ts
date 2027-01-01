@@ -1,11 +1,11 @@
 import { fileURLToPath } from 'node:url';
 import type { AstroConfig } from 'astro';
-import type { FileChanges, SourceOptions } from '../../comparison/api';
+import type { ComparisonResult, SourceOptions } from '../../comparison/api';
 import type { ToggleConfig } from '../../display-mode/api';
 
 const markdownModuleId = 'virtual:starlight-diff/markdown-content';
-const diffsModuleId = 'virtual:starlight-diff/diffs';
-const filesModuleId = 'virtual:starlight-diff/file-changes';
+const documentsModuleId = 'virtual:starlight-diff/documents';
+const readerModuleId = 'virtual:starlight-diff/document-reader';
 const routesModuleId = 'virtual:starlight-diff/starlight-routing';
 const configModuleId = 'virtual:starlight-diff/config';
 const originalComponentsModuleId = 'virtual:starlight-diff/original-components';
@@ -27,23 +27,36 @@ interface ModuleOptions {
 	selection: SourceOptions;
 	isDev: boolean;
 	getConfig(): AstroConfig;
-	getBuildResult(): FileChanges;
+	getBuildResult(): ComparisonResult;
 }
 
-function starlightRoutingModule({ build, root }: Pick<AstroConfig, 'build' | 'root'>) {
+function starlightRoutingModule(
+	{ build, root, srcDir }: Pick<AstroConfig, 'build' | 'root' | 'srcDir'>,
+	selection: SourceOptions,
+) {
 	// Starlight's public middleware API only exposes the current page's route.
 	const entry = import.meta.resolve('@astrojs/starlight/route-data');
 	const modulePath = (file: string) => JSON.stringify(fileURLToPath(new URL(file, entry)));
 	const astroContent = fileURLToPath(
 		new URL('dist/content/utils.js', import.meta.resolve('astro/package.json')),
 	);
-	return `import { getContentEntryIdAndSlug } from ${JSON.stringify(astroContent)};
+	return `import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { getContentEntryIdAndSlug } from ${JSON.stringify(astroContent)};
 import { routes as starlightRoutes } from ${modulePath('utils/routing/index.js')};
 export { slugToLocaleData } from ${modulePath('utils/slugs.js')};
 import { slugToPathname } from ${modulePath('utils/slugs.js')};
 import { formatPath } from ${modulePath('utils/format-path.js')};
 export const fileOutput = ${build.format === 'file'};
 const contentDir = new URL(${JSON.stringify(root.href)});
+const projectRoot = fileURLToPath(contentDir);
+const sourceRoot = fileURLToPath(new URL(${JSON.stringify(srcDir.href)}));
+const docsPath = ${JSON.stringify(selection.docsDir)} === undefined
+	? join(sourceRoot, 'content', 'docs')
+	: isAbsolute(${JSON.stringify(selection.docsDir)}) ? resolve(${JSON.stringify(selection.docsDir)}) : resolve(projectRoot, ${JSON.stringify(selection.docsDir)});
+export function sourcePathToDocsRelative(path) {
+	return relative(docsPath, resolve(projectRoot, path)).split(sep).join('/');
+}
 export function defaultEntryId(path) {
 	const entry = new URL('./' + path.split('/').map(encodeURIComponent).join('/'), contentDir);
 	return getContentEntryIdAndSlug({ entry, contentDir, collection: '' }).slug;
@@ -107,22 +120,30 @@ export function getDisplayRoute(locals) { const route = getStarlightRoute(locals
 				`export { default as Header } from ${JSON.stringify(components.Header)};
 export { default as ThemeSelect } from ${JSON.stringify(components.ThemeSelect)};`,
 		);
-		modules.set(`\0${diffsModuleId}`, () => {
+		modules.set(`\0${documentsModuleId}`, () => {
 			if (options.isDev) return developmentModule(options);
-			return `const changes = ${JSON.stringify(options.getBuildResult())};
+			const restoration = fileURLToPath(new URL('./restore-document.ts', import.meta.url));
+			return `import { restoreDocument } from ${JSON.stringify(restoration)};
+const changes = ${JSON.stringify(options.getBuildResult())};
+changes.documents = changes.documents.map(restoreDocument);
 export default () => changes;`;
 		});
-		modules.set(`\0${routesModuleId}`, () => starlightRoutingModule(options.getConfig()));
-		modules.set(`\0${filesModuleId}`, () => {
-			const fileChangesReader = fileURLToPath(new URL('./create-file-changes.ts', import.meta.url));
+		modules.set(`\0${routesModuleId}`, () =>
+			starlightRoutingModule(options.getConfig(), options.selection),
+		);
+		modules.set(`\0${readerModuleId}`, () => {
+			const documentReader = fileURLToPath(new URL('./create-document-reader.ts', import.meta.url));
+			const comparisonReader = fileURLToPath(new URL('./compare-documents.ts', import.meta.url));
 			const read = options.isDev
-				? 'async function read(locals) { return createFileChangesReader(await comparison(locals), routing); }'
-				: 'const reader = createFileChangesReader(comparison(), routing); const read = () => reader;';
-			return `import { createFileChangesReader } from ${JSON.stringify(fileChangesReader)};
+				? 'const read = perRequest(async locals => createDocumentReader(await comparison(locals), routing));'
+				: 'const reader = createDocumentReader(comparison(), routing); const read = () => reader;';
+			return `import { createDocumentReader } from ${JSON.stringify(documentReader)};
+${options.isDev ? `import { perRequest } from ${JSON.stringify(comparisonReader)};` : ''}
 import * as routing from ${JSON.stringify(routesModuleId)};
-import comparison from "${diffsModuleId}";
+import comparison from "${documentsModuleId}";
 ${read}
 export default async locals => read(locals);
+export const getDocument = async (path, locals) => (await read(locals)).documentFor(path);
 export const getDeletedPage = async (id, locale, locals) => (await read(locals)).getDeletedPage(id, locale);`;
 		});
 	}

@@ -1,15 +1,24 @@
 // Remove the corresponding entry when a feature has been migrated.
 const pendingFeatures = [];
-const features = ['body-diff', 'comparison', 'deleted-pages', 'display-mode', 'markup', 'sidebar'];
+const features = [
+	'body-diff',
+	'comparison',
+	'deleted-pages',
+	'display-mode',
+	'document',
+	'markup',
+	'sidebar',
+];
 const featureRoot =
-	'^packages/starlight-diff/src/(body-diff|comparison|deleted-pages|display-mode|markup|sidebar)';
+	'^packages/starlight-diff/src/(body-diff|comparison|deleted-pages|display-mode|document|markup|sidebar)';
 const allowedFeatureDependencies = {
-	'body-diff': ['comparison', 'markup'],
-	comparison: ['markup'],
-	'deleted-pages': ['comparison', 'markup'],
+	'body-diff': ['comparison', 'document', 'markup'],
+	comparison: ['document', 'markup'],
+	'deleted-pages': ['comparison', 'document', 'markup'],
 	'display-mode': [],
+	document: [],
 	markup: [],
-	sidebar: ['comparison'],
+	sidebar: ['comparison', 'document'],
 };
 
 module.exports = {
@@ -65,7 +74,7 @@ module.exports = {
 			severity: 'error',
 			from: { path: '^packages/starlight-diff/src/(?:([^/]+)/|index\\.ts)' },
 			to: {
-				path: '^packages/starlight-diff/src/(?!$1/)(?:body-diff|comparison|deleted-pages|display-mode|markup|sidebar)/internal/',
+				path: '^packages/starlight-diff/src/(?!$1/)(?:body-diff|comparison|deleted-pages|display-mode|document|markup|sidebar)/internal/',
 			},
 		},
 		{

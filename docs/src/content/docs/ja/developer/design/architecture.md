@@ -35,14 +35,14 @@ links -> browser
 
 最初に `integration/astro/` が設定を検証し、原本の選択条件とブラウザーに渡す初期値を確定する。Git の比較結果と Astro が変換した本文を別々に取得し、ページ生成時に結び付ける。
 
-| 入力                                  | 担当                                                       | 出力                                              |
-| ------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------- |
-| 基準ブランチ、原本ルート、選択条件    | [comparison](../git-comparison/)                           | 現存原本の索引と削除原本の一覧                    |
-| 表示する原本の変更、位置情報付き HTML | [body-diff](../line-diff-display/)                         | 現在の本文に変更箇所を示した HTML                 |
-| 削除原本                              | [deleted-pages](../sidebar-diff-display/#削除ページの生成) | 専用 URL とリンク情報、指定された一件の本文・目次 |
-| 比較結果と削除ページ情報              | `integration/astro`                                        | 各 Feature の結果を結合した virtual module 契約   |
-| 現在のルート、変更種別、削除リンク    | [sidebar](../sidebar-diff-display/)                        | 変更の印と削除グループを加えた標準の項目          |
-| 初期値・保存値・読者の操作            | [display-mode](../display-mode-switch/)                    | ページ全体の表示状態、ボタンと読み上げ情報        |
+| 入力                                       | 担当                                                       | 出力                                              |
+| ------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------- |
+| 基準ブランチ、原本ルート、選択条件         | [comparison](../git-comparison/)                           | 変更済み `Document` の一覧                        |
+| 変更済み `Document`、位置情報付き HTML     | [body-diff](../line-diff-display/)                         | 現在の本文に変更箇所を示した HTML                 |
+| 削除 `Document`                            | [deleted-pages](../sidebar-diff-display/#削除ページの生成) | 専用 URL とリンク情報、指定された一件の本文・目次 |
+| 比較結果と削除ページ情報                   | `integration/astro`                                        | 各 Feature の公開契約を接続する virtual module    |
+| 現在のルート、`DocumentChange`、削除リンク | [sidebar](../sidebar-diff-display/)                        | 変更の印と削除グループを加えた標準の項目          |
+| 初期値・保存値・読者の操作                 | [display-mode](../display-mode-switch/)                    | ページ全体の表示状態、ボタンと読み上げ情報        |
 
 比較に Astro や HTML の型を持ち込まない。本文と削除ページは、過去の Markdown を静的な要素に変換する処理を共有する。サイドバーは過去の本文を解析しない。各機能のスタイルが共通の表示状態を参照する。
 
@@ -50,7 +50,7 @@ links -> browser
 
 以下は移行先の設計である。現行コードには移行前の直接参照が残る。
 
-`body-diff`、`comparison`、`deleted-pages`、`display-mode`、`markup`、`sidebar` を Feature とする。各 Feature は `api/index.ts` を他 Feature と Astro 統合に公開し、実装を `internal/` に置く。各 Feature 内には必要なレイヤーだけを設ける。npm 利用者への公開は別の境界であり、`package.json` の `exports` を正とする。既存の `starlight-diff/components/DiffToggle.astro` は実体を直接指し、公開用ラッパーを追加しない。
+`document`、`body-diff`、`comparison`、`deleted-pages`、`display-mode`、`markup`、`sidebar` を Feature とする。各 Feature は `api/index.ts` を他 Feature と Astro 統合に公開し、実装を `internal/` に置く。各 Feature 内には必要なレイヤーだけを設ける。npm 利用者への公開は別の境界であり、`package.json` の `exports` を正とする。既存の `starlight-diff/components/DiffToggle.astro` は実体を直接指し、公開用ラッパーを追加しない。
 
 | 依存元         | 同一 Feature 内で依存できるレイヤー               |
 | -------------- | ------------------------------------------------- |
@@ -65,14 +65,13 @@ links -> browser
 ### Feature 間の依存
 
 - `integration/astro` は各 Feature の API を組み立てる。
-- `body-diff` は `comparison` と `markup`、`deleted-pages` は `comparison` の `DeletedSource` 型と `markup` API、`sidebar` は `comparison` の変更結果型に依存する。
-- `deleted-pages` は `DeletedSource[]` と自 Feature が所有するルーティング契約を受け、削除ページ情報と指定ページの本文を返す。現存原本の変更状態は扱わない。
-- `integration/astro` は比較結果の `diffs` から現存原本の変更状態を解決し、`comparison` の削除原本を `deleted-pages` に渡す。両 Feature の結果を sidebar 用 virtual module の契約にまとめる。
-- `comparison` は変更種別のドメイン型 `ChangeKind` を公開する。`FileChanges.diffs` の描画用表現 (`new-page` または変更前本文・範囲) は変更種別と別の契約として維持する。
-- `comparison` は Markdown の行補正を求めるため `markup` の API に依存する。`markup` は比較結果に依存しない。
+- `body-diff`、`deleted-pages`、`sidebar` はそれぞれ document domain のモデルを公開 API 経由で利用し、固有の描画・ルーティングを担う。各モデルの意味と不変条件は[ドメイン設計書](../document-domain/)を参照する。
+- `comparison` は変更を検出して `Document` を構築し、Document から `DocumentChange` を導出する。Git 固有の型・操作は infrastructure に留める。
+- `integration/astro` は比較結果ごとに `Document` と `DocumentChange` をそれぞれ一度だけパス索引化して各 Feature に供給する。索引構築は変更済み文書数 `C` に対して `O(C)`、path lookup は平均 `O(1)` とし、route やサイドバー項目ごとに変更文書を全件走査しない。サイドバー索引には `DocumentChange` のみを保持する。
+- `body-diff` は Markdown の行補正を求めるため `markup` の API に依存する。`markup` は比較結果に依存しない。
 - `display-mode` は独立した表示状態を管理する。`markup` は過去の Markdown の安全な変換と位置合わせを提供する。
 
-`comparison/api` は Git adapter を生成し、変更原本を読む契約と共に application の比較処理を呼び出す。application は具体的な Git 実装を参照しない。公開対象は呼び出し側に必要な比較操作、原本パス操作と結果型とし、reader や Git の内部型は公開しない。
+`document/api` は[ドメイン設計書](../document-domain/)に定義したモデルと振る舞いを機能間契約として公開する。Git adapter は `comparison/api` から application と共に組み立てる。Git の内部型や他 Feature の内部実装は公開しない。
 
 ### Astro の接続とリソース
 
@@ -86,11 +85,13 @@ dependency-cruiser を TypeScript の依存検査の第一候補とする。型�
 
 ## ビルド時と開発時の流れ
 
-|                            | 開発サーバー                                               | 静的ビルド                                   |
-| -------------------------- | ---------------------------------------------------------- | -------------------------------------------- |
-| 基準の確定                 | ページ要求ごと                                             | `astro:build:start` で一度                   |
-| 比較結果の共有             | 同じ要求の本文とサイドバーで共有。次の要求には持ち越さない | サーバー用の仮想モジュールから各ページが参照 |
-| 原文を変更せず基準だけ更新 | 次の再読み込みで反映                                       | 次のビルドで反映                             |
+|                            | 開発サーバー                                               | 静的ビルド                                                |
+| -------------------------- | ---------------------------------------------------------- | --------------------------------------------------------- |
+| 基準の確定                 | ページ要求ごと                                             | `astro:build:start` で一度                                |
+| 比較結果と Reader の共有   | 同じ要求の本文とサイドバーで共有。次の要求には持ち越さない | 仮想モジュールで文書を一度復元し、Reader を各ページで共有 |
+| 原文を変更せず基準だけ更新 | 次の再読み込みで反映                                       | 次のビルドで反映                                          |
+
+静的ビルド時、`integration/astro` はサイトごとの比較結果を JSON 化し、ビルド用の仮想モジュールに埋め込む。文書の JSON 表現は `path` と `sourceChanges` を持ち、変更種別に応じて本文と変更範囲を含む。行範囲の端点は `start` と `end` で表す。モジュールの評価時に `restoreDocument()` を文書ごとに一度呼び、`Document` のコンストラクターと `LineRange.create()` でインスタンスを復元する。JSON 表現の型は復元処理の内部に置く。開発時は比較で生成した `Document` を Reader に直接渡す。
 
 Astro が再利用する HTML に比較結果を焼き込まない。変更行は、位置情報を持つ本文を `MarkdownContent` が受け取った時点で適用する。基準ブランチの監視やキャッシュの強制クリアは不要になる。
 

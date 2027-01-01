@@ -14,7 +14,7 @@
 
 - 2026-11-28 [機能要件 FR-006](../../docs/src/content/docs/ja/developer/specs/001_content-page/text-diff.md#機能要件)で Git の除外設定による差分の除外対象を明確化し、後から `.gitignore` のパターンに一致した追跡済み原本の編集が表示されることを[受け入れ条件](../../docs/src/content/docs/ja/developer/specs/001_content-page/text-diff.md#受け入れ条件)に追加。
 
-- 2026-11-28 [対象範囲](../../docs/src/content/docs/ja/developer/specs/001_content-page/index.md#対象範囲)を明確化。行内強調は初回の必須機能に含めず、削除行・追加行の全文が読める表示では許容する。
+- 2026-11-28 [対象範囲](../../docs/src/content/docs/ja/developer/specs/001_content-page/text-diff.md#対象範囲)を明確化。行内強調は初回の必須機能に含めず、削除行・追加行の全文が読める表示では許容する。
 
 - 2026-11-28 [行単位の差分表示のマスタ仕様](../../docs/src/content/docs/ja/developer/specs/001_content-page/text-diff.md#機能要件)に、追加行・削除行・前後の変更なしの行を読み分けるための表示要件と受け入れ条件を追加。
 - 2026-11-28 [行単位の差分表示のマスタ仕様](../../docs/src/content/docs/ja/developer/specs/001_content-page/text-diff.md#機能要件)を更新。設定した基準ブランチとのビルド時比較、原本ファイルとページの自動対応付け、行単位の1列表示と色分けを確定。

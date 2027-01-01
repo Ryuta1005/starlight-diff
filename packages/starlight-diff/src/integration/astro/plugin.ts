@@ -112,7 +112,7 @@ export default function starlightDiff(options: StarlightDiffConfig): StarlightPl
 
 		// Astro supplies its final project settings after Vite registers the virtual modules.
 		let finalConfig: AstroConfig;
-		let result: ComparisonResult = { documents: [], documentChanges: [] };
+		let result: ComparisonResult = { documents: [], documentChangeStatuses: [] };
 		addIntegration({
 			name: 'starlight-diff-config',
 			hooks: {

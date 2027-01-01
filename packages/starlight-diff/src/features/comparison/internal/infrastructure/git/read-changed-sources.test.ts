@@ -148,7 +148,7 @@ describe('tracked Markdown diffs', () => {
 		await write(`${docs}/.hidden/new.md`, 'new');
 		await write(`${docs}/.draft.md`, 'new');
 		expect(documentStates(await collectChangedDocuments(siteConfig(), 'baseline'))).toMatchObject([
-			{ path: 'src/content/docs/.draft.md', sourceChanges: [{ type: 'modified' }] },
+			{ path: 'src/content/docs/.draft.md', documentChanges: [{ type: 'modified' }] },
 		]);
 	});
 	it('selects both old and current documents under an external docsDir', async () => {
@@ -173,11 +173,11 @@ describe('tracked Markdown diffs', () => {
 			expect.arrayContaining([
 				{
 					path: '../retired.md',
-					sourceChanges: [{ type: 'deleted', before: 'retired\n' }],
+					documentChanges: [{ type: 'deleted', before: 'retired\n' }],
 				},
 				{
 					path: '../guide.md',
-					sourceChanges: [
+					documentChanges: [
 						{
 							type: 'modified',
 							before: 'before\n',
@@ -186,7 +186,7 @@ describe('tracked Markdown diffs', () => {
 						},
 					],
 				},
-				{ path: '../new.md', sourceChanges: [{ type: 'added' }] },
+				{ path: '../new.md', documentChanges: [{ type: 'added' }] },
 			]),
 		);
 		expect(readFile).not.toHaveBeenCalledWith(join(viewer, 'guide.md'));
@@ -206,7 +206,7 @@ describe('tracked Markdown diffs', () => {
 			expect.arrayContaining([
 				expect.objectContaining({
 					path: "src/content/docs/日本語/a's guide.mdx",
-					sourceChanges: [
+					documentChanges: [
 						expect.objectContaining({
 							type: 'modified',
 							before: 'a\nb\nc\n',
@@ -220,7 +220,7 @@ describe('tracked Markdown diffs', () => {
 				}),
 				expect.objectContaining({
 					path: "src/content/docs/nested/a's guide.mdx",
-					sourceChanges: [
+					documentChanges: [
 						expect.objectContaining({
 							type: 'modified',
 							before: 'x\n',
@@ -249,7 +249,7 @@ describe('tracked Markdown diffs', () => {
 		await write('top.md', 'document');
 		expect(
 			documentStates(await collectChangedDocuments(siteConfig(), 'baseline', { docsDir: '..' })),
-		).toEqual([{ path: '../top.md', sourceChanges: [{ type: 'added' }] }]);
+		).toEqual([{ path: '../top.md', documentChanges: [{ type: 'added' }] }]);
 	});
 	it.skipIf(process.platform === 'win32')(
 		'ignores dangling links, directories and targets outside the repository',
@@ -294,7 +294,7 @@ describe('working tree sources', () => {
 		expect(documentStates(await collectChangedDocuments(siteConfig(), 'baseline'))).toEqual([
 			{
 				path: 'src/content/docs/document.md',
-				sourceChanges: [
+				documentChanges: [
 					{
 						type: 'modified',
 						before: original,
@@ -319,15 +319,15 @@ describe('working tree sources', () => {
 			expect.arrayContaining([
 				expect.objectContaining({
 					path: 'src/content/docs/empty.md',
-					sourceChanges: [{ type: 'added' }],
+					documentChanges: [{ type: 'added' }],
 				}),
 				expect.objectContaining({
 					path: 'src/content/docs/other.mdx',
-					sourceChanges: [{ type: 'added' }],
+					documentChanges: [{ type: 'added' }],
 				}),
 				expect.objectContaining({
 					path: 'src/content/docs/document.md',
-					sourceChanges: [{ type: 'deleted', before: 'baseline\n' }],
+					documentChanges: [{ type: 'deleted', before: 'baseline\n' }],
 				}),
 			]),
 		);
@@ -339,7 +339,7 @@ describe('working tree sources', () => {
 		expect(documentStates(await collectChangedDocuments(siteConfig(), 'baseline'))).toEqual([
 			{
 				path: 'src/content/docs/document.md',
-				sourceChanges: [
+				documentChanges: [
 					{
 						type: 'modified',
 						before: 'baseline\n',
@@ -361,7 +361,7 @@ describe('working tree sources', () => {
 		expect(documentStates(await collectChangedDocuments(siteConfig(), 'baseline'))).toEqual([
 			{
 				path: 'src/content/docs/document.md',
-				sourceChanges: [{ type: 'deleted', before: 'baseline\n' }],
+				documentChanges: [{ type: 'deleted', before: 'baseline\n' }],
 			},
 		]);
 	});

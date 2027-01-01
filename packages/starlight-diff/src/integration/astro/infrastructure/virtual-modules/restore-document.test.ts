@@ -3,7 +3,7 @@ import {
 	ChangeType,
 	Document,
 	LineRange,
-	type ModifiedSourceChange,
+	type ModifiedDocumentChange,
 } from '../../../../domain/document/api';
 import { restoreDocument } from './restore-document';
 
@@ -13,8 +13,8 @@ function lineRange(start: number, end: number): LineRange {
 	return range;
 }
 
-function modifiedChange(document: Document): ModifiedSourceChange {
-	const change = document.getSourceChange();
+function modifiedChange(document: Document): ModifiedDocumentChange {
+	const change = document.getDocumentChange();
 	if (change?.type !== ChangeType.Modified) throw new Error('Expected modified source change');
 	return change;
 }
@@ -22,33 +22,33 @@ function modifiedChange(document: Document): ModifiedSourceChange {
 describe('restoreDocument', () => {
 	it.each([
 		{
-			sourceChanges: [],
+			documentChanges: [],
 			expectedChangeType: undefined,
-			expectedDocumentChange: undefined,
+			expectedDocumentChangeStatus: undefined,
 		},
 		{
-			sourceChanges: [{ type: ChangeType.Added }],
+			documentChanges: [{ type: ChangeType.Added }],
 			expectedChangeType: ChangeType.Added,
-			expectedDocumentChange: { path: 'docs/example.md', changeType: ChangeType.Added },
+			expectedDocumentChangeStatus: { path: 'docs/example.md', changeType: ChangeType.Added },
 		},
 		{
-			sourceChanges: [{ type: ChangeType.Deleted, before: 'before' }],
+			documentChanges: [{ type: ChangeType.Deleted, before: 'before' }],
 			expectedChangeType: ChangeType.Deleted,
-			expectedDocumentChange: { path: 'docs/example.md', changeType: ChangeType.Deleted },
+			expectedDocumentChangeStatus: { path: 'docs/example.md', changeType: ChangeType.Deleted },
 		},
 	] as const)(
 		'restores a document with change type $expectedChangeType',
-		({ sourceChanges, expectedChangeType, expectedDocumentChange }) => {
-			const original = new Document('docs/example.md', sourceChanges);
+		({ documentChanges, expectedChangeType, expectedDocumentChangeStatus }) => {
+			const original = new Document('docs/example.md', documentChanges);
 			const serialized = JSON.parse(JSON.stringify(original));
-			expect(serialized).toEqual({ path: original.path, sourceChanges });
+			expect(serialized).toEqual({ path: original.path, documentChanges });
 			const restored = restoreDocument(serialized);
 
 			expect(restored).toBeInstanceOf(Document);
 			expect(restored.path).toBe(original.path);
-			expect(restored.getSourceChange()).toEqual(sourceChanges[0]);
+			expect(restored.getDocumentChange()).toEqual(documentChanges[0]);
 			expect(restored.getChangeType()).toBe(expectedChangeType);
-			expect(restored.toDocumentChange()).toEqual(expectedDocumentChange);
+			expect(restored.toDocumentChangeStatus()).toEqual(expectedDocumentChangeStatus);
 		},
 	);
 
@@ -73,7 +73,7 @@ describe('restoreDocument', () => {
 		const serialized = JSON.parse(JSON.stringify(document));
 		expect(serialized).toEqual({
 			path: 'docs/example.md',
-			sourceChanges: [
+			documentChanges: [
 				{
 					type: ChangeType.Modified,
 					before: 'before',
@@ -91,7 +91,7 @@ describe('restoreDocument', () => {
 		expect(restored).toBeInstanceOf(Document);
 		expect(restored.path).toBe('docs/example.md');
 		expect(restored.getChangeType()).toBe(ChangeType.Modified);
-		expect(restored.toDocumentChange()).toEqual({
+		expect(restored.toDocumentChangeStatus()).toEqual({
 			path: document.path,
 			changeType: ChangeType.Modified,
 		});
@@ -114,7 +114,7 @@ describe('restoreDocument', () => {
 		expect(() =>
 			restoreDocument({
 				path: 'docs/example.md',
-				sourceChanges: [
+				documentChanges: [
 					{
 						type: ChangeType.Modified,
 						before: 'before',

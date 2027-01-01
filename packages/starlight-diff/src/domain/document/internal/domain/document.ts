@@ -13,46 +13,46 @@ export const ChangeType = {
 
 export type ChangeType = (typeof ChangeType)[keyof typeof ChangeType];
 
-export interface AddedSourceChange {
+export interface AddedDocumentChange {
 	readonly type: typeof ChangeType.Added;
 }
 
-export interface ModifiedSourceChange {
+export interface ModifiedDocumentChange {
 	readonly type: typeof ChangeType.Modified;
 	readonly before: string;
 	readonly after: string;
 	readonly ranges: readonly [ChangeRange, ...ChangeRange[]];
 }
 
-export interface DeletedSourceChange {
+export interface DeletedDocumentChange {
 	readonly type: typeof ChangeType.Deleted;
 	readonly before: string;
 }
 
-export type SourceChange = AddedSourceChange | ModifiedSourceChange | DeletedSourceChange;
+export type DocumentChange = AddedDocumentChange | ModifiedDocumentChange | DeletedDocumentChange;
 
-export interface DocumentChange {
+export interface DocumentChangeStatus {
 	readonly path: string;
 	readonly changeType: ChangeType;
 }
 
-type SourceChanges = readonly [] | readonly [SourceChange];
+type DocumentChanges = readonly [] | readonly [DocumentChange];
 
 export class Document {
 	public constructor(
 		public readonly path: string,
-		private readonly sourceChanges: SourceChanges,
+		private readonly documentChanges: DocumentChanges,
 	) {}
 
-	public getSourceChange(): SourceChange | undefined {
-		return this.sourceChanges[0];
+	public getDocumentChange(): DocumentChange | undefined {
+		return this.documentChanges[0];
 	}
 
 	public getChangeType(): ChangeType | undefined {
-		return this.getSourceChange()?.type;
+		return this.getDocumentChange()?.type;
 	}
 
-	public toDocumentChange(): DocumentChange | undefined {
+	public toDocumentChangeStatus(): DocumentChangeStatus | undefined {
 		const changeType = this.getChangeType();
 		return changeType === undefined ? undefined : { path: this.path, changeType };
 	}

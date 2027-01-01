@@ -32,7 +32,7 @@ export function createDeletedPages(
 ) {
 	const archives = new Map<string, { document: DeletedDocument; markdown: string }>();
 	const deleted = documents.flatMap((source) => {
-		const change = source.getSourceChange();
+		const change = source.getDocumentChange();
 		if (change?.type !== ChangeType.Deleted) return [];
 		const markdown = change.before;
 		const path = sourcePathToDocsRelative(source.path);

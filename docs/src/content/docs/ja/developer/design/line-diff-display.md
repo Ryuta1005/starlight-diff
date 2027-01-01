@@ -5,6 +5,8 @@ sidebar:
   order: 3
 ---
 
+本文差分は、変更済み `Document` から取得した詳細な `DocumentChange` を使う。型と変更種別ごとの保持内容は[ドメイン設計書](../document-domain/)を参照する。
+
 ## ページと原本の対応
 
 Starlight が描画する `docs` エントリーの `filePath` を正規化し、[Document の path](../document-domain/#ドメインルールと不変条件) で変更済み文書を引く。カスタムスラッグや翻訳フォールバックでも表示中の原本に従う。変更済み Document がない原本のない合成ページと変更のないページはそのまま表示する。全現存文書の Document を生成する必要はない。

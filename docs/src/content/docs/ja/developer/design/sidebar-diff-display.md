@@ -7,7 +7,7 @@ sidebar:
 
 ## 現在のページ
 
-Starlight のルート middleware が、標準のサイドバーに[変更状態](../../specs/002_sidebar/)を付ける。comparison application が生成した `DocumentChange` を Astro 統合がパス索引にし、middleware は `changeFor(path)` で Starlight manifest の `entry.filePath` に対応する値を得る。対応する値がなければ変更なしとする。文書モデルと `DocumentChange` の内容は[ドメイン設計書](../document-domain/)を参照する。翻訳がない場合も表示される言語の原本に従う。ディレクトリ出力とファイル出力で URL の末尾を区別する。
+Starlight のルート middleware が、標準のサイドバーに[変更状態](../../specs/002_sidebar/)を付ける。comparison application が生成した `DocumentChangeStatus` をAstro統合がパス索引にし、middlewareは `changeFor(path)` でStarlight manifestの `entry.filePath` に対応する値を得る。対応する値がなければ変更なしとする。モデルの責務は[ドメイン設計書](../document-domain/)を参照する。翻訳がない場合も表示される言語の原本に従う。ディレクトリ出力とファイル出力でURLの末尾を区別する。
 
 サイドバーは受け取った変更種別を表示し、文書単位の判定は行わない。索引構築と lookup の性能方針は[全体アーキテクチャ](./architecture/)に定義する。
 

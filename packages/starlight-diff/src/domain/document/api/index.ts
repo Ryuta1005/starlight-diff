@@ -1,8 +1,8 @@
 export type {
 	ChangeRange,
 	DocumentChange,
-	ModifiedSourceChange,
-	SourceChange,
+	DocumentChangeStatus,
+	ModifiedDocumentChange,
 } from '../internal/domain/document';
 export {
 	ChangeType,

@@ -21,16 +21,16 @@ sidebar:
 
 ## comparison の内部レイヤー
 
-- comparison は共有文書モデルを [`document/api`](../document-domain/) から参照し、同じ概念を定義しない。
-- `domain/document-source-path` は既定・設定済みの docs root と、変更結果を参照する source path の正規化を扱う。これらは I/O を伴わない比較 Feature のパス規則であり、Feature 外の利用者には `comparison/api` が提供する。
-- `domain/match-documents` は `docsPattern` と対象拡張子から比較対象を選ぶ。Git やファイルシステムにはアクセスしない。
-- `compareSourceRanges` は新旧原文から document domain の `ChangeRange[]` を計算する比較用の純粋な操作であり、同じ原文なら空配列を返す。通常の修正は Git hunk から範囲を取得し、Git hunk がない削除後の同一パス再作成時だけ adapter がこの操作で範囲を補う。
-- `infrastructure/git/parse-patch` は Git の `--raw -z` レコードと hunk header を解析し、Git 固有のパッチ状態と行範囲にする。
-- `infrastructure/git/read-changed-sources` は `simple-git` とファイルシステムで比較状態を取得する `ChangedDocumentReader` adapter である。Git の状態と原本の実在状態を解釈し、変更ソースを `document/api` の変更済み `Document` として返す。
-- `application/compare-documents` は reader を呼び出し、変更済み `Document[]` からサイドバー用の `DocumentChange[]` を一度導出する。モデルの多重度と導出規則はドメイン設計書を参照する。
-- `integration/astro` は comparison と deleted-pages の API を型付きで組み合わせる。生成する virtual module は dev/build の比較結果と routing を渡す配線に限り、変更種別を再判定しない。
+以下の内部パスは `src/features/comparison/` を起点とする。共有文書モデルは [`domain/document/api/index.ts`](../document-domain/) から参照する。
 
-依存は `comparison/api` から application と Git adapter、application から比較用 domain と `document/api`、Git adapter から application の reader 契約と `document/api` へ向かう。Git 形式の解析と外部アクセスは infrastructure に留め、選択規則は comparison domain、共有文書の意味は document domain、読み取りモデルへの投影は comparison application が所有する。
+- `internal/domain/document-source-path.ts` は既定・設定済みの docs root と、変更結果を参照する source path の正規化を扱う。これらは I/O を伴わない比較 Feature のパス規則であり、Feature 外の利用者には `api/index.ts` が提供する。
+- `internal/domain/match-documents.ts` は `docsPattern` と対象拡張子から比較対象を選ぶ。Git やファイルシステムにはアクセスしない。
+- `compareSourceRanges` は新旧原文から document domain の `ChangeRange[]` を計算する比較用の純粋な操作であり、同じ原文なら空配列を返す。通常の修正は Git hunk から範囲を取得し、Git hunk がない削除後の同一パス再作成時だけ adapter がこの操作で範囲を補う。
+- `internal/infrastructure/git/parse-patch.ts` は Git の `--raw -z` レコードと hunk header を解析し、Git 固有のパッチ状態と行範囲にする。
+- `internal/infrastructure/git/read-changed-sources.ts` は `simple-git` とファイルシステムで比較状態を取得する adapter である。Git の状態と原本の実在状態を解釈し、変更ソースを変更済み `Document` として返す。
+- `internal/application/prepare-documents.ts` は reader を呼び出し、変更済み `Document[]` からサイドバー用の `DocumentChange[]` を一度導出する。モデルの多重度と導出規則はドメイン設計書を参照する。
+
+Feature 内の API は application と Git adapter を組み立てる。Git 形式の解析と外部アクセスは infrastructure に留め、選択規則は比較用 domain、読み取りモデルへの投影は application が所有する。Astro からの接続とモジュール間の依存方向は[全体アーキテクチャ](../architecture/#モジュール間の依存)を参照する。
 
 ## 変更種別の判定
 
@@ -49,7 +49,7 @@ Git のリポジトリ相対パスは取得に使う。ドメインの `Document
 - 変更された原本だけを `Document` として出力する。追加は種別だけ、修正は旧原文・新旧行範囲・本文先頭の行補正に必要な情報を持つ。サイドバー向け `DocumentChange` は Document から一度導出し、本文や範囲を複製しない。変更なしと対象外は変更結果に登録しない。
 - 削除原本は削除 `Document` のパス・変更前原文を[削除ページ](../sidebar-diff-display/)に渡す。取得済みの原文とファイル不在、選択対象外を区別し、読み取り失敗を削除や変更なしとして扱わない。
 
-Astro 統合のパス索引と lookup の計算量は[全体アーキテクチャ](./architecture/)に定義する。comparison は変更対象のみを返し、変更のない全現存文書を列挙・生成しない。
+Astro 統合のパス索引と lookup の計算量は[全体アーキテクチャ](../architecture/#責務と依存方向)に定義する。comparison は変更対象のみを返し、変更のない全現存文書を列挙・生成しない。
 
 削除をステージした後で同じパスに未追跡ファイルを作ると、Git のパッチには削除だけが現れる。作業ツリーに同じパスの原本があれば削除結果にせず、`modified` として旧原本と現行原本を比較する。この場合は adapter が `compareSourceRanges` を呼び出し、空配列なら変更なしとして除外する。
 

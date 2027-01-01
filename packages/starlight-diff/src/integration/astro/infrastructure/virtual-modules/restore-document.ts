@@ -5,7 +5,7 @@ import {
 	LineRange,
 	type ModifiedSourceChange,
 	type SourceChange,
-} from '../../../../document/api';
+} from '../../../../domain/document/api';
 
 type SerializedLineRange = Pick<LineRange, 'start' | 'end'>;
 

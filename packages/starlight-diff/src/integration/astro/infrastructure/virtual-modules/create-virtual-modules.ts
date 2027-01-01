@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import type { AstroConfig } from 'astro';
-import type { ComparisonResult, SourceOptions } from '../../../../comparison/api';
-import type { ToggleConfig } from '../../../../display-mode/api';
+import type { ComparisonResult, SourceOptions } from '../../../../features/comparison/api';
+import type { ToggleConfig } from '../../../../features/display-mode/api';
 
 const markdownModuleId = 'virtual:starlight-diff/markdown-content';
 const documentsModuleId = 'virtual:starlight-diff/documents';
@@ -77,7 +77,9 @@ export const routes = starlightRoutes.map(({ id, entry }) => ({
 
 function developmentModule(options: ModuleOptions) {
 	const { root, srcDir } = options.getConfig();
-	const comparison = fileURLToPath(new URL('../../../../comparison/api/index.ts', import.meta.url));
+	const comparison = fileURLToPath(
+		new URL('../../../../features/comparison/api/index.ts', import.meta.url),
+	);
 	const requestReader = fileURLToPath(new URL('../../runtime/per-request.ts', import.meta.url));
 	const branch = serializeDevelopmentValue(options.baseBranch);
 	const selection = serializeDevelopmentValue(options.selection);
@@ -89,7 +91,7 @@ export default perRequest(() => compareDocuments(project, ${branch}, ${selection
 
 function browserEntry() {
 	const controller = fileURLToPath(
-		new URL('../../../../display-mode/api/index.ts', import.meta.url),
+		new URL('../../../../features/display-mode/api/index.ts', import.meta.url),
 	);
 	return `import { initializeToggleController } from ${JSON.stringify(controller)};
 import config from ${JSON.stringify(configModuleId)};

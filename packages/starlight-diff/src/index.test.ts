@@ -3,16 +3,16 @@ import { compileFunction } from 'node:vm';
 import type { HookParameters as StarlightHook } from '@astrojs/starlight/types';
 import type { AstroConfig, HookParameters as AstroHook } from 'astro';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type ComparisonResult, compareDocuments } from './comparison/api';
-import { ChangeType, Document, LineRange } from './document/api';
+import { ChangeType, Document, LineRange } from './domain/document/api';
+import { type ComparisonResult, compareDocuments } from './features/comparison/api';
 import starlightDiff, { type StarlightDiffConfig } from './index';
 import type { createVirtualModules } from './integration/astro/infrastructure/virtual-modules/create-virtual-modules';
 import { restoreDocument } from './integration/astro/infrastructure/virtual-modules/restore-document';
 import { createDocumentReader } from './integration/astro/runtime/create-document-reader';
 import { perRequest } from './integration/astro/runtime/per-request';
 
-vi.mock('./comparison/api', async (importOriginal) => ({
-	...(await importOriginal<typeof import('./comparison/api')>()),
+vi.mock('./features/comparison/api', async (importOriginal) => ({
+	...(await importOriginal<typeof import('./features/comparison/api')>()),
 	compareDocuments: vi.fn(),
 }));
 const documentsId = 'virtual:starlight-diff/documents';
@@ -281,7 +281,7 @@ describe('deleted page routes', () => {
 		expect(astro.injectRoute).toHaveBeenCalledExactlyOnceWith({
 			pattern: '/[...locale]/diff/deleted/[id]',
 			entrypoint: new URL(
-				'./deleted-pages/internal/presentation/DeletedPage.astro',
+				'./features/deleted-pages/internal/presentation/DeletedPage.astro',
 				import.meta.url,
 			),
 			prerender,
@@ -314,13 +314,18 @@ describe('Starlight components and display scripts', () => {
 		assert.isDefined(components);
 		expect(components.Footer).toBe('/site/Footer.astro');
 		expect(components.PageTitle).toBe('/site/PageTitle.astro');
-		expect(components.Header).toMatch(/\/display-mode\/internal\/presentation\/Header\.astro$/);
+		expect(components.Header).toMatch(
+			/\/features\/display-mode\/internal\/presentation\/Header\.astro$/,
+		);
 		expect(components.ThemeSelect).toMatch(
-			/\/display-mode\/internal\/presentation\/ThemeSelect\.astro$/,
+			/\/features\/display-mode\/internal\/presentation\/ThemeSelect\.astro$/,
 		);
 		expect(components.MarkdownContent).toBe(
 			fileURLToPath(
-				new URL('./body-diff/internal/presentation/MarkdownContent.astro', import.meta.url),
+				new URL(
+					'./features/body-diff/internal/presentation/MarkdownContent.astro',
+					import.meta.url,
+				),
 			),
 		);
 		expect(astro.addRouteMiddleware).toHaveBeenCalledOnce();
@@ -352,7 +357,9 @@ describe('Starlight components and display scripts', () => {
 
 	it('generates client code that initializes the toggle controller with virtual config', () => {
 		const astro = setupAstro({ baseBranch: 'baseline' });
-		const controller = fileURLToPath(new URL('./display-mode/api/index.ts', import.meta.url));
+		const controller = fileURLToPath(
+			new URL('./features/display-mode/api/index.ts', import.meta.url),
+		);
 		const client = astro.moduleSource(clientId);
 
 		expect(client).toContain(
@@ -584,7 +591,9 @@ describe('diff build outcomes', () => {
 	it.each(['', '  '])(
 		'rejects the blank base branch %j before invoking Git',
 		async (baseBranch) => {
-			const actual = await vi.importActual<typeof import('./comparison/api')>('./comparison/api');
+			const actual = await vi.importActual<typeof import('./features/comparison/api')>(
+				'./features/comparison/api',
+			);
 			prepare.mockImplementationOnce(actual.compareDocuments);
 			await expect(setupAstro({ baseBranch }).build()).rejects.toThrow(
 				/baseBranch.*non-empty local branch name/,

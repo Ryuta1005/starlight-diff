@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ChangeType, Document, LineRange } from '../../../document/api';
+import { ChangeType, Document, LineRange } from '../../../domain/document/api';
 import { createDocumentReader } from './create-document-reader';
 
 function lineRange(start: number, end: number): LineRange {

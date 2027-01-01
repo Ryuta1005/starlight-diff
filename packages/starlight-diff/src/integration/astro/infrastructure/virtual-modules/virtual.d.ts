@@ -11,7 +11,7 @@ declare module 'virtual:starlight-diff/document-reader' {
 	export function getDocument(
 		path: string,
 		locals?: object,
-	): Promise<import('../../../../document/api').Document | undefined>;
+	): Promise<import('../../../../domain/document/api').Document | undefined>;
 	export function getDeletedPage(
 		id: string | undefined,
 		locale: string | undefined,
@@ -20,7 +20,7 @@ declare module 'virtual:starlight-diff/document-reader' {
 }
 
 declare module 'virtual:starlight-diff/config' {
-	const config: import('../../../../display-mode/api').ToggleConfig;
+	const config: import('../../../../features/display-mode/api').ToggleConfig;
 	export default config;
 }
 

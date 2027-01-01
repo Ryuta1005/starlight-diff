@@ -16,7 +16,7 @@ Starlight のドキュメント上で Git の差分を可視化し、ページ�
 - [ドキュメントの比較の仕様](./specs/005_document-comparison/)
 - [要件一覧](./specs/requirements/)
 - [全体アーキテクチャ](./design/architecture/)
-- [ドキュメントドメイン設計](./design/document-domain/)
+- [ドメイン設計](./design/document-domain/)
 - [Git比較と変更データの設計](./design/git-comparison/)
 - [本文差分の生成と描画の設計](./design/line-diff-display/)
 - [サイドバーと削除ページの設計](./design/sidebar-diff-display/)

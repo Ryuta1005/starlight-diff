@@ -24,8 +24,8 @@ export async function prepareDocuments(
 	}
 	const documents = await readChangedDocuments(project, baseBranch, selection);
 	const documentChanges = documents.flatMap((document): DocumentChange[] => {
-		const changeType = document.getChangeType();
-		return changeType === undefined ? [] : [{ path: document.path, changeType }];
+		const change = document.toDocumentChange();
+		return change === undefined ? [] : [change];
 	});
 	return { documents, documentChanges };
 }

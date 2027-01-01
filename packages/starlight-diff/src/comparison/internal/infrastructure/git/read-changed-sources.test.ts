@@ -4,6 +4,7 @@ import { devNull, tmpdir } from 'node:os';
 import { delimiter, dirname, join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Document } from '../../../../document/api';
 import { createSimpleGitClient } from './create-git-client';
 import { collectChangedDocuments, openComparison } from './read-changed-sources';
 
@@ -119,8 +120,8 @@ exit "$1"
 
 const docs = 'site/src/content/docs';
 const documentPath = `${docs}/document.md`;
-function documentStates(documents: { path: string; sourceChanges: readonly unknown[] }[]) {
-	return documents.map(({ path, sourceChanges }) => ({ path, sourceChanges }));
+function documentStates(documents: Document[]) {
+	return JSON.parse(JSON.stringify(documents));
 }
 
 function snapshot() {
@@ -146,7 +147,7 @@ describe('tracked Markdown diffs', () => {
 		await write(`${docs}/.hidden/edit.mdx`, 'new');
 		await write(`${docs}/.hidden/new.md`, 'new');
 		await write(`${docs}/.draft.md`, 'new');
-		expect(await collectChangedDocuments(siteConfig(), 'baseline')).toMatchObject([
+		expect(documentStates(await collectChangedDocuments(siteConfig(), 'baseline'))).toMatchObject([
 			{ path: 'src/content/docs/.draft.md', sourceChanges: [{ type: 'modified' }] },
 		]);
 	});
@@ -201,7 +202,7 @@ describe('tracked Markdown diffs', () => {
 		const beforeIndex = git('ls-files', '--stage');
 		const changes = await collectChangedDocuments(siteConfig(), 'baseline');
 		expect(changes).toHaveLength(2);
-		expect(changes).toEqual(
+		expect(documentStates(changes)).toEqual(
 			expect.arrayContaining([
 				expect.objectContaining({
 					path: "src/content/docs/日本語/a's guide.mdx",
@@ -314,7 +315,7 @@ describe('working tree sources', () => {
 		git('add', docs);
 		const changes = await collectChangedDocuments(siteConfig(), 'baseline');
 		expect(changes).toHaveLength(3);
-		expect(changes).toEqual(
+		expect(documentStates(changes)).toEqual(
 			expect.arrayContaining([
 				expect.objectContaining({
 					path: 'src/content/docs/empty.md',

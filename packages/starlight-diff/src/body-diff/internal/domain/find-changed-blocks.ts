@@ -1,15 +1,7 @@
-import type { ChangeRange, LineRange } from '../../../document/api';
-
-function isEmpty(range: LineRange) {
-	return range.start === range.end;
-}
-
-function overlaps(a: LineRange, b: LineRange) {
-	return !isEmpty(a) && !isEmpty(b) && a.start < b.end && b.start < a.end;
-}
+import { type ChangeRange, LineRange } from '../../../document/api';
 
 function overlapping<T extends { range: LineRange }>(blocks: T[], range: LineRange) {
-	return blocks.filter((block) => overlaps(block.range, range));
+	return blocks.filter((block) => block.range.overlaps(range));
 }
 
 // Empty ranges are boundaries, so they never overlap. A block on the other
@@ -22,11 +14,11 @@ function continuing<T extends { range: LineRange }>(
 ) {
 	const continuesBefore = changed.some((block) => block.range.start < changedRange.start);
 	const continuesAfter = changed.some((block) => block.range.end > changedRange.end);
-	const adjacent = {
-		start: continuesBefore ? boundary - 1 : boundary,
-		end: continuesAfter ? boundary + 1 : boundary,
-	};
-	return overlapping(blocks, adjacent);
+	const adjacent = LineRange.create(
+		continuesBefore ? boundary - 1 : boundary,
+		continuesAfter ? boundary + 1 : boundary,
+	);
+	return adjacent ? overlapping(blocks, adjacent) : [];
 }
 
 export function completeAdditions<T extends { range: LineRange }>(
@@ -35,10 +27,9 @@ export function completeAdditions<T extends { range: LineRange }>(
 ): T[] {
 	const added: T[] = [];
 	for (const { before, after } of ranges) {
-		if (!isEmpty(before)) return [];
+		if (!before.isEmpty()) return [];
 		const changed = overlapping(blocks, after);
-		if (changed.some((block) => block.range.start < after.start || block.range.end > after.end))
-			return [];
+		if (changed.some((block) => !after.contains(block.range))) return [];
 		added.push(...changed);
 	}
 	return added;
@@ -54,8 +45,8 @@ export function changedBlocks<T extends { range: LineRange }>(
 		const { before: oldLines, after: newLines } = range;
 		const before = overlapping(previous, oldLines);
 		const after = overlapping(current, newLines);
-		if (isEmpty(oldLines)) before.push(...continuing(previous, oldLines.start, after, newLines));
-		if (isEmpty(newLines)) after.push(...continuing(current, newLines.start, before, oldLines));
+		if (oldLines.isEmpty()) before.push(...continuing(previous, oldLines.start, after, newLines));
+		if (newLines.isEmpty()) after.push(...continuing(current, newLines.start, before, oldLines));
 		if (!before.length && !after.length) continue;
 
 		const next = current.find((block) => block.range.start >= newLines.end);

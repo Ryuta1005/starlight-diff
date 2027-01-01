@@ -1,22 +1,28 @@
 import { expect, it, vi } from 'vitest';
-import { createDocument, type Document } from '../../../document/api';
+import { ChangeType, Document, LineRange } from '../../../document/api';
 import type { ChangedDocumentReader } from './prepare-documents';
 import { prepareDocuments } from './prepare-documents';
 
 const project = { root: new URL('file:///repo/site/'), srcDir: new URL('file:///repo/site/src/') };
 
+function lineRange(start: number, end: number): LineRange {
+	const range = LineRange.create(start, end);
+	if (!range) throw new Error('Test requires a valid LineRange');
+	return range;
+}
+
 it('derives sidebar document changes from the changed documents', async () => {
 	const documents: Document[] = [
-		createDocument('../guide/new.md', [{ type: 'added' }]),
-		createDocument('../guide/edit.md', [
+		new Document('../guide/new.md', [{ type: ChangeType.Added }]),
+		new Document('../guide/edit.md', [
 			{
-				type: 'modified',
+				type: ChangeType.Modified,
 				before: 'Old',
 				after: 'New',
-				ranges: [{ before: { start: 0, end: 1 }, after: { start: 0, end: 1 } }],
+				ranges: [{ before: lineRange(0, 1), after: lineRange(0, 1) }],
 			},
 		]),
-		createDocument('../guide/sub/old.md', [{ type: 'deleted', before: 'Old' }]),
+		new Document('../guide/sub/old.md', [{ type: ChangeType.Deleted, before: 'Old' }]),
 	];
 	const read = vi.fn<ChangedDocumentReader>().mockResolvedValue(documents);
 	const selection = { docsDir: '../guide', docsPattern: ['**/*.md', '!README.md'] };
@@ -34,7 +40,7 @@ it('derives sidebar document changes from the changed documents', async () => {
 });
 
 it('does not create a document change for an unchanged document', async () => {
-	const document = createDocument('../guide/unchanged.md', []);
+	const document = new Document('../guide/unchanged.md', []);
 	const result = await prepareDocuments(
 		vi.fn<ChangedDocumentReader>().mockResolvedValue([document]),
 		project,

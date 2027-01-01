@@ -1,7 +1,7 @@
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createDocument, type Document, type LineRange } from '../../../../document/api';
+import { ChangeType, Document, LineRange } from '../../../../document/api';
 import type { ChangedDocumentReader } from '../../application/prepare-documents';
 import { compareSourceRanges } from '../../domain/compare-source-ranges';
 import { resolveDocsPath } from '../../domain/document-source-path';
@@ -72,7 +72,9 @@ function isBinary(source: Buffer) {
 
 function toLineRange(start: number, count: number): LineRange {
 	const first = count === 0 ? start : start - 1;
-	return { start: first, end: first + count };
+	const range = LineRange.create(first, first + count);
+	if (!range) throw new Error('Invalid Git hunk range');
+	return range;
 }
 
 async function readWorktree(
@@ -173,7 +175,7 @@ export const collectChangedDocuments: ChangedDocumentReader = async (
 		if (current === 'excluded') continue;
 		if (!patch || patch.status === 'A') {
 			if (current !== 'missing') {
-				documents.push(createDocument(sourcePath, [{ type: 'added' }]));
+				documents.push(new Document(sourcePath, [{ type: ChangeType.Added }]));
 			}
 			continue;
 		}
@@ -186,7 +188,7 @@ export const collectChangedDocuments: ChangedDocumentReader = async (
 		if (isBinary(previous)) continue;
 		const before = previous.toString('utf8');
 		if (current === 'missing') {
-			documents.push(createDocument(sourcePath, [{ type: 'deleted', before }]));
+			documents.push(new Document(sourcePath, [{ type: ChangeType.Deleted, before }]));
 			continue;
 		}
 		const after = current.toString('utf8');
@@ -200,8 +202,8 @@ export const collectChangedDocuments: ChangedDocumentReader = async (
 		const [firstRange, ...remainingRanges] = ranges;
 		if (!firstRange) continue;
 		documents.push(
-			createDocument(sourcePath, [
-				{ type: 'modified', before, after, ranges: [firstRange, ...remainingRanges] },
+			new Document(sourcePath, [
+				{ type: ChangeType.Modified, before, after, ranges: [firstRange, ...remainingRanges] },
 			]),
 		);
 	}

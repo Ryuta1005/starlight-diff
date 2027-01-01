@@ -1,5 +1,5 @@
 import type { Root } from 'hast';
-import type { Document } from '../../../document/api';
+import { ChangeType, type Document } from '../../../document/api';
 import { markdownBody } from '../../../markup/api';
 import { readMetadata } from './read-deleted-metadata';
 
@@ -32,8 +32,8 @@ export function createDeletedPages(
 ) {
 	const archives = new Map<string, { document: DeletedDocument; markdown: string }>();
 	const deleted = documents.flatMap((source) => {
-		const change = source.sourceChanges[0];
-		if (change?.type !== 'deleted') return [];
+		const change = source.getSourceChange();
+		if (change?.type !== ChangeType.Deleted) return [];
 		const markdown = change.before;
 		const path = sourcePathToDocsRelative(source.path);
 		const { title, slug } = readMetadata(markdown);

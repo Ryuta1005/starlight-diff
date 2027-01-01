@@ -122,10 +122,10 @@ export { default as ThemeSelect } from ${JSON.stringify(components.ThemeSelect)}
 		);
 		modules.set(`\0${documentsModuleId}`, () => {
 			if (options.isDev) return developmentModule(options);
-			const document = fileURLToPath(new URL('../../document/api/index.ts', import.meta.url));
-			return `import { createDocument } from ${JSON.stringify(document)};
+			const restoration = fileURLToPath(new URL('./restore-document.ts', import.meta.url));
+			return `import { restoreDocument } from ${JSON.stringify(restoration)};
 const changes = ${JSON.stringify(options.getBuildResult())};
-changes.documents = changes.documents.map(({ path, sourceChanges }) => createDocument(path, sourceChanges));
+changes.documents = changes.documents.map(restoreDocument);
 export default () => changes;`;
 		});
 		modules.set(`\0${routesModuleId}`, () =>

@@ -1,7 +1,13 @@
 import type { Element, Root } from 'hast';
 import { toHtml } from 'hast-util-to-html';
 import { htmlToHast } from 'satteri';
-import type { ChangeRange, Document, LineRange, SourceChange } from '../../../document/api';
+import {
+	type ChangeRange,
+	ChangeType,
+	type Document,
+	LineRange,
+	type ModifiedSourceChange,
+} from '../../../document/api';
 import { lineOffset, markdownBody, removedContent } from '../../../markup/api';
 import { changedBlocks, completeAdditions } from '../domain/find-changed-blocks';
 import { applyInlineDiff } from './apply-inline-diff';
@@ -25,13 +31,14 @@ function positioned(
 ): Block | undefined {
 	const lines = String(marker.properties.dataSlLines).match(/^(\d+)-(\d+)$/);
 	if (!lines) return;
-	const start = Number(lines[1]);
-	const end = Number(lines[2]);
-	if (start < 1 || end < start || !Number.isSafeInteger(end)) return;
+	const range = LineRange.fromClosed(Number(lines[1]), Number(lines[2]));
+	if (!range) return;
+	const positionedRange = LineRange.create(range.start + lineOffset, range.end + lineOffset);
+	if (!positionedRange) return;
 	return {
 		parent,
 		node,
-		range: { start: start + lineOffset - 1, end: end + lineOffset },
+		range: positionedRange,
 	};
 }
 
@@ -50,20 +57,11 @@ function readBlocks(parent: Root | Element, lineOffset: number): Block[] {
 
 function previousBlocks(before: string): Block[] {
 	const parent = markdownBody(before);
-	return parent.children.flatMap((node) =>
-		node.type === 'element' && node.position
-			? [
-					{
-						parent,
-						node,
-						range: {
-							start: node.position.start.line - 1,
-							end: node.position.end.line,
-						},
-					},
-				]
-			: [],
-	);
+	return parent.children.flatMap((node) => {
+		if (node.type !== 'element' || !node.position) return [];
+		const range = LineRange.fromClosed(node.position.start.line, node.position.end.line);
+		return range ? [{ parent, node, range }] : [];
+	});
 }
 
 // Markdown assigns continuation lines and nested lists to their parent li.
@@ -79,11 +77,7 @@ function addedItems(list: Element, ranges: readonly ChangeRange[], lineOffset: n
 	return completeAdditions(items, ranges) ?? [];
 }
 
-function decorate(
-	root: Root,
-	change: Extract<SourceChange, { type: 'modified' }>,
-	currentLineOffset: number,
-) {
+function decorate(root: Root, change: ModifiedSourceChange, currentLineOffset: number) {
 	const current = readBlocks(root, currentLineOffset);
 	if (current.length) {
 		const additions = completeAdditions(current, change.ranges);
@@ -161,12 +155,12 @@ function markAdded(node: Element) {
 }
 
 export function renderBodyDiff(html: string, document: Document): string {
-	const change = document.sourceChanges[0];
+	const change = document.getSourceChange();
 	if (!change) return html;
 	// Mark the slot at the end to leave its first element and spacing intact.
-	if (change.type === 'added')
+	if (change.type === ChangeType.Added)
 		return html.trim() ? `${html}<span hidden data-starlight-diff-new></span>` : html;
-	if (change.type === 'deleted') return html;
+	if (change.type === ChangeType.Deleted) return html;
 	const root = htmlToHast(html, { fragment: true });
 	if (root.type !== 'root') throw new Error('Expected an HTML fragment');
 	return decorate(root, change, lineOffset(document.path, change.after))

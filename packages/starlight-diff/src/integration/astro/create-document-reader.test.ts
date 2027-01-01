@@ -1,6 +1,12 @@
 import { expect, it } from 'vitest';
-import { createDocument } from '../../document/api';
+import { ChangeType, Document, LineRange } from '../../document/api';
 import { createDocumentReader } from './create-document-reader';
+
+function lineRange(start: number, end: number): LineRange {
+	const range = LineRange.create(start, end);
+	if (!range) throw new Error('Test requires a valid LineRange');
+	return range;
+}
 
 const routing = {
 	sourcePathToDocsRelative: (path: string) => path.replace(/^src\//, ''),
@@ -10,17 +16,17 @@ const routing = {
 };
 
 it('returns the original document and its change by source path', () => {
-	const added = createDocument('src/new.md', [{ type: 'added' }]);
+	const added = new Document('src/new.md', [{ type: ChangeType.Added }]);
 	const reader = createDocumentReader(
 		{
 			documents: [
 				added,
-				createDocument('src/edit.md', [
+				new Document('src/edit.md', [
 					{
-						type: 'modified',
+						type: ChangeType.Modified,
 						before: 'old',
 						after: 'new',
-						ranges: [{ before: { start: 0, end: 1 }, after: { start: 0, end: 1 } }],
+						ranges: [{ before: lineRange(0, 1), after: lineRange(0, 1) }],
 					},
 				]),
 			],
@@ -42,8 +48,8 @@ it('combines deleted page routes with current source changes', () => {
 	const reader = createDocumentReader(
 		{
 			documents: [
-				createDocument('src/new.md', [{ type: 'added' }]),
-				createDocument('src/ja/old.md', [{ type: 'deleted', before: '# Old' }]),
+				new Document('src/new.md', [{ type: ChangeType.Added }]),
+				new Document('src/ja/old.md', [{ type: ChangeType.Deleted, before: '# Old' }]),
 			],
 			documentChanges: [
 				{ path: 'src/new.md', changeType: 'added' },

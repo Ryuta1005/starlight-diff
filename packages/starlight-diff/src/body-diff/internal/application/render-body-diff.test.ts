@@ -1,7 +1,13 @@
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
-import { type ChangeRange, createDocument } from '../../../document/api';
+import { type ChangeRange, ChangeType, Document, LineRange } from '../../../document/api';
 import { renderBodyDiff } from './render-body-diff';
+
+function lineRange(start: number, end: number): LineRange {
+	const range = LineRange.create(start, end);
+	if (!range) throw new Error('Test requires a valid LineRange');
+	return range;
+}
 
 function renderModified(
 	html: string,
@@ -11,21 +17,21 @@ function renderModified(
 ) {
 	return renderBodyDiff(
 		html,
-		createDocument('docs/page.md', [
-			{ type: 'modified', before, after: '\n'.repeat(lineOffset), ranges },
+		new Document('docs/page.md', [
+			{ type: ChangeType.Modified, before, after: '\n'.repeat(lineOffset), ranges },
 		]),
 	);
 }
 
 function renderAdded(html: string) {
-	return renderBodyDiff(html, createDocument('docs/page.md', [{ type: 'added' }]));
+	return renderBodyDiff(html, new Document('docs/page.md', [{ type: ChangeType.Added }]));
 }
 
 function replace(before: string, html: string, oldCount = 1, newCount = oldCount) {
 	return renderModified(html, before, [
 		{
-			before: { start: oldCount === 0 ? 1 : 0, end: (oldCount === 0 ? 1 : 0) + oldCount },
-			after: { start: newCount === 0 ? 1 : 0, end: (newCount === 0 ? 1 : 0) + newCount },
+			before: lineRange(oldCount === 0 ? 1 : 0, (oldCount === 0 ? 1 : 0) + oldCount),
+			after: lineRange(newCount === 0 ? 1 : 0, (newCount === 0 ? 1 : 0) + newCount),
 		},
 	]);
 }
@@ -55,7 +61,7 @@ describe('rendering a document', () => {
 	});
 	it('leaves the slot unchanged when there are no edits', () => {
 		const html = "<p data-sl-lines='1-1'>Untouched</p>";
-		expect(renderBodyDiff(html, createDocument('docs/page.md', []))).toBe(html);
+		expect(renderBodyDiff(html, new Document('docs/page.md', []))).toBe(html);
 	});
 	it('does not draw a border for an empty new page', () => {
 		expect(renderAdded(' \n')).toBe(' \n');
@@ -67,7 +73,7 @@ describe('rendering a document', () => {
 		const result = renderModified(
 			html,
 			'',
-			[{ before: { start: 0, end: 0 }, after: { start: 4, end: 9 } }],
+			[{ before: lineRange(0, 0), after: lineRange(4, 9) }],
 			4,
 		);
 		expect(result).toBe(
@@ -85,8 +91,8 @@ describe('rendering a document', () => {
 			`<h2 data-sl-lines="1-1">Setup</h2>${heading}`,
 			'## Setup\n\nFirst\n\nSecond\n\n### More',
 			[
-				{ before: { start: 2, end: 3 }, after: { start: 2, end: 2 } },
-				{ before: { start: 4, end: 5 }, after: { start: 3, end: 3 } },
+				{ before: lineRange(2, 3), after: lineRange(2, 2) },
+				{ before: lineRange(4, 5), after: lineRange(3, 3) },
 			],
 		);
 		expect(result).toContain(`<p>First</p><p>Second</p></div>${heading}`);
@@ -99,20 +105,15 @@ describe('rendering a document', () => {
 		const before = '---\ntitle: Old\n---\n\n## Keep this\n';
 		const html = '<h2 data-sl-lines="1-1">Keep this</h2>';
 		expect(
-			renderModified(
-				html,
-				before,
-				[{ before: { start: 1, end: 2 }, after: { start: 1, end: 2 } }],
-				4,
-			),
+			renderModified(html, before, [{ before: lineRange(1, 2), after: lineRange(1, 2) }], 4),
 		).toBe(html);
 	});
 	it('marks only the intended repeated paragraph', () => {
 		const html =
 			'<h2 data-sl-lines="1-1">Section</h2><p data-sl-lines="3-3">Repeat.</p><p data-sl-lines="5-6">Repeat.\nLine two.</p><p data-sl-lines="8-8">Repeat.</p>';
 		const result = renderModified(html, '## Section\n\nRepeat.\nLine two.\n\nRepeat.', [
-			{ before: { start: 2, end: 2 }, after: { start: 2, end: 4 } },
-			{ before: { start: 5, end: 6 }, after: { start: 7, end: 8 } },
+			{ before: lineRange(2, 2), after: lineRange(2, 4) },
+			{ before: lineRange(5, 6), after: lineRange(7, 8) },
 		]);
 		expect(result).toBe(
 			'<h2 data-sl-lines="1-1">Section</h2><p data-sl-lines="3-3" class="starlight-diff-added">Repeat.</p><p data-sl-lines="5-6">Repeat.\nLine two.</p><p data-sl-lines="8-8">Repeat.</p>',
@@ -122,7 +123,7 @@ describe('rendering a document', () => {
 		const before = 'Before\n\n## Old\n\n[Link](/old) ![Image](/old.png)\n\n## Next';
 		const html = '<p data-sl-lines="1-1">Before</p><h2 data-sl-lines="3-3">Next</h2>';
 		expect(
-			renderModified(html, before, [{ before: { start: 2, end: 6 }, after: { start: 2, end: 2 } }]),
+			renderModified(html, before, [{ before: lineRange(2, 6), after: lineRange(2, 2) }]),
 		).toBe(
 			'<p data-sl-lines="1-1">Before</p><div class="starlight-diff-removed" data-pagefind-ignore><h2>Old</h2><p>Link Image</p></div><h2 data-sl-lines="3-3">Next</h2>',
 		);
@@ -136,7 +137,7 @@ describe('rendering a document', () => {
 		const html = '<h2 data-sl-lines="1-1">Keep</h2>';
 		expect(
 			renderModified(html, '## Keep\n\nRetired', [
-				{ before: { start: 1, end: 3 }, after: { start: 1, end: 1 } },
+				{ before: lineRange(1, 3), after: lineRange(1, 1) },
 			]),
 		).toBe(`${html}<div class="starlight-diff-removed" data-pagefind-ignore><p>Retired</p></div>`);
 	});
@@ -147,8 +148,8 @@ describe('paragraphs', () => {
 			'<p data-sl-lines="1-3">New start\nKeep\nNew <strong>end</strong>.</p>',
 			'Old start\nKeep\nOld **end**.',
 			[
-				{ before: { start: 0, end: 1 }, after: { start: 0, end: 1 } },
-				{ before: { start: 2, end: 3 }, after: { start: 2, end: 3 } },
+				{ before: lineRange(0, 1), after: lineRange(0, 1) },
+				{ before: lineRange(2, 3), after: lineRange(2, 3) },
 			],
 		);
 		const edit =
@@ -270,8 +271,8 @@ describe('additions to existing lists', () => {
 			html,
 			'---\ntitle: Test\n---\n- A\n- B',
 			[
-				{ before: { start: 4, end: 4 }, after: { start: 4, end: 8 } },
-				{ before: { start: 5, end: 5 }, after: { start: 9, end: 10 } },
+				{ before: lineRange(4, 4), after: lineRange(4, 8) },
+				{ before: lineRange(5, 5), after: lineRange(9, 10) },
 			],
 			3,
 		);
@@ -292,7 +293,7 @@ describe('additions to existing lists', () => {
 	])('keeps both lists for $case', ({ items }) => {
 		const html = `<ul data-sl-lines="1-2">${items}</ul>`;
 		const result = renderModified(html, '- Keep', [
-			{ before: { start: 1, end: 1 }, after: { start: 1, end: 2 } },
+			{ before: lineRange(1, 1), after: lineRange(1, 2) },
 		]);
 		expect(result.replaceAll('\n', '')).toContain('<ul><li>Keep</li></ul>');
 		expectCurrentBlocks(result, html);
@@ -312,8 +313,8 @@ describe('whole list changes', () => {
 		const html =
 			'<ul data-sl-lines="1-2"><li data-sl-lines="1-1">New</li><li data-sl-lines="2-2">Keep</li></ul>';
 		const result = renderModified(html, '- Keep\n- Old', [
-			{ before: { start: 0, end: 0 }, after: { start: 0, end: 1 } },
-			{ before: { start: 1, end: 2 }, after: { start: 2, end: 2 } },
+			{ before: lineRange(0, 0), after: lineRange(0, 1) },
+			{ before: lineRange(1, 2), after: lineRange(2, 2) },
 		]);
 		expect(result.replaceAll('\n', '')).toContain('<ul><li>Keep</li><li>Old</li></ul>');
 		expectCurrentBlocks(result, html);

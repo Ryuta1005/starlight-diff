@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { createDocument } from '../../../document/api';
+import { ChangeType, Document } from '../../../document/api';
 import * as parser from '../../../markup/api';
 import { createDeletedPages } from './create-deleted-pages';
 
@@ -14,8 +14,8 @@ const routing = {
 it('uses the slug locale for the URL and the source path for the directory', () => {
 	const reader = createDeletedPages(
 		[
-			createDocument('src/en/design/guide.md', [
-				{ type: 'deleted', before: '---\nslug: ja/archived-guide\n---\n# Guide' },
+			new Document('src/en/design/guide.md', [
+				{ type: ChangeType.Deleted, before: '---\nslug: ja/archived-guide\n---\n# Guide' },
 			]),
 		],
 		routing,
@@ -30,8 +30,8 @@ it('lists deleted routes without parsing bodies and returns a tree only for a ma
 	const markdown = '# Archived heading';
 	const reader = createDeletedPages(
 		[
-			createDocument('src/ja/old.md', [{ type: 'deleted', before: markdown }]),
-			createDocument('src/en/other.md', [{ type: 'deleted', before: '# Other' }]),
+			new Document('src/ja/old.md', [{ type: ChangeType.Deleted, before: markdown }]),
+			new Document('src/en/other.md', [{ type: ChangeType.Deleted, before: '# Other' }]),
 		],
 		routing,
 	);
@@ -59,7 +59,7 @@ it('lists deleted routes without parsing bodies and returns a tree only for a ma
 
 it('keeps the full relative directory for a site without locale prefixes', () => {
 	const reader = createDeletedPages(
-		[createDocument('src/guide/old.md', [{ type: 'deleted', before: 'Archived' }])],
+		[new Document('src/guide/old.md', [{ type: ChangeType.Deleted, before: 'Archived' }])],
 		{ ...routing, slugToLocaleData: () => ({}) },
 	);
 	const [entry] = reader.deleted;

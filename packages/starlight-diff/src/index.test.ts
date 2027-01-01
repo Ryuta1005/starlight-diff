@@ -4,10 +4,11 @@ import type { HookParameters as StarlightHook } from '@astrojs/starlight/types';
 import type { AstroConfig, HookParameters as AstroHook } from 'astro';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type ComparisonResult, compareDocuments } from './comparison/api';
-import { createDocument } from './document/api';
+import { ChangeType, Document, LineRange } from './document/api';
 import starlightDiff, { type StarlightDiffConfig } from './index';
 import { perRequest } from './integration/astro/compare-documents';
 import { createDocumentReader } from './integration/astro/create-document-reader';
+import { restoreDocument } from './integration/astro/restore-document';
 import type { createVirtualModules } from './integration/astro/virtual-modules';
 
 vi.mock('./comparison/api', async (importOriginal) => ({
@@ -35,6 +36,19 @@ type AstroSetup = AstroHook<'astro:config:setup'>;
 type DocumentsModule = {
 	default(locals: object): ComparisonResult | Promise<ComparisonResult>;
 };
+
+function lineRange(start: number, end: number): LineRange {
+	const range = LineRange.create(start, end);
+	if (!range) throw new Error('Test requires a valid LineRange');
+	return range;
+}
+
+function modifiedChange(document: Document | undefined) {
+	if (!document) throw new Error('Expected restored document');
+	const change = document.getSourceChange();
+	if (change?.type !== ChangeType.Modified) throw new Error('Expected restored modified change');
+	return change;
+}
 interface Site {
 	components?: Record<string, string>;
 	hasRouteMiddleware?: boolean;
@@ -369,11 +383,11 @@ describe('comparison modules', () => {
 		const japaneseMarkdown = '---\nslug: "ja/archived-guide"\n---\n日本語のガイド\n';
 		prepare.mockResolvedValueOnce({
 			documents: [
-				createDocument('custom/content/docs/root/guide.md', [
-					{ type: 'deleted', before: englishMarkdown },
+				new Document('custom/content/docs/root/guide.md', [
+					{ type: ChangeType.Deleted, before: englishMarkdown },
 				]),
-				createDocument('custom/content/docs/ja/guide.md', [
-					{ type: 'deleted', before: japaneseMarkdown },
+				new Document('custom/content/docs/ja/guide.md', [
+					{ type: ChangeType.Deleted, before: japaneseMarkdown },
 				]),
 			],
 			documentChanges: [
@@ -423,8 +437,26 @@ describe('comparison modules', () => {
 
 	it('isolates the build results of two sites', async () => {
 		const changed = {
-			documents: [createDocument('a.md', [{ type: 'added' }])],
-			documentChanges: [{ path: 'a.md', changeType: 'added' as const }],
+			documents: [
+				new Document('a.md', [{ type: ChangeType.Added }]),
+				new Document('modified.md', [
+					{
+						type: ChangeType.Modified,
+						before: 'before',
+						after: 'after',
+						ranges: [
+							{
+								before: lineRange(2, 2),
+								after: lineRange(2, 3),
+							},
+						],
+					},
+				]),
+			],
+			documentChanges: [
+				{ path: 'a.md', changeType: 'added' as const },
+				{ path: 'modified.md', changeType: 'modified' as const },
+			],
 		};
 		const unchanged = { documents: [], documentChanges: [] };
 		prepare.mockResolvedValueOnce(changed).mockResolvedValueOnce(unchanged);
@@ -441,18 +473,26 @@ describe('comparison modules', () => {
 		expect(changedSource).toContain(`const changes = ${JSON.stringify(changed)};`);
 		expect(unchangedSource).toContain(`const changes = ${JSON.stringify(unchanged)};`);
 
-		const changedModule = evaluateServerModule<DocumentsModule>(changedSource, { createDocument });
+		const changedModule = evaluateServerModule<DocumentsModule>(changedSource, { restoreDocument });
 		const unchangedModule = evaluateServerModule<DocumentsModule>(unchangedSource, {
-			createDocument,
+			restoreDocument,
 		});
 		const changedResult = await changedModule.default({});
 		const unchangedResult = await unchangedModule.default({});
-		expect(changedResult.documents.map((document) => document.getChangeType())).toEqual(['added']);
+		expect(changedResult.documents.map((document) => document.getChangeType())).toEqual([
+			'added',
+			'modified',
+		]);
+		const modified = modifiedChange(changedResult.documents[1]);
+		expect(modified.ranges[0].before).toBeInstanceOf(LineRange);
+		expect(modified.ranges[0].after).toBeInstanceOf(LineRange);
+		expect(modified.ranges[0].before.isEmpty()).toBe(true);
+		expect(modified.ranges[0].after.overlaps(lineRange(2, 3))).toBe(true);
 		expect(unchangedResult.documents).toEqual([]);
 	});
 
 	it('shares the development reader between sidebar and body for each request', async () => {
-		const document = createDocument('a.md', [{ type: 'added' }]);
+		const document = new Document('a.md', [{ type: ChangeType.Added }]);
 		prepare
 			.mockResolvedValueOnce({
 				documents: [document],

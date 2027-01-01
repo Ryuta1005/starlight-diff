@@ -1,6 +1,6 @@
 import type { ComparisonResult } from '../../comparison/api';
 import { createDeletedPages, type DeletedPageRouteResolver } from '../../deleted-pages/api';
-import type { ChangeType, Document, DocumentChange } from '../../document/api';
+import { ChangeType, type Document, type DocumentChange } from '../../document/api';
 
 export function createDocumentReader(
 	changes: ComparisonResult,
@@ -16,9 +16,11 @@ export function createDocumentReader(
 		documentFor(path: string) {
 			return documentsByPath.get(path);
 		},
-		changeFor(path: string): Exclude<ChangeType, 'deleted'> | undefined {
+		changeFor(path: string): Exclude<ChangeType, typeof ChangeType.Deleted> | undefined {
 			const changeType = changesByPath.get(path)?.changeType;
-			return changeType === 'added' || changeType === 'modified' ? changeType : undefined;
+			return changeType === ChangeType.Added || changeType === ChangeType.Modified
+				? changeType
+				: undefined;
 		},
 		...createDeletedPages(changes.documents, resolver),
 	};

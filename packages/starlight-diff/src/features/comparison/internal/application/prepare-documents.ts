@@ -1,4 +1,4 @@
-import type { Document, DocumentChange } from '../../../../domain/document/api';
+import type { Document, DocumentChangeStatus } from '../../../../domain/document/api';
 import type { ComparisonProject, SourceOptions } from '../domain/comparison-options';
 
 export type ChangedDocumentReader = (
@@ -9,7 +9,7 @@ export type ChangedDocumentReader = (
 
 export interface ComparisonResult {
 	documents: Document[];
-	documentChanges: DocumentChange[];
+	documentChangeStatuses: DocumentChangeStatus[];
 }
 
 export async function prepareDocuments(
@@ -23,9 +23,9 @@ export async function prepareDocuments(
 		throw new Error(`starlight-diff: baseBranch ${value} must be a non-empty local branch name`);
 	}
 	const documents = await readChangedDocuments(project, baseBranch, selection);
-	const documentChanges = documents.flatMap((document): DocumentChange[] => {
-		const change = document.toDocumentChange();
-		return change === undefined ? [] : [change];
+	const documentChangeStatuses = documents.flatMap((document): DocumentChangeStatus[] => {
+		const status = document.toDocumentChangeStatus();
+		return status === undefined ? [] : [status];
 	});
-	return { documents, documentChanges };
+	return { documents, documentChangeStatuses };
 }

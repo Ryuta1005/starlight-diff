@@ -51,16 +51,16 @@ links -> browser
 
 `infrastructure/virtual-modules/` がシリアライズ、JSON 復元、virtual module 生成を扱う。`runtime/` から `infrastructure/` への直接依存は禁止する。
 
-| 入力                                       | 担当                                                       | 出力                                              |
-| ------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------- |
-| 基準ブランチ、原本ルート、選択条件         | [comparison](../git-comparison/)                           | 変更済み `Document` の一覧                        |
-| 変更済み `Document`、位置情報付き HTML     | [body-diff](../line-diff-display/)                         | 現在の本文に変更箇所を示した HTML                 |
-| 削除 `Document`                            | [deleted-pages](../sidebar-diff-display/#削除ページの生成) | 専用 URL とリンク情報、指定された一件の本文・目次 |
-| 比較結果と削除ページ情報                   | `integration/astro`                                        | 各 Feature の公開契約を接続する virtual module    |
-| 現在のルート、`DocumentChange`、削除リンク | [sidebar](../sidebar-diff-display/)                        | 変更の印と削除グループを加えた標準の項目          |
-| 初期値・保存値・読者の操作                 | [display-mode](../display-mode-switch/)                    | ページ全体の表示状態、ボタンと読み上げ情報        |
+| 入力                                             | 担当                                                       | 出力                                              |
+| ------------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------- |
+| 基準ブランチ、原本ルート、選択条件               | [comparison](../git-comparison/)                           | 変更済み `Document` の一覧                        |
+| 変更済み `Document`、位置情報付き HTML           | [body-diff](../line-diff-display/)                         | 現在の本文に変更箇所を示した HTML                 |
+| 削除 `Document`                                  | [deleted-pages](../sidebar-diff-display/#削除ページの生成) | 専用 URL とリンク情報、指定された一件の本文・目次 |
+| 比較結果と削除ページ情報                         | `integration/astro`                                        | 各 Feature の公開契約を接続する virtual module    |
+| 現在のルート、`DocumentChangeStatus`、削除リンク | [sidebar](../sidebar-diff-display/)                        | 変更の印と削除グループを加えた標準の項目          |
+| 初期値・保存値・読者の操作                       | [display-mode](../display-mode-switch/)                    | ページ全体の表示状態、ボタンと読み上げ情報        |
 
-比較に Astro や HTML の型を持ち込まない。`comparison` が変更を検出して `Document` を構築し、そこから `DocumentChange` を導出する。`integration/astro` は比較結果ごとに `Document` と `DocumentChange` をそれぞれ一度だけパス索引化して各 Feature に供給する。索引構築は変更済み文書数 `C` に対して `O(C)`、パス検索は平均 `O(1)` とし、サイドバー索引には `DocumentChange` のみを保持する。各機能のスタイルが共通の表示状態を参照する。
+比較に Astro や HTML の型を持ち込まない。`comparison` が詳細変更を持つ `Document` を構築し、変更済み文書から `DocumentChangeStatus` を導出する。`integration/astro` は比較結果ごとに `Document` と `DocumentChangeStatus` をそれぞれ一度だけパス索引化して各Featureに供給する。索引構築は変更済み文書数 `C` に対して `O(C)`、パス検索は平均 `O(1)` とし、サイドバー索引には `DocumentChangeStatus` のみを保持する。各機能のスタイルが共通の表示状態を参照する。
 
 ### 本文処理の共有
 
@@ -134,7 +134,7 @@ Astro への登録が必要なコンポーネント、middleware、CSS のパス
 | 比較結果と Reader の共有   | 同じ要求の本文とサイドバーで共有。次の要求には持ち越さない | 仮想モジュールで文書を一度復元し、Reader を各ページで共有 |
 | 原文を変更せず基準だけ更新 | 次の再読み込みで反映                                       | 次のビルドで反映                                          |
 
-静的ビルド時、`infrastructure/virtual-modules/` はサイトごとの比較結果を JSON 化し、ビルド用の仮想モジュールに埋め込む。文書の JSON 表現は `path` と `sourceChanges` を持ち、変更種別に応じて本文と変更範囲を含む。行範囲の端点は `start` と `end` で表す。モジュールの評価時に同じ領域の `restoreDocument()` を文書ごとに一度呼び、`Document` のコンストラクターと `LineRange.create()` でインスタンスを復元する。JSON 表現の型は復元処理の内部に置く。開発時は比較で生成した `Document` を Reader に直接渡す。
+静的ビルド時、`infrastructure/virtual-modules/` はサイトごとの比較結果をJSON化し、ビルド用仮想モジュールに埋め込む。詳細な文書JSONは `path` と0件または1件の `documentChanges` を持ち、変更種別に応じて本文と変更範囲を含む。比較結果の `documentChangeStatuses` は `path` と必須の `changeType` のみを持つ。行範囲の端点は `start` と `end` で表す。モジュールの評価時に `restoreDocument()` を文書ごとに一度呼び、`Document` のコンストラクターと `LineRange.create()` で詳細モデルを復元する。削除本文の解析は削除ページ生成時まで遅延する。JSON表現の型は復元処理の内部に置く。開発時は比較で生成した `Document` をReaderに直接渡す。virtual module ID、開発時・ビルド時のライフサイクル、request単位の比較結果とReader共有を維持する。
 
 Astro が再利用する HTML に比較結果を焼き込まない。変更行は、位置情報を持つ本文を `MarkdownContent` が受け取った時点で適用する。基準ブランチの監視やキャッシュの強制クリアは不要になる。
 

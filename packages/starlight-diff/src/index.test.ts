@@ -45,7 +45,7 @@ function lineRange(start: number, end: number): LineRange {
 
 function modifiedChange(document: Document | undefined) {
 	if (!document) throw new Error('Expected restored document');
-	const change = document.getSourceChange();
+	const change = document.getDocumentChange();
 	if (change?.type !== ChangeType.Modified) throw new Error('Expected restored modified change');
 	return change;
 }
@@ -212,7 +212,7 @@ describe('plugin configuration', () => {
 	});
 
 	it('passes a single docsPattern string to the comparison as a one-element array', async () => {
-		prepare.mockResolvedValueOnce({ documents: [], documentChanges: [] });
+		prepare.mockResolvedValueOnce({ documents: [], documentChangeStatuses: [] });
 		const astro = setupAstro({ baseBranch: 'baseline', docsPattern: 'guides/**/*.md' });
 
 		await astro.build();
@@ -397,7 +397,7 @@ describe('comparison modules', () => {
 					{ type: ChangeType.Deleted, before: japaneseMarkdown },
 				]),
 			],
-			documentChanges: [
+			documentChangeStatuses: [
 				{ path: 'custom/content/docs/root/guide.md', changeType: 'deleted' },
 				{ path: 'custom/content/docs/ja/guide.md', changeType: 'deleted' },
 			],
@@ -413,14 +413,14 @@ describe('comparison modules', () => {
 			documents: [
 				{
 					path: 'custom/content/docs/root/guide.md',
-					sourceChanges: [{ type: 'deleted', before: englishMarkdown }],
+					documentChanges: [{ type: 'deleted', before: englishMarkdown }],
 				},
 				{
 					path: 'custom/content/docs/ja/guide.md',
-					sourceChanges: [{ type: 'deleted', before: japaneseMarkdown }],
+					documentChanges: [{ type: 'deleted', before: japaneseMarkdown }],
 				},
 			],
-			documentChanges: [
+			documentChangeStatuses: [
 				{ path: 'custom/content/docs/root/guide.md', changeType: 'deleted' },
 				{ path: 'custom/content/docs/ja/guide.md', changeType: 'deleted' },
 			],
@@ -434,7 +434,7 @@ describe('comparison modules', () => {
 	] as const)(
 		'exports fileOutput=$fileOutput for the final $format build format',
 		async ({ format, fileOutput }) => {
-			prepare.mockResolvedValue({ documents: [], documentChanges: [] });
+			prepare.mockResolvedValue({ documents: [], documentChangeStatuses: [] });
 			const astro = setupAstro({ baseBranch: 'baseline' });
 			await astro.build({ ...finalConfig, build: { ...finalConfig.build, format } });
 
@@ -460,12 +460,12 @@ describe('comparison modules', () => {
 					},
 				]),
 			],
-			documentChanges: [
+			documentChangeStatuses: [
 				{ path: 'a.md', changeType: 'added' as const },
 				{ path: 'modified.md', changeType: 'modified' as const },
 			],
 		};
-		const unchanged = { documents: [], documentChanges: [] };
+		const unchanged = { documents: [], documentChangeStatuses: [] };
 		prepare.mockResolvedValueOnce(changed).mockResolvedValueOnce(unchanged);
 		const astro = setupAstro({ baseBranch: 'baseline' });
 		const otherSite = setupAstro({ baseBranch: 'other' });
@@ -503,9 +503,9 @@ describe('comparison modules', () => {
 		prepare
 			.mockResolvedValueOnce({
 				documents: [document],
-				documentChanges: [{ path: 'a.md', changeType: 'added' }],
+				documentChangeStatuses: [{ path: 'a.md', changeType: 'added' }],
 			})
-			.mockResolvedValueOnce({ documents: [], documentChanges: [] });
+			.mockResolvedValueOnce({ documents: [], documentChangeStatuses: [] });
 		const dev = setupAstro({ baseBranch: 'baseline' }, { command: 'dev' });
 		await dev.finishConfig();
 		const { default: comparison } = evaluateServerModule<DocumentsModule>(
@@ -570,7 +570,7 @@ describe('comparison modules', () => {
 		const selection = { docsDir: '..', docsPattern: ['**/*.md', '!viewer/**/*.md'] };
 		const options = { baseBranch: 'baseline', ...selection };
 		const build = setupAstro(options);
-		prepare.mockResolvedValueOnce({ documents: [], documentChanges: [] });
+		prepare.mockResolvedValueOnce({ documents: [], documentChangeStatuses: [] });
 		await build.build();
 		const dev = setupAstro(options, { command: 'dev' });
 		await dev.finishConfig();
@@ -609,7 +609,7 @@ describe('diff build outcomes', () => {
 	});
 
 	it('publishes an empty mapping after a successful empty comparison', async () => {
-		prepare.mockResolvedValueOnce({ documents: [], documentChanges: [] });
+		prepare.mockResolvedValueOnce({ documents: [], documentChangeStatuses: [] });
 		const astro = setupAstro({ baseBranch: 'baseline' });
 		await astro.build();
 		expect(astro.moduleSource(documentsId)).toContain('"documents":[]');

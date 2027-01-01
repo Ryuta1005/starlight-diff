@@ -2,9 +2,9 @@ import {
 	type ChangeRange,
 	ChangeType,
 	Document,
+	type DocumentChange,
 	LineRange,
-	type ModifiedSourceChange,
-	type SourceChange,
+	type ModifiedDocumentChange,
 } from '../../../../domain/document/api';
 
 type SerializedLineRange = Pick<LineRange, 'start' | 'end'>;
@@ -14,15 +14,15 @@ type SerializedChangeRange = {
 	readonly after: SerializedLineRange;
 };
 
-type SerializedModifiedSourceChange = Omit<ModifiedSourceChange, 'ranges'> & {
+type SerializedModifiedDocumentChange = Omit<ModifiedDocumentChange, 'ranges'> & {
 	readonly ranges: readonly [SerializedChangeRange, ...SerializedChangeRange[]];
 };
 
 type SerializedDocument = {
 	readonly path: string;
-	readonly sourceChanges:
+	readonly documentChanges:
 		| readonly []
-		| readonly [Exclude<SourceChange, ModifiedSourceChange> | SerializedModifiedSourceChange];
+		| readonly [Exclude<DocumentChange, ModifiedDocumentChange> | SerializedModifiedDocumentChange];
 };
 
 function restoreChangeRange({ before, after }: SerializedChangeRange): ChangeRange {
@@ -32,8 +32,8 @@ function restoreChangeRange({ before, after }: SerializedChangeRange): ChangeRan
 	return { before: previous, after: current };
 }
 
-export function restoreDocument({ path, sourceChanges }: SerializedDocument): Document {
-	const [change] = sourceChanges;
+export function restoreDocument({ path, documentChanges }: SerializedDocument): Document {
+	const [change] = documentChanges;
 	if (!change) return new Document(path, []);
 	if (change.type !== ChangeType.Modified) return new Document(path, [change]);
 	const [first, ...remaining] = change.ranges;

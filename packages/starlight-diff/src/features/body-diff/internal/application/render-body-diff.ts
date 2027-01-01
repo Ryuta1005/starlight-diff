@@ -6,7 +6,7 @@ import {
 	ChangeType,
 	type Document,
 	LineRange,
-	type ModifiedSourceChange,
+	type ModifiedDocumentChange,
 } from '../../../../domain/document/api';
 import { lineOffset, markdownBody, removedContent } from '../../../../shared/markup/api';
 import { changedBlocks, completeAdditions } from '../domain/find-changed-blocks';
@@ -77,7 +77,7 @@ function addedItems(list: Element, ranges: readonly ChangeRange[], lineOffset: n
 	return completeAdditions(items, ranges) ?? [];
 }
 
-function decorate(root: Root, change: ModifiedSourceChange, currentLineOffset: number) {
+function decorate(root: Root, change: ModifiedDocumentChange, currentLineOffset: number) {
 	const current = readBlocks(root, currentLineOffset);
 	if (current.length) {
 		const additions = completeAdditions(current, change.ranges);
@@ -155,7 +155,7 @@ function markAdded(node: Element) {
 }
 
 export function renderBodyDiff(html: string, document: Document): string {
-	const change = document.getSourceChange();
+	const change = document.getDocumentChange();
 	if (!change) return html;
 	// Mark the slot at the end to leave its first element and spacing intact.
 	if (change.type === ChangeType.Added)

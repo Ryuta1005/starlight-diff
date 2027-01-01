@@ -67,3 +67,20 @@ description: Document を中心に比較結果を共有するための設計判�
 - [Git 比較と変更データの設計](../git-comparison/)
 - [ドキュメントの比較仕様](../../specs/005_document-comparison/)
 - [サイドバー仕様](../../specs/002_sidebar/)
+
+## 2027-01-01: 詳細変更と概要モデルの名称を整理
+
+既存の決定は当時の名称を含む設計履歴として維持する。現行の用語と契約には次の決定を適用する。
+
+- 詳細な変更モデルを `SourceChange` から `DocumentChange` に改名し、variantも `AddedDocumentChange`、`ModifiedDocumentChange`、`DeletedDocumentChange` とする。型は引き続き変更種別ごとの判別可能unionで、基底型や集約は導入しない。
+- 旧 `DocumentChange` は `DocumentChangeSummary` に改名する。変更済み `Document` と詳細 `DocumentChange` から導出する汎用読み取りモデルとし、sidebarは利用者の一つとする。
+- 詳細変更を `Document` が0件または1件保持し、変更種別は詳細変更から導出する。summaryは独立した情報源にしない。
+- 配列・tuple構造、多重度、変更前後の保持内容、パス索引、Feature境界は変えない。正確な定義は[ドメイン設計](../document-domain/)を正本とする。
+- 内部JSONの文書詳細フィールドを `documentChanges`、比較結果のsummary一覧を `documentChangeSummaries` とする。生成、復元、型契約を一貫して更新し、npm利用者向け公開APIとvirtual module IDは維持する。
+
+## 2027-01-01: 変更概要を文書変更状態へ改名
+
+- `DocumentChangeSummary` は詳細な変更内容の要約ではなく、変更済み文書の識別情報と変更状態を表すため、`DocumentChangeStatus` に改名する。
+- `DocumentChangeStatus` は `Document.path` と詳細 `DocumentChange` の変更種別から導出する。必須の `changeType` と `path` だけを持ち、本文・変更範囲を持たず、独立した変更情報の保持元にしない。
+- メソッド名を `toDocumentChangeStatus()`、比較結果一覧を `documentChangeStatuses` とする。パスをキーに状態を引くMapを `changeStatusByPath` と名付け、データ構造と検索方式は維持する。
+- JSON内の詳細変更 `documentChanges` は維持する。比較結果の状態一覧名だけを `documentChangeSummaries` から `documentChangeStatuses` に改め、生成・復元・型契約を一貫させる。Feature境界、npm利用者向け公開API、virtual module IDは変更しない。

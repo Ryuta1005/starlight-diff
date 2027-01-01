@@ -30,7 +30,7 @@ it('returns the original document and its change by source path', () => {
 					},
 				]),
 			],
-			documentChanges: [
+			documentChangeStatuses: [
 				{ path: 'src/new.md', changeType: 'added' },
 				{ path: 'src/edit.md', changeType: 'modified' },
 			],
@@ -51,7 +51,7 @@ it('combines deleted page routes with current source changes', () => {
 				new Document('src/new.md', [{ type: ChangeType.Added }]),
 				new Document('src/ja/old.md', [{ type: ChangeType.Deleted, before: '# Old' }]),
 			],
-			documentChanges: [
+			documentChangeStatuses: [
 				{ path: 'src/new.md', changeType: 'added' },
 				{ path: 'src/ja/old.md', changeType: 'deleted' },
 			],

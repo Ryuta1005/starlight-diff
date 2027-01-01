@@ -28,7 +28,7 @@ function rulesBody({ updated }: { updated: boolean }) {
 }
 
 test('shows all three kinds of change in the rendered development rules', {
-	tag: ['@001-FR-004', '@001-01-FR-001', '@001-01-FR-002'],
+	tag: ['@001-01-FR-003', '@001-01-FR-001', '@001-01-FR-002'],
 }, async ({ diffFixture, page }) => {
 	const frontmatter = 'title: 開発ルール相当\nslug: ja/diff-preview';
 	const fixture = await diffFixture(async (root) => {
@@ -122,7 +122,7 @@ test('shows all three kinds of change in the rendered development rules', {
 });
 
 test('uses the matching collection entry for fallback and the legacy props shape', {
-	tag: '@001-FR-004',
+	tag: '@001-01-FR-003',
 }, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture(
 		async (root) => {

@@ -35,7 +35,7 @@
 
 ## 期待値
 
-ONでは番号が変わったことを本文中で識別でき、OFFでは変更後の4、5が通常表示される。ONで旧番号と新番号をどう示すかは、実装前に仕様と設計に揃えて記載する。 [本文差分の対象](../../../docs/src/content/docs/ja/developer/specs/001_content-page/index.md#前提制約) · [表示モードの仕様](../../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#fr-003通常表示と差分表示の切り替え)
+ONでは番号が変わったことを本文中で識別でき、OFFでは変更後の4、5が通常表示される。ONで旧番号と新番号をどう示すかは、実装前に仕様と設計に揃えて記載する。 [本文差分の対象](../../../docs/src/content/docs/ja/developer/specs/001_content-page/01_text-diff.md#前提制約) · [表示モードの仕様](../../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#fr-003通常表示と差分表示の切り替え)
 
 ## 関連箇所と修正の観点
 

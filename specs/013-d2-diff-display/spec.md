@@ -5,6 +5,7 @@
 - 2027-01-01：[001_コンテンツページ](../../docs/src/content/docs/ja/developer/specs/001_content-page.md#要求)の要求を満たす追加要件として、本文中のD2図の差分表示を[新しいマスタ仕様](../../docs/src/content/docs/ja/developer/specs/006_d2-diagram-diff.md)に暫定で定義した。新たな要求は加えていない。差分判定・装飾の暫定範囲は、ラベル・ノード・エッジの追加・削除・置き換えとし、各要件に交渉可能バッジを付けた。[要件一覧](../../docs/src/content/docs/ja/developer/specs/requirements.mdx)と[仕様書の一覧](../../docs/src/content/docs/ja/developer/specs/index.md)へ反映した。
 - 2027-01-01：D2のその他の描画要素を[対応範囲の検討事項](../../docs/src/content/docs/ja/developer/specs/006_d2-diagram-diff.md#appendix対応範囲の検討事項について)に整理した。予備調査の経過は[research.md](./research.md)に記録した。Mermaidなど、D2以外の図表記法は対象外とした。
 - 2027-01-01：先回りして加えた要件を整理した。[FR-001](../../docs/src/content/docs/ja/developer/specs/006_d2-diagram-diff.md#fr-001d2図の変更判定)を「変更前後のD2図でノード・エッジ・ラベルの追加・削除・置き換えを判定する」に絞り、判定基準・要素の同一性・描画結果に影響しない変更の扱いをPoC後の決定とした。FR-006（代替表示）は削除し、欠番のIDは再利用しない。NFR-001から読み上げの要件を外し、要調査とした。
+- 2027-01-01：[FR-007](../../docs/src/content/docs/ja/developer/specs/006_d2-diagram-diff.md#fr-007差分を生成できない場合の継続)で、Starlight Diff による差分生成の失敗と、既存のD2描画処理自体の失敗を区別した。前者はビルドを継続して現在の図を通常表示し、後者は既存の描画処理の挙動に従い、Starlight Diff はビルドの成功を保証しない。他の要件は変更していない。
 
 ## 未決事項
 

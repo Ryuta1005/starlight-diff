@@ -2,7 +2,7 @@
 
 ## Lucide — file-diff
 
-The `src/assets/icons/file-diff.svg` icon is from [Lucide](https://lucide.dev/).
+The `src/features/displayMode/internal/presentation/fileDiff.svg` icon is from [Lucide](https://lucide.dev/).
 
 ISC License
 

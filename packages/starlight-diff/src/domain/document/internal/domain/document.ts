@@ -1,4 +1,4 @@
-import type { LineRange } from './line-range';
+import type { LineRange } from './lineRange';
 
 export interface ChangeRange {
 	readonly before: LineRange;

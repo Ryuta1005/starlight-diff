@@ -1,4 +1,4 @@
-import { markdownContentEntrypoint } from '../../src/features/body-diff/api';
+import { markdownContentEntrypoint } from '../../src/features/bodyDiff/api';
 import { expect, test } from '../diff-fixture';
 import { document, sources, write } from '../document-fixture';
 

@@ -6,10 +6,10 @@ import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChangeType, Document, LineRange } from './domain/document/api';
 import { type ComparisonResult, compareDocuments } from './features/comparison/api';
 import starlightDiff, { type StarlightDiffConfig } from './index';
-import type { createVirtualModules } from './integration/astro/infrastructure/virtual-modules/create-virtual-modules';
-import { restoreDocument } from './integration/astro/infrastructure/virtual-modules/restore-document';
-import { createDocumentReader } from './integration/astro/runtime/create-document-reader';
-import { perRequest } from './integration/astro/runtime/per-request';
+import type { createVirtualModules } from './integration/astro/infrastructure/virtualModules/createVirtualModules';
+import { restoreDocument } from './integration/astro/infrastructure/virtualModules/restoreDocument';
+import { createDocumentReader } from './integration/astro/runtime/createDocumentReader';
+import { perRequest } from './integration/astro/runtime/perRequest';
 
 vi.mock('./features/comparison/api', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./features/comparison/api')>()),
@@ -281,7 +281,7 @@ describe('deleted page routes', () => {
 		expect(astro.injectRoute).toHaveBeenCalledExactlyOnceWith({
 			pattern: '/[...locale]/diff/deleted/[id]',
 			entrypoint: new URL(
-				'./features/deleted-pages/internal/presentation/DeletedPage.astro',
+				'./features/deletedPages/internal/presentation/DeletedPage.astro',
 				import.meta.url,
 			),
 			prerender,
@@ -315,17 +315,14 @@ describe('Starlight components and display scripts', () => {
 		expect(components.Footer).toBe('/site/Footer.astro');
 		expect(components.PageTitle).toBe('/site/PageTitle.astro');
 		expect(components.Header).toMatch(
-			/\/features\/display-mode\/internal\/presentation\/Header\.astro$/,
+			/\/features\/displayMode\/internal\/presentation\/Header\.astro$/,
 		);
 		expect(components.ThemeSelect).toMatch(
-			/\/features\/display-mode\/internal\/presentation\/ThemeSelect\.astro$/,
+			/\/features\/displayMode\/internal\/presentation\/ThemeSelect\.astro$/,
 		);
 		expect(components.MarkdownContent).toBe(
 			fileURLToPath(
-				new URL(
-					'./features/body-diff/internal/presentation/MarkdownContent.astro',
-					import.meta.url,
-				),
+				new URL('./features/bodyDiff/internal/presentation/MarkdownContent.astro', import.meta.url),
 			),
 		);
 		expect(astro.addRouteMiddleware).toHaveBeenCalledOnce();
@@ -358,7 +355,7 @@ describe('Starlight components and display scripts', () => {
 	it('generates client code that initializes the toggle controller with virtual config', () => {
 		const astro = setupAstro({ baseBranch: 'baseline' });
 		const controller = fileURLToPath(
-			new URL('./features/display-mode/api/index.ts', import.meta.url),
+			new URL('./features/displayMode/api/index.ts', import.meta.url),
 		);
 		const client = astro.moduleSource(clientId);
 

@@ -2,21 +2,21 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { HookParameters, StarlightPlugin } from '@astrojs/starlight/types';
 import type { AstroConfig } from 'astro';
-import { markdownContentEntrypoint } from '../../features/body-diff/api';
+import { markdownContentEntrypoint } from '../../features/bodyDiff/api';
 import {
 	type ComparisonResult,
 	compareDocuments,
 	resolveDocsPath,
 } from '../../features/comparison/api';
-import { deletedPageEntrypoint } from '../../features/deleted-pages/api';
-import type { ToggleConfig } from '../../features/display-mode/api';
-import { getDisplayModeEntrypoints, storageKeyForBase } from '../../features/display-mode/api';
+import { deletedPageEntrypoint } from '../../features/deletedPages/api';
+import type { ToggleConfig } from '../../features/displayMode/api';
+import { getDisplayModeEntrypoints, storageKeyForBase } from '../../features/displayMode/api';
 import { sidebarMiddlewareEntrypoint, sidebarStylesheet } from '../../features/sidebar/api';
-import { sourcePositions } from './infrastructure/markdown-plugin';
+import { sourcePositions } from './infrastructure/markdownPlugin';
 import {
 	clientModuleId,
 	createVirtualModules,
-} from './infrastructure/virtual-modules/create-virtual-modules';
+} from './infrastructure/virtualModules/createVirtualModules';
 
 export interface StarlightDiffConfig {
 	baseBranch?: string;

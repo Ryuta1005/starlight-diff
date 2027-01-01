@@ -38,7 +38,7 @@ links -> browser
 | 分類           | 責務と配置                                                                                                                                                   |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `domain/`      | 複数の機能が同じ意味と不変条件で扱う製品概念を所有する。`domain/document/` が文書の識別、変更状態、行範囲のモデルと振る舞いを定義する。                      |
-| `features/`    | 各機能のユースケースと固有の判断・表示を所有する。`body-diff/`、`comparison/`、`deleted-pages/`、`display-mode/`、`sidebar/` を置く。                        |
+| `features/`    | 各機能のユースケースと固有の判断・表示を所有する。`bodyDiff/`、`comparison/`、`deletedPages/`、`displayMode/`、`sidebar/` を置く。                           |
 | `shared/`      | 複数の機能が同じ契約で利用する技術処理を所有する。`shared/markup/` が過去の本文の変換と原本座標に関わる処理を提供する。                                      |
 | `integration/` | フレームワークとの接続、モジュールの組み立て、実行ライフサイクルの管理と境界でのデータ変換を担う。Astro / Starlight との接続は `integration/astro/` に置く。 |
 | パッケージ入口 | `src/index.ts` が npm パッケージのルート入口となる。公開する入口は `package.json` の `exports` で定義する。                                                  |
@@ -49,7 +49,7 @@ links -> browser
 
 `integration/astro/plugin.ts` は Composition Root として設定を検証し、Feature API と Astro 接続を組み立てる。`runtime/` は Feature の組み立てと request・build の実行ライフサイクルを管理する。`infrastructure/` は Astro / Starlight 固有の Adapter と virtual module の生成・型契約・JSON 復元を担う。Git の比較結果と Astro が変換した本文を別々に取得し、ページ生成時に結び付ける。
 
-`infrastructure/virtual-modules/` がシリアライズ、JSON 復元、virtual module 生成を扱う。`runtime/` から `infrastructure/` への直接依存は禁止する。
+`infrastructure/virtualModules/` がシリアライズ、JSON 復元、virtual module 生成を扱う。`runtime/` から `infrastructure/` への直接依存は禁止する。
 
 | 入力                                             | 担当                                                       | 出力                                              |
 | ------------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------- |
@@ -90,17 +90,17 @@ Feature は既存のレイヤーとその責務を維持し、機能に必要な
 
 次の表は `src/` 内の直接参照を許可する契約である。実際の import から許可先を作らない。表にないモジュール間の直接参照は、型だけの参照も含めて禁止する。とくに Feature や共有モジュールから統合層を直接参照できない。`domain/document` は、外部パッケージやフレームワークからも独立する。
 
-| 依存元                   | 直接依存できるモジュール                                                                                                              |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.ts`               | `integration/astro`                                                                                                                   |
-| `integration/astro`      | `domain/document`、`features/body-diff`、`features/comparison`、`features/deleted-pages`、`features/display-mode`、`features/sidebar` |
-| `features/body-diff`     | `domain/document`、`features/comparison`、`shared/markup`                                                                             |
-| `features/comparison`    | `domain/document`                                                                                                                     |
-| `features/deleted-pages` | `domain/document`、`shared/markup`                                                                                                    |
-| `features/display-mode`  | なし                                                                                                                                  |
-| `features/sidebar`       | `features/comparison`                                                                                                                 |
-| `domain/document`        | なし                                                                                                                                  |
-| `shared/markup`          | なし                                                                                                                                  |
+| 依存元                  | 直接依存できるモジュール                                                                                                           |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`              | `integration/astro`                                                                                                                |
+| `integration/astro`     | `domain/document`、`features/bodyDiff`、`features/comparison`、`features/deletedPages`、`features/displayMode`、`features/sidebar` |
+| `features/bodyDiff`     | `domain/document`、`features/comparison`、`shared/markup`                                                                          |
+| `features/comparison`   | `domain/document`                                                                                                                  |
+| `features/deletedPages` | `domain/document`、`shared/markup`                                                                                                 |
+| `features/displayMode`  | なし                                                                                                                               |
+| `features/sidebar`      | `features/comparison`                                                                                                              |
+| `domain/document`       | なし                                                                                                                               |
+| `shared/markup`         | なし                                                                                                                               |
 
 `body-diff` の Astro コンポーネントと `sidebar` の middleware は `comparison` の API で原本パスを正規化する。`sidebar` に渡す文書の変更状態は統合層が用意する。モデルの意味と不変条件は[ドメイン設計書](../document-domain/)を参照する。
 
@@ -110,7 +110,7 @@ Astro への登録が必要なコンポーネント、middleware、CSS のパス
 
 現在のルート情報を読む契約は、`body-diff` と `display-mode` がそれぞれ必要な情報を定義し、所有する。本文側には route の有無、entry の collection・id・filePath、Content の有無を渡し、表示切り替え側には collection・filePath・Content の有無を渡す。削除ページ側は既定 entry ID、URL、slug からロケールを得る関数の契約を所有し、Astro 統合が virtual routing module を適合させる。統合層は `Astro.locals.starlightRoute` の取得と、Starlight ページ外で発生する既知の例外を未取得として扱う処理を担う。取得不能時には既存の props と entry 照合を使う。削除ページの表示判定には `Astro.locals.starlightDiffDeletedPage` を使い、404 の判定を維持する。
 
-実行時は `integration/astro/infrastructure/virtual-modules/` が `virtual:starlight-diff/` で始まる以下のモジュールを供給する。`body-route` と `display-route` の型契約はそれぞれ所有 Feature の `api/route.d.ts` に置く。その他の型宣言は必要に応じて供給元の `virtual.d.ts` に置く。
+実行時は `integration/astro/infrastructure/virtualModules/` が `virtual:starlight-diff/` で始まる以下のモジュールを供給する。`body-route` と `display-route` の型契約はそれぞれ所有 Feature の `api/route.d.ts` に置く。その他の型宣言は必要に応じて供給元の `virtual.d.ts` に置く。
 
 | ID の末尾                              | 主な利用先・用途                                                                              |
 | -------------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -134,7 +134,7 @@ Astro への登録が必要なコンポーネント、middleware、CSS のパス
 | 比較結果と Reader の共有   | 同じ要求の本文とサイドバーで共有。次の要求には持ち越さない | 仮想モジュールで文書を一度復元し、Reader を各ページで共有 |
 | 原文を変更せず基準だけ更新 | 次の再読み込みで反映                                       | 次のビルドで反映                                          |
 
-静的ビルド時、`infrastructure/virtual-modules/` はサイトごとの比較結果をJSON化し、ビルド用仮想モジュールに埋め込む。詳細な文書JSONは `path` と0件または1件の `documentChanges` を持ち、変更種別に応じて本文と変更範囲を含む。比較結果の `documentChangeStatuses` は `path` と必須の `changeType` のみを持つ。行範囲の端点は `start` と `end` で表す。モジュールの評価時に `restoreDocument()` を文書ごとに一度呼び、`Document` のコンストラクターと `LineRange.create()` で詳細モデルを復元する。削除本文の解析は削除ページ生成時まで遅延する。JSON表現の型は復元処理の内部に置く。開発時は比較で生成した `Document` をReaderに直接渡す。virtual module ID、開発時・ビルド時のライフサイクル、request単位の比較結果とReader共有を維持する。
+静的ビルド時、`infrastructure/virtualModules/` はサイトごとの比較結果をJSON化し、ビルド用仮想モジュールに埋め込む。詳細な文書JSONは `path` と0件または1件の `documentChanges` を持ち、変更種別に応じて本文と変更範囲を含む。比較結果の `documentChangeStatuses` は `path` と必須の `changeType` のみを持つ。行範囲の端点は `start` と `end` で表す。モジュールの評価時に `restoreDocument()` を文書ごとに一度呼び、`Document` のコンストラクターと `LineRange.create()` で詳細モデルを復元する。削除本文の解析は削除ページ生成時まで遅延する。JSON表現の型は復元処理の内部に置く。開発時は比較で生成した `Document` をReaderに直接渡す。virtual module ID、開発時・ビルド時のライフサイクル、request単位の比較結果とReader共有を維持する。
 
 Astro が再利用する HTML に比較結果を焼き込まない。変更行は、位置情報を持つ本文を `MarkdownContent` が受け取った時点で適用する。基準ブランチの監視やキャッシュの強制クリアは不要になる。
 

@@ -1,6 +1,8 @@
 ---
 title: 開発者ガイド
 description: Git 差分の表示に関する仕様、設計、開発ルール。
+sidebar:
+  order: 0
 ---
 
 ## プロダクトの目的

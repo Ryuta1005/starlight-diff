@@ -1,5 +1,7 @@
 ---
-title: Starlight Diff
+title: Overview
+sidebar:
+  order: 0
 ---
 
 - [User guide](./user/) — install Starlight Diff and review changes in your documentation.

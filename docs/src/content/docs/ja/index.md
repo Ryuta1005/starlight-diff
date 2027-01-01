@@ -1,5 +1,7 @@
 ---
-title: Starlight Diff
+title: 概要
+sidebar:
+  order: 0
 ---
 
 - [ユーザーガイド](./user/) — Starlight サイトに導入して、文書の差分を確認する。

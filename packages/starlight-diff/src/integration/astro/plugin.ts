@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import type { HookParameters, StarlightPlugin } from '@astrojs/starlight/types';
 import type { AstroConfig } from 'astro';
 import { markdownContentEntrypoint } from '../../body-diff/api';
-import type { FileChanges } from '../../comparison/api';
+import type { ComparisonResult } from '../../comparison/api';
 import { resolveDocsPath } from '../../comparison/api';
 import { deletedPageEntrypoint } from '../../deleted-pages/api';
 import type { ToggleConfig } from '../../display-mode/api';
@@ -107,7 +107,7 @@ export default function starlightDiff(options: StarlightDiffConfig): StarlightPl
 
 		// Astro supplies its final project settings after Vite registers the virtual modules.
 		let finalConfig: AstroConfig;
-		let result: FileChanges = { diffs: {}, deleted: [] };
+		let result: ComparisonResult = { documents: [], documentChanges: [] };
 		addIntegration({
 			name: 'starlight-diff-config',
 			hooks: {

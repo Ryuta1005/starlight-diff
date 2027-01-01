@@ -100,6 +100,29 @@ test('another feature cannot import markup internals', () => {
 	);
 });
 
+test('document is a feature with a public API and no feature dependencies', () => {
+	expectAllowed({
+		'document/api/index.ts': "export { value } from '../internal/domain/thing';",
+		'document/internal/domain/thing.ts': 'export const value = 1;',
+		'body-diff/use.ts': "import { value } from '../document/api'; export { value };",
+	});
+	expectForbidden(
+		{
+			'document/api/index.ts': "export { value } from '../internal/domain/thing';",
+			'document/internal/domain/thing.ts': 'export const value = 1;',
+			'body-diff/use.ts': "import { value } from '../document/internal/domain/thing';",
+		},
+		'feature-internals-are-private',
+	);
+	expectForbidden(
+		{
+			'document/internal/domain/use.ts': "import '../../../comparison/api';",
+			'comparison/api/index.ts': 'export const value = 1;',
+		},
+		'feature-dependencies-document',
+	);
+});
+
 for (const [from, to, rule] of [
 	['domain', 'application', 'domain-depends-inward'],
 	['domain', 'infrastructure', 'domain-depends-inward'],

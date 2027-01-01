@@ -1,6 +1,6 @@
 import { join, posix, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { ComparisonProject } from '../domain/source-change';
+import type { ComparisonProject } from './comparison-options';
 
 export function resolveDocsPath(project: ComparisonProject, docsDir?: string) {
 	if (docsDir === undefined) return join(fileURLToPath(project.srcDir), 'content', 'docs');

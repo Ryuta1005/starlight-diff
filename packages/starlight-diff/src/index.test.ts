@@ -1,23 +1,28 @@
 import { fileURLToPath } from 'node:url';
+import { compileFunction } from 'node:vm';
 import type { HookParameters as StarlightHook } from '@astrojs/starlight/types';
 import type { AstroConfig, HookParameters as AstroHook } from 'astro';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
-import { prepareDiffs } from './comparison/api';
+import { type ComparisonResult, compareDocuments } from './comparison/api';
+import { ChangeType, Document, LineRange } from './document/api';
 import starlightDiff, { type StarlightDiffConfig } from './index';
+import { perRequest } from './integration/astro/compare-documents';
+import { createDocumentReader } from './integration/astro/create-document-reader';
+import { restoreDocument } from './integration/astro/restore-document';
 import type { createVirtualModules } from './integration/astro/virtual-modules';
 
 vi.mock('./comparison/api', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./comparison/api')>()),
-	prepareDiffs: vi.fn(),
+	compareDocuments: vi.fn(),
 }));
-const diffsId = 'virtual:starlight-diff/diffs';
-const filesId = 'virtual:starlight-diff/file-changes';
+const documentsId = 'virtual:starlight-diff/documents';
+const readerId = 'virtual:starlight-diff/document-reader';
 const routingId = 'virtual:starlight-diff/starlight-routing';
 const configId = 'virtual:starlight-diff/config';
 const clientId = 'virtual:starlight-diff/client';
 const markdownId = 'virtual:starlight-diff/markdown-content';
 const originalComponentsId = 'virtual:starlight-diff/original-components';
-const prepare = vi.mocked(prepareDiffs);
+const prepare = vi.mocked(compareDocuments);
 const finalConfig = {
 	root: new URL('file:///final/'),
 	srcDir: new URL('file:///final/custom/'),
@@ -28,6 +33,22 @@ const finalConfig = {
 
 type StarlightSetup = StarlightHook<'config:setup'>;
 type AstroSetup = AstroHook<'astro:config:setup'>;
+type DocumentsModule = {
+	default(locals: object): ComparisonResult | Promise<ComparisonResult>;
+};
+
+function lineRange(start: number, end: number): LineRange {
+	const range = LineRange.create(start, end);
+	if (!range) throw new Error('Test requires a valid LineRange');
+	return range;
+}
+
+function modifiedChange(document: Document | undefined) {
+	if (!document) throw new Error('Expected restored document');
+	const change = document.getSourceChange();
+	if (change?.type !== ChangeType.Modified) throw new Error('Expected restored modified change');
+	return change;
+}
 interface Site {
 	components?: Record<string, string>;
 	hasRouteMiddleware?: boolean;
@@ -80,6 +101,24 @@ function isVirtualModulePlugin(plugin: unknown): plugin is ReturnType<typeof cre
 		'load' in plugin &&
 		typeof plugin.load === 'function'
 	);
+}
+
+function evaluateServerModule<Exports>(
+	source: string | undefined,
+	imports: Record<string, unknown>,
+	namedExports: readonly string[] = [],
+): Exports {
+	assert.isDefined(source);
+	// Supply server module imports from the test and expose the generated code's exports.
+	const body = source
+		.replace(/^import .+;$/gm, '')
+		.replace(/^export default /m, 'const defaultExport = ')
+		.replace(/^export const /gm, 'const ');
+	const evaluate = compileFunction(
+		`${body}\nreturn { default: defaultExport, ${namedExports.join(', ')} };`,
+		Object.keys(imports),
+	);
+	return evaluate(...Object.values(imports));
 }
 
 function setupAstro(
@@ -173,7 +212,7 @@ describe('plugin configuration', () => {
 	});
 
 	it('passes a single docsPattern string to the comparison as a one-element array', async () => {
-		prepare.mockResolvedValueOnce({ diffs: {}, deleted: [] });
+		prepare.mockResolvedValueOnce({ documents: [], documentChanges: [] });
 		const astro = setupAstro({ baseBranch: 'baseline', docsPattern: 'guides/**/*.md' });
 
 		await astro.build();
@@ -220,7 +259,14 @@ describe('plugin configuration', () => {
 		expect(astro.injectRoute).not.toHaveBeenCalled();
 		expect(astro.updateStarlightConfig).not.toHaveBeenCalled();
 		expect(astro.addRouteMiddleware).not.toHaveBeenCalled();
-		for (const id of [originalComponentsId, clientId, markdownId, routingId, diffsId, filesId]) {
+		for (const id of [
+			originalComponentsId,
+			clientId,
+			markdownId,
+			routingId,
+			documentsId,
+			readerId,
+		]) {
 			expect(astro.moduleSource(id), id).toBeUndefined();
 		}
 	});
@@ -336,40 +382,40 @@ describe('comparison modules', () => {
 		const englishMarkdown = 'English guide\n';
 		const japaneseMarkdown = '---\nslug: "ja/archived-guide"\n---\n日本語のガイド\n';
 		prepare.mockResolvedValueOnce({
-			diffs: {},
-			deleted: [
-				{
-					path: 'root/guide.md',
-					sourcePath: 'custom/content/docs/root/guide.md',
-					markdown: englishMarkdown,
-				},
-				{
-					path: 'ja/guide.md',
-					sourcePath: 'custom/content/docs/ja/guide.md',
-					markdown: japaneseMarkdown,
-				},
+			documents: [
+				new Document('custom/content/docs/root/guide.md', [
+					{ type: ChangeType.Deleted, before: englishMarkdown },
+				]),
+				new Document('custom/content/docs/ja/guide.md', [
+					{ type: ChangeType.Deleted, before: japaneseMarkdown },
+				]),
+			],
+			documentChanges: [
+				{ path: 'custom/content/docs/root/guide.md', changeType: 'deleted' },
+				{ path: 'custom/content/docs/ja/guide.md', changeType: 'deleted' },
 			],
 		});
 		const astro = setupAstro({ baseBranch: 'baseline' });
 		await astro.build();
 
-		const moduleSource = astro.moduleSource(diffsId);
+		const moduleSource = astro.moduleSource(documentsId);
 		assert.isDefined(moduleSource);
 		const serialized = moduleSource.match(/^const changes = (.*);$/m);
 		assert.isNotNull(serialized);
 		expect(JSON.parse(serialized[1])).toEqual({
-			diffs: {},
-			deleted: [
+			documents: [
 				{
-					path: 'root/guide.md',
-					sourcePath: 'custom/content/docs/root/guide.md',
-					markdown: englishMarkdown,
+					path: 'custom/content/docs/root/guide.md',
+					sourceChanges: [{ type: 'deleted', before: englishMarkdown }],
 				},
 				{
-					path: 'ja/guide.md',
-					sourcePath: 'custom/content/docs/ja/guide.md',
-					markdown: japaneseMarkdown,
+					path: 'custom/content/docs/ja/guide.md',
+					sourceChanges: [{ type: 'deleted', before: japaneseMarkdown }],
 				},
+			],
+			documentChanges: [
+				{ path: 'custom/content/docs/root/guide.md', changeType: 'deleted' },
+				{ path: 'custom/content/docs/ja/guide.md', changeType: 'deleted' },
 			],
 		});
 	});
@@ -381,7 +427,7 @@ describe('comparison modules', () => {
 	] as const)(
 		'exports fileOutput=$fileOutput for the final $format build format',
 		async ({ format, fileOutput }) => {
-			prepare.mockResolvedValue({ diffs: {}, deleted: [] });
+			prepare.mockResolvedValue({ documents: [], documentChanges: [] });
 			const astro = setupAstro({ baseBranch: 'baseline' });
 			await astro.build({ ...finalConfig, build: { ...finalConfig.build, format } });
 
@@ -390,14 +436,114 @@ describe('comparison modules', () => {
 	);
 
 	it('isolates the build results of two sites', async () => {
-		prepare.mockResolvedValueOnce({ diffs: { 'a.md': 'new-page' }, deleted: [] });
+		const changed = {
+			documents: [
+				new Document('a.md', [{ type: ChangeType.Added }]),
+				new Document('modified.md', [
+					{
+						type: ChangeType.Modified,
+						before: 'before',
+						after: 'after',
+						ranges: [
+							{
+								before: lineRange(2, 2),
+								after: lineRange(2, 3),
+							},
+						],
+					},
+				]),
+			],
+			documentChanges: [
+				{ path: 'a.md', changeType: 'added' as const },
+				{ path: 'modified.md', changeType: 'modified' as const },
+			],
+		};
+		const unchanged = { documents: [], documentChanges: [] };
+		prepare.mockResolvedValueOnce(changed).mockResolvedValueOnce(unchanged);
 		const astro = setupAstro({ baseBranch: 'baseline' });
 		const otherSite = setupAstro({ baseBranch: 'other' });
 		expect(prepare).not.toHaveBeenCalled();
 		await astro.build();
-		expect(prepare).toHaveBeenCalledExactlyOnceWith(finalConfig, 'baseline', {});
-		expect(astro.moduleSource(diffsId)).toContain('{"a.md":"new-page"}');
-		expect(otherSite.moduleSource(diffsId)).toContain('"diffs":{}');
+		await otherSite.build();
+		expect(prepare).toHaveBeenCalledTimes(2);
+		expect(prepare).toHaveBeenNthCalledWith(1, finalConfig, 'baseline', {});
+		expect(prepare).toHaveBeenNthCalledWith(2, finalConfig, 'other', {});
+		const changedSource = astro.moduleSource(documentsId);
+		const unchangedSource = otherSite.moduleSource(documentsId);
+		expect(changedSource).toContain(`const changes = ${JSON.stringify(changed)};`);
+		expect(unchangedSource).toContain(`const changes = ${JSON.stringify(unchanged)};`);
+
+		const changedModule = evaluateServerModule<DocumentsModule>(changedSource, { restoreDocument });
+		const unchangedModule = evaluateServerModule<DocumentsModule>(unchangedSource, {
+			restoreDocument,
+		});
+		const changedResult = await changedModule.default({});
+		const unchangedResult = await unchangedModule.default({});
+		expect(changedResult.documents.map((document) => document.getChangeType())).toEqual([
+			'added',
+			'modified',
+		]);
+		const modified = modifiedChange(changedResult.documents[1]);
+		expect(modified.ranges[0].before).toBeInstanceOf(LineRange);
+		expect(modified.ranges[0].after).toBeInstanceOf(LineRange);
+		expect(modified.ranges[0].before.isEmpty()).toBe(true);
+		expect(modified.ranges[0].after.overlaps(lineRange(2, 3))).toBe(true);
+		expect(unchangedResult.documents).toEqual([]);
+	});
+
+	it('shares the development reader between sidebar and body for each request', async () => {
+		const document = new Document('a.md', [{ type: ChangeType.Added }]);
+		prepare
+			.mockResolvedValueOnce({
+				documents: [document],
+				documentChanges: [{ path: 'a.md', changeType: 'added' }],
+			})
+			.mockResolvedValueOnce({ documents: [], documentChanges: [] });
+		const dev = setupAstro({ baseBranch: 'baseline' }, { command: 'dev' });
+		await dev.finishConfig();
+		const { default: comparison } = evaluateServerModule<DocumentsModule>(
+			dev.moduleSource(documentsId),
+			{ compareDocuments, perRequest },
+		);
+		const createReader = vi.fn((...args: Parameters<typeof createDocumentReader>) => {
+			const reader = createDocumentReader(...args);
+			return { ...reader, documentFor: vi.fn(reader.documentFor) };
+		});
+		const routing = {
+			sourcePathToDocsRelative: (path: string) => path,
+			defaultEntryId: (path: string) => path,
+			routeHref: (id: string) => `/${id}/`,
+			slugToLocaleData: () => ({}),
+		} satisfies Parameters<typeof createDocumentReader>[1];
+		const { default: readSidebar, getDocument } = evaluateServerModule<
+			Pick<typeof import('virtual:starlight-diff/document-reader'), 'default' | 'getDocument'>
+		>(
+			dev.moduleSource(readerId),
+			{ createDocumentReader: createReader, perRequest, routing, comparison },
+			['getDocument'],
+		);
+
+		const locals = {};
+		const [sidebar, bodyDocument] = await Promise.all([
+			readSidebar(locals),
+			getDocument('a.md', locals),
+		]);
+		expect(sidebar.changeFor('a.md')).toBe('added');
+		expect(bodyDocument).toBe(document);
+		expect(prepare).toHaveBeenCalledTimes(1);
+		expect(createReader).toHaveBeenCalledTimes(1);
+		expect(createReader.mock.results[0].value.documentFor).toHaveBeenCalledExactlyOnceWith('a.md');
+
+		const nextLocals = {};
+		const [nextSidebar, nextBodyDocument] = await Promise.all([
+			readSidebar(nextLocals),
+			getDocument('a.md', nextLocals),
+		]);
+		expect(nextSidebar.changeFor('a.md')).toBeUndefined();
+		expect(nextBodyDocument).toBeUndefined();
+		expect(prepare).toHaveBeenCalledTimes(2);
+		expect(createReader).toHaveBeenCalledTimes(2);
+		expect(createReader.mock.results[1].value.documentFor).toHaveBeenCalledExactlyOnceWith('a.md');
 	});
 
 	it('escapes unsafe development comparison values before generating JavaScript', async () => {
@@ -407,7 +553,7 @@ describe('comparison modules', () => {
 			{ command: 'dev' },
 		);
 		await dev.finishConfig();
-		const source = dev.moduleSource(diffsId);
+		const source = dev.moduleSource(documentsId);
 		assert.isDefined(source);
 		expect(source).toContain('\\u003C/script\\u003E\\u2028\\u2029');
 		expect(source).not.toContain('<');
@@ -417,19 +563,19 @@ describe('comparison modules', () => {
 		const selection = { docsDir: '..', docsPattern: ['**/*.md', '!viewer/**/*.md'] };
 		const options = { baseBranch: 'baseline', ...selection };
 		const build = setupAstro(options);
-		prepare.mockResolvedValueOnce({ diffs: {}, deleted: [] });
+		prepare.mockResolvedValueOnce({ documents: [], documentChanges: [] });
 		await build.build();
 		const dev = setupAstro(options, { command: 'dev' });
 		await dev.finishConfig();
-		expect(dev.moduleSource(diffsId)).toContain(JSON.stringify(selection));
+		expect(dev.moduleSource(documentsId)).toContain(JSON.stringify(selection));
 		expect(prepare).toHaveBeenCalledExactlyOnceWith(finalConfig, 'baseline', selection);
 	});
 
 	it.each(['build', 'dev'] as const)(
-		'references the shared body comparison in the %s file changes module',
+		'references the shared comparison in the %s document reader module',
 		(command) => {
 			const astro = setupAstro({ baseBranch: 'baseline' }, { command });
-			expect(astro.moduleSource(filesId)).toContain(diffsId);
+			expect(astro.moduleSource(readerId)).toContain(documentsId);
 		},
 	);
 });
@@ -439,7 +585,7 @@ describe('diff build outcomes', () => {
 		'rejects the blank base branch %j before invoking Git',
 		async (baseBranch) => {
 			const actual = await vi.importActual<typeof import('./comparison/api')>('./comparison/api');
-			prepare.mockImplementationOnce(actual.prepareDiffs);
+			prepare.mockImplementationOnce(actual.compareDocuments);
 			await expect(setupAstro({ baseBranch }).build()).rejects.toThrow(
 				/baseBranch.*non-empty local branch name/,
 			);
@@ -454,9 +600,9 @@ describe('diff build outcomes', () => {
 	});
 
 	it('publishes an empty mapping after a successful empty comparison', async () => {
-		prepare.mockResolvedValueOnce({ diffs: {}, deleted: [] });
+		prepare.mockResolvedValueOnce({ documents: [], documentChanges: [] });
 		const astro = setupAstro({ baseBranch: 'baseline' });
 		await astro.build();
-		expect(astro.moduleSource(diffsId)).toContain('"diffs":{}');
+		expect(astro.moduleSource(documentsId)).toContain('"documents":[]');
 	});
 });

@@ -4,7 +4,7 @@ import Content from 'virtual:starlight-diff/markdown-content';
 import { renderBodyDiff } from '../application/render-body-diff';
 import './body-diff.css';
 import { getEntry } from 'astro:content';
-import comparison from 'virtual:starlight-diff/diffs';
+import { getDocument } from 'virtual:starlight-diff/document-reader';
 import { normalizeDocumentSourcePath } from '../../../comparison/api';
 
 type Entry = { collection?: string; id?: string; filePath?: string };
@@ -12,7 +12,7 @@ interface Props {
 	entry?: Entry;
 }
 
-async function findSourceDiff() {
+async function findDocument() {
 	const route = getBodyRoute(Astro.locals);
 	if (route && !route.hasContent) return;
 	const entry = route?.entry ?? Astro.props.entry;
@@ -24,12 +24,11 @@ async function findSourceDiff() {
 		if (!original?.filePath || normalizeDocumentSourcePath(original.filePath) !== sourcePath)
 			return;
 	}
-	const { diffs } = await comparison(Astro.locals);
-	return diffs[sourcePath];
+	return getDocument(sourcePath, Astro.locals);
 }
 
-const diff = await findSourceDiff();
-const html = diff && renderBodyDiff((await Astro.slots.render('default')) ?? '', diff);
+const document = await findDocument();
+const html = document && renderBodyDiff((await Astro.slots.render('default')) ?? '', document);
 ---
 
 <Content {...Astro.props}>

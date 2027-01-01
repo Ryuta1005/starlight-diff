@@ -1,4 +1,4 @@
-import getFileChanges from 'virtual:starlight-diff/file-changes';
+import getDocumentReader from 'virtual:starlight-diff/document-reader';
 import { fileOutput, routes } from 'virtual:starlight-diff/starlight-routing';
 import { defineRouteMiddleware, type StarlightRouteData } from '@astrojs/starlight/route-data';
 import { normalizeDocumentSourcePath } from '../../../comparison/api';
@@ -21,7 +21,7 @@ export const onRequest = defineRouteMiddleware(async ({ locals, url }, next) => 
 	await next();
 	const route = locals.starlightRoute;
 	if (!route.hasSidebar) return;
-	const { changeFor, deleted } = await getFileChanges(locals);
+	const { changeFor, deleted } = await getDocumentReader(locals);
 	const labels =
 		route.lang.toLowerCase().split('-')[0] === 'ja'
 			? { added: '追加', modified: '修正', deleted: '削除', group: '削除されたページ' }

@@ -97,30 +97,27 @@ Document(変更なし) -- derives 0 --> DocumentChange
 
 ## Feature とドメインモデルの関係
 
-| Feature / 層              | 責務とドメインモデルとの関係                                                                                               |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `document`                | 本書に定義する `Document`、`SourceChange`、`ChangeRange`、`LineRange`、`ChangeType`、`DocumentChange` を所有する。         |
-| `comparison`              | ソース変更を検出し、変更済み `Document` を構築する。Document の変換操作を呼び出し `DocumentChange` の一覧を組み立てる。    |
-| `body-diff`               | 追加・修正 `Document` の変更情報と `LineRange` の公開操作を本文差分の描画に使う。HTML/Markdown位置の解析・補正は保持する。 |
-| `deleted-pages`           | `Document.getSourceChange()` で得た削除変更の変更前本文から削除ページを復元する。                                          |
-| `sidebar`                 | `DocumentChange` を読み、Starlight の原本ルートに変更状態を表示する。                                                      |
-| `integration/astro`       | 各 Feature の公開契約を Astro/Starlight に接続する。                                                                       |
-| `display-mode` / `markup` | それぞれ表示状態と本文処理を担い、文書の変更種別は定義しない。                                                             |
+`domain/document/api/index.ts` が本書に定義するモデルと振る舞いを公開する。モジュールの分類と直接依存の許可先は[全体アーキテクチャ](../architecture/#モジュールの分類と配置)を参照する。
 
-Feature の依存方向、Git からの変更検出、パス索引、route・locale・slug の接続などの処理方式は、[全体アーキテクチャ](./architecture/)、[Git比較](./git-comparison/)、[本文差分](./line-diff-display/)、[サイドバーと削除ページ](./sidebar-diff-display/)に定義する。本書はそれらの手順を再掲しない。
+| 利用側          | ドメインモデルの使い方                                                                                                    |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `comparison`    | ソース変更を検出し、変更済み `Document` を構築する。`Document` の変換操作を呼び出し `DocumentChange` の一覧を組み立てる。 |
+| `body-diff`     | 追加・修正 `Document` の変更情報と `LineRange` の公開操作を本文差分の描画に使う。                                         |
+| `deleted-pages` | `Document.getSourceChange()` で得た削除変更の変更前本文から削除ページを復元する。                                         |
+| `sidebar`       | Astro 統合が `DocumentChange` から用意した変更状態を読み、対応するルートに表示する。                                      |
 
 ## 外部技術との境界
 
-`document` はプロダクトの文書・変更の意味だけを定義する。比較機能は外部変更情報をドメインモデルに対応付け、Astro/Starlight 連携機能はドメインパスをルート・表示先へ対応付ける。各外部技術の具体的な型、API、取得順序、ライフサイクルはドメインモデルに含めない。
+比較機能は外部変更情報をドメインモデルに対応付け、Astro/Starlight 連携機能はドメインパスをルート・表示先へ対応付ける。各外部技術の具体的な型、API、取得順序、ライフサイクルはドメインモデルに含めない。
 
-入力形式の解釈は[比較](./git-comparison/#変更データ)と[本文差分](./line-diff-display/#行番号と描画位置)が担う。各Featureが生成する区間には本書の不変条件が適用される。入力検証と不変条件の共通原則は[実装規約](../rules/implementation-coding/#型とモジュール)を参照する。
+入力形式の解釈は[比較](../git-comparison/#変更データ)と[本文差分](../line-diff-display/#行番号と描画位置)が担う。各 Feature が生成する区間には本書の不変条件が適用される。入力検証と不変条件の共通原則は[実装規約](../../rules/implementation-coding/#型とモジュール)を参照する。
 
-Astro 統合での比較結果の受け渡しは[全体アーキテクチャ](./architecture/#ビルド時と開発時の流れ)を参照する。
+Astro 統合での比較結果の受け渡しは[全体アーキテクチャ](../architecture/#ビルド時と開発時の流れ)を参照する。
 
 ## 関連設計
 
-- [ADR-0001: Document を中心としたドメインモデル](./adr/0001-document-domain-model/)
-- [全体アーキテクチャ](./architecture/)
-- [Git比較と変更データ](./git-comparison/)
-- [本文差分の生成と描画](./line-diff-display/)
-- [サイドバーと削除ページ](./sidebar-diff-display/)
+- [ADR-0001: Document を中心としたドメインモデル](../adr/0001-document-domain-model/)
+- [全体アーキテクチャ](../architecture/)
+- [Git比較と変更データ](../git-comparison/)
+- [本文差分の生成と描画](../line-diff-display/)
+- [サイドバーと削除ページ](../sidebar-diff-display/)

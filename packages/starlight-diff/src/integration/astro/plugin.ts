@@ -2,12 +2,16 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { HookParameters, StarlightPlugin } from '@astrojs/starlight/types';
 import type { AstroConfig } from 'astro';
-import { markdownContentEntrypoint } from '../../body-diff/api';
-import { type ComparisonResult, compareDocuments, resolveDocsPath } from '../../comparison/api';
-import { deletedPageEntrypoint } from '../../deleted-pages/api';
-import type { ToggleConfig } from '../../display-mode/api';
-import { getDisplayModeEntrypoints, storageKeyForBase } from '../../display-mode/api';
-import { sidebarMiddlewareEntrypoint, sidebarStylesheet } from '../../sidebar/api';
+import { markdownContentEntrypoint } from '../../features/body-diff/api';
+import {
+	type ComparisonResult,
+	compareDocuments,
+	resolveDocsPath,
+} from '../../features/comparison/api';
+import { deletedPageEntrypoint } from '../../features/deleted-pages/api';
+import type { ToggleConfig } from '../../features/display-mode/api';
+import { getDisplayModeEntrypoints, storageKeyForBase } from '../../features/display-mode/api';
+import { sidebarMiddlewareEntrypoint, sidebarStylesheet } from '../../features/sidebar/api';
 import { sourcePositions } from './infrastructure/markdown-plugin';
 import {
 	clientModuleId,

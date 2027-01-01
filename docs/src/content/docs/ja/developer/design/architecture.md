@@ -1,6 +1,6 @@
 ---
 title: 全体アーキテクチャ
-description: 原文の位置と Git の変更行が、ページの描画時にどう結び付くかを示す。
+description: 製品モジュールの配置、依存方向、公開境界と差分表示の実行経路を定義する。
 sidebar:
   order: 1
 ---
@@ -31,11 +31,25 @@ page -> browser
 links -> browser
 ```
 
+## モジュールの分類と配置
+
+`packages/starlight-diff/src/` 配下の分類は、製品内でそのモジュールが所有する責務で決める。
+
+| 分類           | 責務と配置                                                                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `domain/`      | 複数の機能が同じ意味と不変条件で扱う製品概念を所有する。`domain/document/` が文書の識別、変更状態、行範囲のモデルと振る舞いを定義する。                      |
+| `features/`    | 各機能のユースケースと固有の判断・表示を所有する。`body-diff/`、`comparison/`、`deleted-pages/`、`display-mode/`、`sidebar/` を置く。                        |
+| `shared/`      | 複数の機能が同じ契約で利用する技術処理を所有する。`shared/markup/` が過去の本文の変換と原本座標に関わる処理を提供する。                                      |
+| `integration/` | フレームワークとの接続、モジュールの組み立て、実行ライフサイクルの管理と境界でのデータ変換を担う。Astro / Starlight との接続は `integration/astro/` に置く。 |
+| パッケージ入口 | `src/index.ts` が npm パッケージのルート入口となる。公開する入口は `package.json` の `exports` で定義する。                                                  |
+
+製品全体の分類と、Feature 内部で処理を分けるレイヤーは独立した設計である。比較対象の照合規則や本文差分のブロック判定など、機能固有のドメインは所有 Feature の `internal/domain/` に置く。各処理の配置を判断するときは[実装規約](../../rules/implementation-coding/#モジュールとレイヤーの配置)を参照する。
+
 ## 責務と依存方向
 
 `integration/astro/plugin.ts` は Composition Root として設定を検証し、Feature API と Astro 接続を組み立てる。`runtime/` は Feature の組み立てと request・build の実行ライフサイクルを管理する。`infrastructure/` は Astro / Starlight 固有の Adapter と virtual module の生成・型契約・JSON 復元を担う。Git の比較結果と Astro が変換した本文を別々に取得し、ページ生成時に結び付ける。
 
-統合層が所有するのは Feature API の組み立て、外部フレームワークとの接続、フレームワーク固有のライフサイクル、境界でのデータ変換である。ドメイン不変条件、変更種別の決定、Feature 固有の Application 判断は所有 Feature に置く。シリアライズ、JSON 復元、virtual module 生成は技術接続処理として `infrastructure/virtual-modules/` に閉じる。Feature から統合層への依存は禁止する。
+`infrastructure/virtual-modules/` がシリアライズ、JSON 復元、virtual module 生成を扱う。`runtime/` から `infrastructure/` への直接依存は禁止する。
 
 | 入力                                       | 担当                                                       | 出力                                              |
 | ------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------- |
@@ -46,44 +60,71 @@ links -> browser
 | 現在のルート、`DocumentChange`、削除リンク | [sidebar](../sidebar-diff-display/)                        | 変更の印と削除グループを加えた標準の項目          |
 | 初期値・保存値・読者の操作                 | [display-mode](../display-mode-switch/)                    | ページ全体の表示状態、ボタンと読み上げ情報        |
 
-比較に Astro や HTML の型を持ち込まない。本文と削除ページは、過去の Markdown を静的な要素に変換する処理を共有する。サイドバーは過去の本文を解析しない。各機能のスタイルが共通の表示状態を参照する。
+比較に Astro や HTML の型を持ち込まない。`comparison` が変更を検出して `Document` を構築し、そこから `DocumentChange` を導出する。`integration/astro` は比較結果ごとに `Document` と `DocumentChange` をそれぞれ一度だけパス索引化して各 Feature に供給する。索引構築は変更済み文書数 `C` に対して `O(C)`、パス検索は平均 `O(1)` とし、サイドバー索引には `DocumentChange` のみを保持する。各機能のスタイルが共通の表示状態を参照する。
+
+### 本文処理の共有
+
+`body-diff` と `deleted-pages` は、過去の本文を同じ条件で表示するため、`shared/markup` の `markdownBody`、`removedContent`、`text` を共有する。`markdownBody` は生 HTML を無効にして原本を Markdown として HAST に変換し、MDX のコードを実行しない。`removedContent` は過去のリンクや入力要素の操作を取り除き、画像を代替テキストに置き換える。`text` は表示テキストを取り出し、本文差分のテキスト比較と削除ページの目次に使う。
+
+`lineOffset` の利用元は `body-diff`。Astro が Markdown の本文先頭を詰めることで生じる行番号のずれを補正する。MDX の補正値はゼロとする。`lineOffset` と `markdownBody` は、`astro/markdown` の `extractFrontmatter` でメタデータ部分を見つけ、原本の行番号を保つ内部関数 `sourceBody` を共有する。
 
 ## Feature の公開境界と内部構造
 
-以下は移行先の設計である。現行コードには移行前の直接参照が残る。
+`domain/document/`、各 Feature、`shared/markup/` は `api/index.ts` を他モジュールからの入口とし、実装を `internal/` に置く。型参照・再エクスポートにも同じ境界を適用する。Feature が所有する virtual module の型宣言も `api/` に置く。`src/index.ts` は `integration/astro/plugin.ts` に接続する。npm の `exports` が提供する `starlight-diff/components/DiffToggle.astro` はコンポーネントの実体を直接指す。
 
-`document`、`body-diff`、`comparison`、`deleted-pages`、`display-mode`、`markup`、`sidebar` を Feature とする。各 Feature は `api/index.ts` を他 Feature と Astro 統合に公開し、実装を `internal/` に置く。各 Feature 内には必要なレイヤーだけを設ける。npm 利用者への公開は別の境界であり、`package.json` の `exports` を正とする。既存の `starlight-diff/components/DiffToggle.astro` は実体を直接指し、公開用ラッパーを追加しない。
+Feature は既存のレイヤーとその責務を維持し、機能に必要なレイヤーだけを置く。製品内の配置を移すときは `api/` と `internal/` の内部構造を保つ。実装は `internal/` 配下の対応するレイヤーに置き、`api/` には公開契約を置く。
 
-| 依存元         | 同一 Feature 内で依存できるレイヤー               |
-| -------------- | ------------------------------------------------- |
-| api            | presentation、infrastructure、application、domain |
-| presentation   | application、domain                               |
-| infrastructure | application、domain                               |
-| application    | domain                                            |
-| domain         | なし                                              |
+| 配置                       | 責務                               | 同一 Feature 内で依存できる他レイヤー             |
+| -------------------------- | ---------------------------------- | ------------------------------------------------- |
+| `api/`                     | 他モジュールに公開する契約         | presentation、infrastructure、application、domain |
+| `internal/domain/`         | Feature 固有のドメインモデルと規則 | なし                                              |
+| `internal/application/`    | ユースケースと処理の組み立て       | domain                                            |
+| `internal/infrastructure/` | 外部技術との接続と入出力           | application、domain                               |
+| `internal/presentation/`   | 表示とユーザーインターフェース     | application、domain                               |
 
-同一レイヤー内の依存も許可する。他 Feature の `internal/` は型だけでも参照しない。型依存を含め Feature 間の循環を禁止する。処理を提供するファイル名は原則として動詞で始め、モデルやデータ構造は名詞で表す。HAST のように処理の中心となる既存表現は必要に応じて使い、形式をそろえるためだけの中間モデルやレイヤーを作らない。
+同一レイヤー内の依存も許可する。`comparison` は `api/`、`internal/application/`、`internal/domain/`、`internal/infrastructure/git/` を持つ。`sidebar` の内部レイヤーは `internal/presentation/` のみである。レイヤーをそろえるための空ディレクトリは追加しない。処理を提供するファイル名は原則として動詞で始め、モデルやデータ構造は名詞で表す。HAST のように処理の中心となる既存表現は必要に応じて使う。
 
-### Feature 間の依存
+<a id="feature-間の依存"></a>
 
-- `integration/astro/plugin.ts` は各 Feature の API を組み立てる Composition Root である。`runtime/` は組み立てた Feature の実行とライフサイクルを管理し、`infrastructure/` は Astro / Starlight との技術接続を担う。
-- `body-diff`、`deleted-pages`、`sidebar` はそれぞれ document domain のモデルを公開 API 経由で利用し、固有の描画・ルーティングを担う。各モデルの意味と不変条件は[ドメイン設計書](../document-domain/)を参照する。
-- `comparison` は変更を検出して `Document` を構築し、Document から `DocumentChange` を導出する。Git 固有の型・操作は infrastructure に留める。
-- `integration/astro` は比較結果ごとに `Document` と `DocumentChange` をそれぞれ一度だけパス索引化して各 Feature に供給する。索引構築は変更済み文書数 `C` に対して `O(C)`、path lookup は平均 `O(1)` とし、route やサイドバー項目ごとに変更文書を全件走査しない。サイドバー索引には `DocumentChange` のみを保持する。
-- `body-diff` は Markdown の行補正を求めるため `markup` の API に依存する。`markup` は比較結果に依存しない。
-- `display-mode` は独立した表示状態を管理する。`markup` は過去の Markdown の安全な変換と位置合わせを提供する。
+### モジュール間の依存
 
-`document/api` は[ドメイン設計書](../document-domain/)に定義したモデルと振る舞いを機能間契約として公開する。Git adapter は `comparison/api` から application と共に組み立てる。Git の内部型や他 Feature の内部実装は公開しない。
+次の表は `src/` 内の直接参照を許可する契約である。実際の import から許可先を作らない。表にないモジュール間の直接参照は、型だけの参照も含めて禁止する。とくに Feature や共有モジュールから統合層を直接参照できない。`domain/document` は、外部パッケージやフレームワークからも独立する。
+
+| 依存元                   | 直接依存できるモジュール                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`               | `integration/astro`                                                                                                                   |
+| `integration/astro`      | `domain/document`、`features/body-diff`、`features/comparison`、`features/deleted-pages`、`features/display-mode`、`features/sidebar` |
+| `features/body-diff`     | `domain/document`、`features/comparison`、`shared/markup`                                                                             |
+| `features/comparison`    | `domain/document`                                                                                                                     |
+| `features/deleted-pages` | `domain/document`、`shared/markup`                                                                                                    |
+| `features/display-mode`  | なし                                                                                                                                  |
+| `features/sidebar`       | `features/comparison`                                                                                                                 |
+| `domain/document`        | なし                                                                                                                                  |
+| `shared/markup`          | なし                                                                                                                                  |
+
+`body-diff` の Astro コンポーネントと `sidebar` の middleware は `comparison` の API で原本パスを正規化する。`sidebar` に渡す文書の変更状態は統合層が用意する。モデルの意味と不変条件は[ドメイン設計書](../document-domain/)を参照する。
 
 ### Astro の接続とリソース
 
 Astro への登録が必要なコンポーネント、middleware、CSS のパスは所有 Feature の API が提供し、統合層はその値を使用する。Feature の内部パスを統合層で組み立てない。Feature 内で完結する描画補助処理は公開しない。
 
-現在のルート情報を読む契約は、`body-diff` と `display-mode` がそれぞれ必要な情報を定義し、所有する。本文側には route の有無、entry の collection・id・filePath、Content の有無を渡し、表示切り替え側には collection・filePath・Content の有無を渡す。削除ページ側は既定 entry ID、URL、slug からロケールを得る関数の契約を所有し、Astro 統合が virtual routing module を適合させる。各契約の宣言は所有 Feature に置き、Astro 統合が契約を実装して virtual module を供給する。統合層は `Astro.locals.starlightRoute` の取得と、Starlight ページ外で発生する既知の例外を未取得として扱う処理を担う。取得不能時の既存の props と entry 照合、削除ページの印、404 判定は維持する。virtual module の宣言、提供元、利用先を依存契約として記録し、Feature から統合層への逆依存を含む静的解析で見えない接続も検査・レビューする。契約の分離に不要な実装や抽象化は強制しない。
+現在のルート情報を読む契約は、`body-diff` と `display-mode` がそれぞれ必要な情報を定義し、所有する。本文側には route の有無、entry の collection・id・filePath、Content の有無を渡し、表示切り替え側には collection・filePath・Content の有無を渡す。削除ページ側は既定 entry ID、URL、slug からロケールを得る関数の契約を所有し、Astro 統合が virtual routing module を適合させる。統合層は `Astro.locals.starlightRoute` の取得と、Starlight ページ外で発生する既知の例外を未取得として扱う処理を担う。取得不能時には既存の props と entry 照合を使う。削除ページの表示判定には `Astro.locals.starlightDiffDeletedPage` を使い、404 の判定を維持する。
+
+実行時は `integration/astro/infrastructure/virtual-modules/` が `virtual:starlight-diff/` で始まる以下のモジュールを供給する。`body-route` と `display-route` の型契約はそれぞれ所有 Feature の `api/route.d.ts` に置く。その他の型宣言は必要に応じて供給元の `virtual.d.ts` に置く。
+
+| ID の末尾                              | 主な利用先・用途                                                                              |
+| -------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `body-route`、`markdown-content`       | `body-diff` が本文のルートと元の描画コンポーネントを取得する                                  |
+| `display-route`、`original-components` | `display-mode` が表示対象のルートと元のコンポーネントを取得する                               |
+| `document-reader`                      | `body-diff`、`deleted-pages`、`sidebar` が文書や削除ページ、変更状態を取得する                |
+| `documents`、`starlight-routing`       | `document-reader` が比較結果とルーティングを取得する。`sidebar` も `starlight-routing` を使う |
+| `config`、`client`                     | 表示切り替えの設定を渡し、ブラウザーから `display-mode` を初期化する                          |
 
 ### 依存の自動検証
 
-dependency-cruiser を TypeScript の依存検査の第一候補とする。型だけの依存を含む設定とフォルダ単位の循環検査を使い、Feature 境界とレイヤー方向を検査する。通常・型 import、再 export、静的文字列の動的 import と、意図的な違反を含む fixture で確認する。`.astro` の内部、生成された virtual module、動的に組み立てたパスは検査対象から漏れ得る。既存ツールで Astro 内の import を補完できるか実装時に確認し、TypeScript と Astro にまたがる循環も含め検出範囲と未検出範囲を明示する。大規模な独自解析器は導入しない。
+`npm run check:dependencies` は dependency-cruiser で TypeScript の通常・型 import、再エクスポート、静的文字列の動的 import を検査する。ambient 宣言内の import も検査対象とする。非循環であることを検証した明示許可表と解決済みの依存を照合し、モジュール間の循環を防ぐ。ファイル単位の循環、他モジュールの内部への参照、レイヤー間の依存方向も検査する。同じ検査の入口で、分類直下への実装ファイルの配置、未登録モジュール、レイヤー外の実装ファイルを検出する。正常例と意図的な違反は `npm run test:dependencies` の fixture で確認する。
+
+`.astro` 内の import、生成された virtual module の import、登録 URL、およびこれらを経由する循環は、この依存検査では網羅できない。接続元・接続先と生成コードをソースで照合し、開発サーバーと静的ビルドの E2E で解決と動作を確認する。
 
 ## ビルド時と開発時の流れ
 

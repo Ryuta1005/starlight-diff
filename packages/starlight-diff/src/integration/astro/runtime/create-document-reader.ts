@@ -1,6 +1,9 @@
-import type { ComparisonResult } from '../../../comparison/api';
-import { createDeletedPages, type DeletedPageRouteResolver } from '../../../deleted-pages/api';
-import { ChangeType, type Document, type DocumentChange } from '../../../document/api';
+import { ChangeType, type Document, type DocumentChange } from '../../../domain/document/api';
+import type { ComparisonResult } from '../../../features/comparison/api';
+import {
+	createDeletedPages,
+	type DeletedPageRouteResolver,
+} from '../../../features/deleted-pages/api';
 
 export function createDocumentReader(
 	changes: ComparisonResult,

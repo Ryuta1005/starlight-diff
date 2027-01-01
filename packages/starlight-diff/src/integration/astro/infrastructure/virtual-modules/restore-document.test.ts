@@ -4,7 +4,7 @@ import {
 	Document,
 	LineRange,
 	type ModifiedSourceChange,
-} from '../../../../document/api';
+} from '../../../../domain/document/api';
 import { restoreDocument } from './restore-document';
 
 function lineRange(start: number, end: number): LineRange {

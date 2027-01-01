@@ -114,28 +114,42 @@ test('updates external glob body and sidebar diffs after live edits', {
 		await expect(sidebar.locator('a[data-starlight-diff]')).toHaveCount(0);
 	});
 
-	await test.step('When external originals change and the Example page is reloaded', async () => {
-		await editExternalDocs(fixture.siteRoot);
-		// The new route becomes available once Astro's content loader observes the addition.
-		await expect.poll(async () => (await page.request.get(`${origin}/new/`)).status()).toBe(200);
-		await page.reload();
+	await test.step('When external originals change and the Example page updates', async () => {
+		// Vite reloads the open page as Astro observes the changes; do not race it with page.reload().
+		await Promise.all([
+			page.waitForEvent('load'),
+			(async () => {
+				await editExternalDocs(fixture.siteRoot);
+				await expect
+					.poll(async () => (await page.request.get(`${origin}/new/`)).status())
+					.toBe(200);
+			})(),
+		]);
 	});
 
 	const retiredArchiveUrl = await test.step('Then the body and sidebar reflect the changes', () =>
 		expectExternalGlobDiffs(page, origin));
 
+	// Closing the live page prevents its automatic reload from interrupting the restored route.
+	const context = page.context();
+	await page.close();
+	const restoredPage = await context.newPage();
 	await test.step('When the retired original is restored', async () => {
 		await write(dirname(fixture.siteRoot), 'retired.md', retiredDocument);
 	});
 	await test.step('Then the published archive returns 404 and the original opens again', async () => {
-		await expect.poll(async () => (await page.request.get(retiredArchiveUrl)).status()).toBe(404);
+		await expect
+			.poll(async () => (await restoredPage.request.get(retiredArchiveUrl)).status())
+			.toBe(404);
 		const retiredUrl = `${origin}/retired/`;
-		await expect.poll(async () => (await page.request.get(retiredUrl)).status()).toBe(200);
-		const response = await openLivePage(page, retiredUrl);
+		await expect.poll(async () => (await restoredPage.request.get(retiredUrl)).status()).toBe(200);
+		const response = await openLivePage(restoredPage, retiredUrl);
 		expect(response?.status()).toBe(200);
-		await expect(body).toHaveText(retiredBody);
+		await expect(restoredPage.locator('main .sl-markdown-content')).toHaveText(retiredBody);
 		await expect(
-			sidebar.locator('a[data-starlight-diff="deleted"]').filter({ hasText: 'Retired page' }),
+			restoredPage
+				.locator('#starlight__sidebar a[data-starlight-diff="deleted"]')
+				.filter({ hasText: 'Retired page' }),
 		).toHaveCount(0);
 	});
 });

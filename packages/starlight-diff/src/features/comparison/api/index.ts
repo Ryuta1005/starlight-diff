@@ -1,13 +1,13 @@
-import { prepareDocuments as prepareDocumentsFromSources } from '../internal/application/prepare-documents';
-import type { ComparisonProject, SourceOptions } from '../internal/domain/comparison-options';
-import { collectChangedDocuments } from '../internal/infrastructure/git/read-changed-sources';
+import { prepareDocuments as prepareDocumentsFromSources } from '../internal/application/prepareDocuments';
+import type { ComparisonProject, SourceOptions } from '../internal/domain/comparisonOptions';
+import { collectChangedDocuments } from '../internal/infrastructure/git/readChangedSources';
 
-export type { ComparisonResult } from '../internal/application/prepare-documents';
-export type { ComparisonProject, SourceOptions } from '../internal/domain/comparison-options';
+export type { ComparisonResult } from '../internal/application/prepareDocuments';
+export type { ComparisonProject, SourceOptions } from '../internal/domain/comparisonOptions';
 export {
 	normalizeDocumentSourcePath,
 	resolveDocsPath,
-} from '../internal/domain/document-source-path';
+} from '../internal/domain/documentSourcePath';
 
 export function compareDocuments(
 	project: ComparisonProject,

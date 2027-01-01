@@ -11,10 +11,10 @@ const cli = resolve('node_modules/.bin/depcruise');
 
 const moduleLayers = {
 	'domain/document': ['domain'],
-	'features/body-diff': ['application', 'domain', 'presentation'],
+	'features/bodyDiff': ['application', 'domain', 'presentation'],
 	'features/comparison': ['application', 'domain', 'infrastructure/git'],
-	'features/deleted-pages': ['application', 'presentation'],
-	'features/display-mode': ['application', 'presentation'],
+	'features/deletedPages': ['application', 'presentation'],
+	'features/displayMode': ['application', 'presentation'],
 	'features/sidebar': ['presentation'],
 	'shared/markup': ['application'],
 };
@@ -77,19 +77,19 @@ test('accepts the direct module dependencies in the architecture contract', () =
 		'index.ts': "export * from './integration/astro/plugin';",
 		'integration/astro/plugin.ts': [
 			"import '../../domain/document/api';",
-			"import '../../features/body-diff/api';",
+			"import '../../features/bodyDiff/api';",
 			"import '../../features/comparison/api';",
-			"import '../../features/deleted-pages/api';",
-			"import '../../features/display-mode/api';",
+			"import '../../features/deletedPages/api';",
+			"import '../../features/displayMode/api';",
 			"import '../../features/sidebar/api';",
 		].join('\n'),
-		'features/body-diff/internal/application/use.ts': [
+		'features/bodyDiff/internal/application/use.ts': [
 			"import '../../../../domain/document/api';",
 			"import '../../../../shared/markup/api';",
 			"import '../../../comparison/api';",
 		].join('\n'),
 		'features/comparison/internal/domain/use.ts': "import '../../../../domain/document/api';",
-		'features/deleted-pages/internal/application/use.ts': [
+		'features/deletedPages/internal/application/use.ts': [
 			"import '../../../../domain/document/api';",
 			"import '../../../../shared/markup/api';",
 		].join('\n'),
@@ -121,7 +121,7 @@ for (const [name, source] of [
 	['static dynamic import', "export const load = () => import('TARGET');"],
 ]) {
 	test(`${name} must use the other module's public entry`, () => {
-		const from = 'features/body-diff/internal/application/use.ts';
+		const from = 'features/bodyDiff/internal/application/use.ts';
 		const target = '../../../../shared/markup';
 		expectAllowed({ ...markupSources, [from]: source.replace('TARGET', `${target}/api`) });
 		expectForbidden(
@@ -148,7 +148,7 @@ test('a type declaration beside an API entry is private to its module', () => {
 test('an ambient module type must use the public entry of its dependency', () => {
 	const ambient = (target) =>
 		`declare module 'virtual:fixture/route' { export type Route = import('${target}').Thing; }`;
-	const from = 'features/body-diff/api/route.d.ts';
+	const from = 'features/bodyDiff/api/route.d.ts';
 	expectAllowed({
 		...markupSources,
 		[from]: ambient('../../../shared/markup/api'),
@@ -163,7 +163,7 @@ test('an ambient module type must use the public entry of its dependency', () =>
 });
 
 for (const [from, target, rule] of [
-	['index.ts', './features/body-diff/api', 'module-dependencies-index'],
+	['index.ts', './features/bodyDiff/api', 'module-dependencies-index'],
 	[
 		'integration/astro/plugin.ts',
 		'../../shared/markup/api',
@@ -175,14 +175,14 @@ for (const [from, target, rule] of [
 		'module-dependencies-features-comparison',
 	],
 	[
-		'features/deleted-pages/internal/application/use.ts',
+		'features/deletedPages/internal/application/use.ts',
 		'../../../comparison/api',
-		'module-dependencies-features-deleted-pages',
+		'module-dependencies-features-deletedPages',
 	],
 	[
-		'features/display-mode/internal/application/use.ts',
+		'features/displayMode/internal/application/use.ts',
 		'../../../../domain/document/api',
-		'module-dependencies-features-display-mode',
+		'module-dependencies-features-displayMode',
 	],
 	[
 		'features/sidebar/internal/presentation/use.ts',
@@ -205,9 +205,9 @@ for (const [from, target, rule] of [
 		'module-dependencies-domain-document',
 	],
 	[
-		'features/body-diff/internal/application/use.ts',
+		'features/bodyDiff/internal/application/use.ts',
 		'../../../../integration/astro/plugin',
-		'module-dependencies-features-body-diff',
+		'module-dependencies-features-bodyDiff',
 	],
 ]) {
 	test(`${from} cannot depend on ${target}`, () => {
@@ -301,18 +301,18 @@ for (const [from, to, rule] of [
 
 test('application, presentation and infrastructure may depend on domain', () => {
 	expectAllowed({
-		'features/body-diff/internal/domain/target.ts': 'export const value = 1;',
-		'features/body-diff/internal/application/use.ts': "import '../domain/target';",
-		'features/body-diff/internal/presentation/use.ts': "import '../domain/target';",
-		'features/body-diff/internal/infrastructure/use.ts': "import '../domain/target';",
+		'features/bodyDiff/internal/domain/target.ts': 'export const value = 1;',
+		'features/bodyDiff/internal/application/use.ts': "import '../domain/target';",
+		'features/bodyDiff/internal/presentation/use.ts': "import '../domain/target';",
+		'features/bodyDiff/internal/infrastructure/use.ts': "import '../domain/target';",
 	});
 });
 
 test('rejects reciprocal module dependencies even when only public API types are imported', () => {
 	const files = {
-		'features/body-diff/api/index.ts': 'export type Body = string;',
+		'features/bodyDiff/api/index.ts': 'export type Body = string;',
 		'features/comparison/api/index.ts': 'export type Comparison = string;',
-		'features/body-diff/internal/domain/use.ts':
+		'features/bodyDiff/internal/domain/use.ts':
 			"export type { Comparison } from '../../../comparison/api';",
 	};
 	expectAllowed(files);
@@ -320,14 +320,14 @@ test('rejects reciprocal module dependencies even when only public API types are
 		{
 			...files,
 			'features/comparison/internal/domain/use.ts':
-				"export type { Body } from '../../../body-diff/api';",
+				"export type { Body } from '../../../bodyDiff/api';",
 		},
 		'module-dependencies-features-comparison',
 	);
 });
 
 for (const [name, additionalTarget, reason] of [
-	['a cycle', 'features/body-diff', 'Circular module dependency:'],
+	['a cycle', 'features/bodyDiff', 'Circular module dependency:'],
 	['an unknown module', 'features/unregistered', 'Unknown module:'],
 ]) {
 	test(`rejects a module dependency contract with ${name} even without imports`, () => {
@@ -368,15 +368,38 @@ test('requires a public API entry even if nothing imports it', () => {
 for (const name of [
 	'other/use.ts',
 	'features/helper.ts',
-	'features/body-dif/internal/application/helper.ts',
-	'features/body-diff/helper.ts',
-	'features/body-diff/internal/Orphan.astro',
-	'features/body-diff/internal/views/page.astro',
-	'features/body-diff/api/helper.ts',
+	'features/bodyDif/internal/application/helper.ts',
+	'features/bodyDiff/helper.ts',
+	'features/bodyDiff/internal/Orphan.astro',
+	'features/bodyDiff/internal/views/Page.astro',
+	'features/bodyDiff/api/helper.ts',
 	'domain/document/internal/helper.ts',
 	'shared/markup/internal/style.css',
 ]) {
 	test(`rejects a file placed outside a registered layer or API boundary: ${name}`, () => {
 		expectForbidden({ [name]: '' }, 'Invalid module layout:');
+	});
+}
+
+test('accepts lowerCamelCase directories and implementation filenames', () => {
+	expectAllowed({
+		'features/bodyDiff/internal/application/prepareDocuments.ts': 'export const value = 1;',
+		'features/bodyDiff/internal/application/prepareDocuments.test.ts': 'export {};',
+		'features/bodyDiff/internal/presentation/bodyDiff.css': '',
+		'features/bodyDiff/internal/presentation/MarkdownContent.astro': '',
+		'integration/astro/infrastructure/virtualModules/virtual.d.ts': '',
+	});
+});
+
+for (const name of [
+	'features/body-diff/internal/application/use.ts',
+	'features/bodyDiff/internal/application/prepare-documents.ts',
+	'features/bodyDiff/internal/application/prepare-documents.test.ts',
+	'features/bodyDiff/internal/presentation/markdownContent.astro',
+	'features/bodyDiff/internal/presentation/BodyDiff.css',
+	'integration/astro/infrastructure/virtual-modules/virtual.d.ts',
+]) {
+	test(`rejects a source path that violates the naming convention: ${name}`, () => {
+		expectForbidden({ [name]: '' }, 'Invalid source naming:');
 	});
 }

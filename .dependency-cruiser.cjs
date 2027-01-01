@@ -7,18 +7,18 @@ const sourceRoot = 'packages/starlight-diff/src';
 const allowedDependencies = {
 	'index.ts': ['integration/astro'],
 	'domain/document': [],
-	'features/body-diff': ['features/comparison', 'domain/document', 'shared/markup'],
+	'features/bodyDiff': ['features/comparison', 'domain/document', 'shared/markup'],
 	'features/comparison': ['domain/document'],
-	'features/deleted-pages': ['domain/document', 'shared/markup'],
-	'features/display-mode': [],
+	'features/deletedPages': ['domain/document', 'shared/markup'],
+	'features/displayMode': [],
 	'features/sidebar': ['features/comparison'],
 	'shared/markup': [],
 	'integration/astro': [
 		'domain/document',
-		'features/body-diff',
+		'features/bodyDiff',
 		'features/comparison',
-		'features/deleted-pages',
-		'features/display-mode',
+		'features/deletedPages',
+		'features/displayMode',
 		'features/sidebar',
 	],
 };
@@ -73,7 +73,29 @@ function validateEntries(directory, allowedEntries, options = {}) {
 	}
 }
 
+function validateSourceNaming(directory = '') {
+	const path = join(sourceRoot, directory);
+	for (const entry of readdirSync(join(__dirname, path), { withFileTypes: true })) {
+		const entryPath = directory ? `${directory}/${entry.name}` : entry.name;
+		if (entry.isDirectory()) {
+			if (!/^[a-z][A-Za-z0-9]*$/.test(entry.name)) {
+				throw new Error(`Invalid source naming: directory ${path}/${entry.name}`);
+			}
+			validateSourceNaming(entryPath);
+			continue;
+		}
+
+		const isAstroComponent = /^([A-Z][A-Za-z0-9]*)\.astro$/.test(entry.name);
+		const isLowerCamelFile = /^[a-z][A-Za-z0-9]*(?:\.test)?\.(?:ts|css|svg)$/.test(entry.name);
+		const isDeclaration = /^[a-z][A-Za-z0-9]*\.d\.ts$/.test(entry.name);
+		if (!isAstroComponent && !isLowerCamelFile && !isDeclaration) {
+			throw new Error(`Invalid source naming: file ${path}/${entry.name}`);
+		}
+	}
+}
+
 function validateModuleLayout() {
+	validateSourceNaming();
 	const categories = Object.groupBy(moduleRoots, (root) => root.split('/')[0]);
 	const categoryDirectories = Object.keys(categories).map((category) => `${category}/`);
 	validateEntries('', [entrypoint, 'index.test.ts', ...categoryDirectories], {

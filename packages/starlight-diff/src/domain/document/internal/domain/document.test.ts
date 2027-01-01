@@ -8,7 +8,7 @@ import type {
 	ModifiedDocumentChange,
 } from './document';
 import { ChangeType, Document as DocumentClass } from './document';
-import { LineRange } from './line-range';
+import { LineRange } from './lineRange';
 
 function lineRange(start: number, end: number): LineRange {
 	const range = LineRange.create(start, end);

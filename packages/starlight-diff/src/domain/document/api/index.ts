@@ -8,4 +8,4 @@ export {
 	ChangeType,
 	Document,
 } from '../internal/domain/document';
-export { LineRange } from '../internal/domain/line-range';
+export { LineRange } from '../internal/domain/lineRange';

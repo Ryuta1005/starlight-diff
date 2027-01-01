@@ -105,12 +105,12 @@ export interface DocumentChangeStatus {
 
 `domain/document/api/index.ts` が本書に定義するモデルと振る舞いを公開する。モジュールの分類と直接依存の許可先は[全体アーキテクチャ](../architecture/#モジュール間の依存)を参照する。
 
-| 利用側          | ドメインモデルの使い方                                                                           |
-| --------------- | ------------------------------------------------------------------------------------------------ |
-| `comparison`    | 変更済み `Document` を構築し、Documentの変換操作で `DocumentChangeStatus` 一覧を導出する。       |
-| `body-diff`     | `Document.getDocumentChange()` で得た追加・修正の詳細情報と `LineRange` を本文差分の描画に使う。 |
-| `deleted-pages` | `Document.getDocumentChange()` で得た削除詳細の変更前本文から削除ページを復元する。              |
-| `sidebar`       | Astro統合が用意した `DocumentChangeStatus` を読み、対応するルートに変更状態を表示する。          |
+| 利用側         | ドメインモデルの使い方                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------ |
+| `comparison`   | 変更済み `Document` を構築し、Documentの変換操作で `DocumentChangeStatus` 一覧を導出する。       |
+| `bodyDiff`     | `Document.getDocumentChange()` で得た追加・修正の詳細情報と `LineRange` を本文差分の描画に使う。 |
+| `deletedPages` | `Document.getDocumentChange()` で得た削除詳細の変更前本文から削除ページを復元する。              |
+| `sidebar`      | Astro統合が用意した `DocumentChangeStatus` を読み、対応するルートに変更状態を表示する。          |
 
 Featureの依存方向、Gitからの変更検出、パス索引、route・locale・slugの接続は[全体アーキテクチャ](../architecture/)、[Git比較](../git-comparison/)、[本文差分](../line-diff-display/)、[サイドバーと削除ページ](../sidebar-diff-display/)を参照する。
 

@@ -23,12 +23,12 @@ sidebar:
 
 以下の内部パスは `src/features/comparison/` を起点とする。共有文書モデルは [`domain/document/api/index.ts`](../document-domain/) から参照する。
 
-- `internal/domain/document-source-path.ts` は既定・設定済みの docs root と、変更結果を参照する source path の正規化を扱う。これらは I/O を伴わない比較 Feature のパス規則であり、Feature 外の利用者には `api/index.ts` が提供する。
-- `internal/domain/match-documents.ts` は `docsPattern` と対象拡張子から比較対象を選ぶ。Git やファイルシステムにはアクセスしない。
+- `internal/domain/documentSourcePath.ts` は既定・設定済みの docs root と、変更結果を参照する source path の正規化を扱う。これらは I/O を伴わない比較 Feature のパス規則であり、Feature 外の利用者には `api/index.ts` が提供する。
+- `internal/domain/matchDocuments.ts` は `docsPattern` と対象拡張子から比較対象を選ぶ。Git やファイルシステムにはアクセスしない。
 - `compareSourceRanges` は新旧原文から document domain の `ChangeRange[]` を計算する比較用の純粋な操作であり、同じ原文なら空配列を返す。通常の修正は Git hunk から範囲を取得し、Git hunk がない削除後の同一パス再作成時だけ adapter がこの操作で範囲を補う。
-- `internal/infrastructure/git/parse-patch.ts` は Git の `--raw -z` レコードと hunk header を解析し、Git 固有のパッチ状態と行範囲にする。
-- `internal/infrastructure/git/read-changed-sources.ts` は `simple-git` とファイルシステムで比較状態を取得する adapter である。Git の状態と原本の実在状態を解釈し、変更ソースを変更済み `Document` として返す。
-- `internal/application/prepare-documents.ts` はreaderを呼び出し、変更済み `Document[]` から `DocumentChangeStatus[]` を一度導出する。詳細変更と変更状態の責務はドメイン設計書を参照する。
+- `internal/infrastructure/git/parsePatch.ts` は Git の `--raw -z` レコードと hunk header を解析し、Git 固有のパッチ状態と行範囲にする。
+- `internal/infrastructure/git/readChangedSources.ts` は `simple-git` とファイルシステムで比較状態を取得する adapter である。Git の状態と原本の実在状態を解釈し、変更ソースを変更済み `Document` として返す。
+- `internal/application/prepareDocuments.ts` はreaderを呼び出し、変更済み `Document[]` から `DocumentChangeStatus[]` を一度導出する。詳細変更と変更状態の責務はドメイン設計書を参照する。
 
 Feature 内の API は application と Git adapter を組み立てる。Git 形式の解析と外部アクセスは infrastructure に留め、選択規則は比較用 domain、読み取りモデルへの投影は application が所有する。Astro からの接続とモジュール間の依存方向は[全体アーキテクチャ](../architecture/#モジュール間の依存)を参照する。
 

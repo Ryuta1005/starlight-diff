@@ -1,0 +1,36 @@
+---
+import { getBodyRoute } from 'virtual:starlight-diff/body-route';
+import Content from 'virtual:starlight-diff/markdown-content';
+import { renderBodyDiff } from '../application/renderBodyDiff';
+import './bodyDiff.css';
+import { getEntry } from 'astro:content';
+import { getDocument } from 'virtual:starlight-diff/document-reader';
+import { normalizeDocumentSourcePath } from '../../../comparison/api';
+
+type Entry = { collection?: string; id?: string; filePath?: string };
+interface Props {
+	entry?: Entry;
+}
+
+async function findDocument() {
+	const route = getBodyRoute(Astro.locals);
+	if (route && !route.hasContent) return;
+	const entry = route?.entry ?? Astro.props.entry;
+	if (entry?.collection !== 'docs' || typeof entry.id !== 'string' || !entry.filePath) return;
+
+	const sourcePath = normalizeDocumentSourcePath(entry.filePath);
+	if (!route) {
+		const original = await getEntry('docs', entry.id || 'index');
+		if (!original?.filePath || normalizeDocumentSourcePath(original.filePath) !== sourcePath)
+			return;
+	}
+	return getDocument(sourcePath, Astro.locals);
+}
+
+const document = await findDocument();
+const html = document && renderBodyDiff((await Astro.slots.render('default')) ?? '', document);
+---
+
+<Content {...Astro.props}>
+	{html === undefined ? <slot /> : <Fragment set:html={html} />}
+</Content>

@@ -72,11 +72,11 @@ Vitest の計測範囲は実装 TS。Sätteri の root 以外の返却2箇所、
 
 | B → C | 区分 | ファイル | テスト名（改称時は旧 → 新） | C のタグ | 変更前後と理由 |
 | --- | --- | --- | --- | --- | --- |
-| 1 → 1 | ② | `line-diff` | shows all three kinds of change in the rendered development rules | 001-FR-004・001-FR-005・001-FR-006 | 追加節の囲み1個から各4ブロックの緑線、ins から新語の可視文字へ。見出し・コード・リスト・順序・テーマを維持。無変更で ON 時に本文の線もないことを確認。 |
+| 1 → 1 | ② | `line-diff` | shows all three kinds of change in the rendered development rules | 001-FR-004・001-01-FR-001・001-01-FR-002 | 追加節の囲み1個から各4ブロックの緑線、ins から新語の可視文字へ。見出し・コード・リスト・順序・テーマを維持。無変更で ON 時に本文の線もないことを確認。 |
 | 2 → 2 | ③ | `line-diff` | uses the matching collection entry for fallback and the legacy props shape | 001-FR-004 | 内部コンポーネントの参照先を更新。旧 entry 指定・翻訳フォールバック・合成ページ・404 の検証を維持。合成・404で ON 時に本文の線もないことを確認。 |
-| — → 3 | ④ | `line-diff` | formatted and multi-paragraph edits in a built guide › keeps current formatting and only links the new word | 001-FR-006 | 強調、コード、リンクの旧語を残し、現リンクだけを操作。 |
-| — → 4 | ④ | `line-diff` | formatted and multi-paragraph edits in a built guide › shows the old paragraph followed by all three new paragraphs as blocks | 001-FR-006 | 前後に追加を伴う編集で旧段落と現三段落の順・可視性を確認。 |
-| — → 5 | ④ | `line-diff` | formatted and multi-paragraph edits in a built guide › Pagefind finds current words and excludes removed words and blocks | 001-FR-006 | Pagefind で現語と旧語・旧段落の検索を実行。 |
+| — → 3 | ④ | `line-diff` | formatted and multi-paragraph edits in a built guide › keeps current formatting and only links the new word | 001-01-FR-002 | 強調、コード、リンクの旧語を残し、現リンクだけを操作。 |
+| — → 4 | ④ | `line-diff` | formatted and multi-paragraph edits in a built guide › shows the old paragraph followed by all three new paragraphs as blocks | 001-01-FR-002 | 前後に追加を伴う編集で旧段落と現三段落の順・可視性を確認。 |
+| — → 5 | ④ | `line-diff` | formatted and multi-paragraph edits in a built guide › Pagefind finds current words and excludes removed words and blocks | 001-01-FR-002 | Pagefind で現語と旧語・旧段落の検索を実行。 |
 | 3 → 6 | ② | `change-markers` | marks added and deleted documents in their existing sidebar section → marks additions in their section and opens deleted documents from a separate group | 002-FR-001・002-NFR-001・003-FR-004 | OFF でも旧 rules 内に U/D → OFF は通常リンク名と D 不在、ON は rules の U と専用グループ D の表示・読み上げ・色・移動。独自 slug、旧本文の静的変換・重複目次を維持し無題ページの見出しも確認。 |
 | 4 → 7 | ① | `change-markers` | draft routes › marks the new draft route and opens its content during development | 002-FR-001 | 同一 |
 | 5 → 8 | ① | `change-markers` | draft routes › excludes the draft route from the built site and leaves its explicit link unmarked | 002-FR-001 | 同一 |
@@ -107,11 +107,11 @@ Vitest の計測範囲は実装 TS。Sätteri の root 以外の返却2箇所、
 | — → 33 | ④ | `deleted-directory` | archive browsing › keeps pagination between current pages when an archive is listed (build) | 002-FR-001 | 削除グループ追加後の前後移動と末尾。 |
 | — → 34 | ④ | `deleted-directory` | archive browsing › distinguishes same-title archives by their wrapped source directories on mobile (dev) | 002-FR-001・002-NFR-001 | 320px、同名・長いパス・ルート直下・言語を区別。 |
 | — → 35 | ④ | `deleted-directory` | archive browsing › keeps pagination between current pages when an archive is listed (dev) | 002-FR-001 | 削除グループ追加後の前後移動と末尾。 |
-| 29 → 36 | ③ | `ordered-list-browser` | preserves an added list item value when toggling diffs on a patched response | 001-FR-005・001-FR-006・003-FR-003 | 事前に設定された value=12 の保持を往復確認。li のクラス有無から線の表示へ。 |
-| 30 → 37 | ② | `ordered-list-browser` | shows ordered-list start changes reversibly in build → shows separate lists for ordered-list start changes in build and keeps current numbering and links | 001-FR-006・003-FR-003 | 開始番号の変更注記から旧1・現4の2リストへ。OFF は現リストだけ、リンクと番号を往復確認。 |
-| 31 → 38 | ② | `ordered-list-browser` | shows ordered-list start changes reversibly in dev → shows separate lists for ordered-list start changes in dev and keeps current numbering and links | 001-FR-006・003-FR-003 | 開始番号の変更注記から旧1・現4の2リストへ。OFF は現リストだけ、リンクと番号を往復確認。 |
-| — → 39 | ④ | `ordered-list-browser` | shows separate lists for a deletion and a continuation in one list and keeps current numbering and links | 001-FR-006・003-FR-003 | 削除と継続行への追記の混在、現行番号とリンク。 |
-| — → 40 | ④ | `ordered-list-browser` | highlights only the complete new items in Starlight Steps | 001-FR-005・003-FR-003 | Steps の複数行・複数項目追加と番号の余白。 |
+| 29 → 36 | ③ | `ordered-list-browser` | preserves an added list item value when toggling diffs on a patched response | 001-01-FR-001・001-01-FR-002・003-FR-003 | 事前に設定された value=12 の保持を往復確認。li のクラス有無から線の表示へ。 |
+| 30 → 37 | ② | `ordered-list-browser` | shows ordered-list start changes reversibly in build → shows separate lists for ordered-list start changes in build and keeps current numbering and links | 001-01-FR-002・003-FR-003 | 開始番号の変更注記から旧1・現4の2リストへ。OFF は現リストだけ、リンクと番号を往復確認。 |
+| 31 → 38 | ② | `ordered-list-browser` | shows ordered-list start changes reversibly in dev → shows separate lists for ordered-list start changes in dev and keeps current numbering and links | 001-01-FR-002・003-FR-003 | 開始番号の変更注記から旧1・現4の2リストへ。OFF は現リストだけ、リンクと番号を往復確認。 |
+| — → 39 | ④ | `ordered-list-browser` | shows separate lists for a deletion and a continuation in one list and keeps current numbering and links | 001-01-FR-002・003-FR-003 | 削除と継続行への追記の混在、現行番号とリンク。 |
+| — → 40 | ④ | `ordered-list-browser` | highlights only the complete new items in Starlight Steps | 001-01-FR-001・003-FR-003 | Steps の複数行・複数項目追加と番号の余白。 |
 | — → 41 | ④ | `reading-mode` | matches unmodified Starlight layout, selection and reading order on built pages with diffs off | 003-FR-003 | 未導入と OFF の位置、選択、読み上げ、著者の ins/del を照合。 |
 | 32 → 42 | ② | `sidebar-filter` | shows U/M/D links and filters unchanged pages with the diff toggle (build) | 002-FR-001・002-NFR-001・003-FR-002・003-FR-004・005-FR-003・005-FR-005 | ON の U/M/D と祖先、無変更の除外、遷移なしと M のリンク先を維持。D はタイトルだけから末尾グループのタイトル＋元のディレクトリへ。OFF でも記号・D を残す期待を、同一原本の未導入サイトと同じリンク・グループ・読み上げ名・色・余白に変更し、バッジ・現在地・開閉状態の維持と再 ON を確認（002-FR-001・NFR-001、003-FR-004）。 |
 | 33 → 43 | ② | `sidebar-filter` | shows U/M/D links and filters unchanged pages with the diff toggle (dev) → hides all sidebar links and groups when there are no changed pages (build) | 003-FR-004 | ON の U/M/D と祖先、無変更の除外、遷移なしと M のリンク先を維持。D はタイトルだけから末尾グループのタイトル＋元のディレクトリへ。OFF でも記号・D を残す期待を、同一原本の未導入サイトと同じリンク・グループ・読み上げ名・色・余白に変更し、バッジ・現在地・開閉状態の維持と再 ON を確認（002-FR-001・NFR-001、003-FR-004）。 |

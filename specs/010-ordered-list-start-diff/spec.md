@@ -1,6 +1,6 @@
 # 番号付きリスト開始番号の差分
 
-[マスタ仕様](../../docs/src/content/docs/ja/developer/specs/001_content-page/text-diff.md#fr-006削除箇所と段落内の置き換えの表示)
+[マスタ仕様](../../docs/src/content/docs/ja/developer/specs/001_content-page/01_text-diff.md#fr-002削除箇所と段落内の置き換えの表示)
 
 - 先頭項目に個別の番号がない通常の昇順番号付きリストで、項目が変わらず開始番号だけが変わった場合に差分表示で前後の番号を示す。逆順リストと個別番号の指定は既存の扱いを維持する。
 

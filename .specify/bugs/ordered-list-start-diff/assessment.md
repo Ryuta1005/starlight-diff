@@ -49,5 +49,5 @@ ONでは番号が変わったことを本文中で識別でき、OFFでは変更
 ## リファクタリング後の最終確認（2026-12-31）
 
 - **分類**: 解消済み
-- **仕様照合**: [001_content-page FR-006](../../../docs/src/content/docs/ja/developer/specs/001_content-page/text-diff.md#fr-006削除箇所と段落内の置き換えの表示) は開始番号だけの変更でも旧・現リスト全体を表示し、OFF では現行番号を保つと明記する。
+- **仕様照合**: [001_content-page FR-006](../../../docs/src/content/docs/ja/developer/specs/001_content-page/01_text-diff.md#fr-002削除箇所と段落内の置き換えの表示) は開始番号だけの変更でも旧・現リスト全体を表示し、OFF では現行番号を保つと明記する。
 - **検証とアサーション**: `ordered-list-browser.spec.ts` の開始番号変更 build/dev 2件が成功。ON で旧/現の list count・start・items と差分装飾、OFF で current list の `start=4` と項目・リンクを確認しており、期待結果に直接対応する。

@@ -2,7 +2,7 @@
 
 **Purpose**: 要件の品質を確認し、PoCと要件交渉に進む前に不足を特定する
 **Created**: 2027-01-01
-**Feature**: [spec.md](../spec.md)／[マスタ仕様](../../../docs/src/content/docs/ja/developer/specs/001_content-page/d2-diagram-diff.md)
+**Feature**: [spec.md](../spec.md)／[マスタ仕様](../../../docs/src/content/docs/ja/developer/specs/001_content-page/02_d2-diagram-diff.md)
 
 ## Requirements Quality
 

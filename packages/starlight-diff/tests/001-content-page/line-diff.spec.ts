@@ -28,7 +28,7 @@ function rulesBody({ updated }: { updated: boolean }) {
 }
 
 test('shows all three kinds of change in the rendered development rules', {
-	tag: ['@001-FR-004', '@001-FR-005', '@001-FR-006'],
+	tag: ['@001-FR-004', '@001-01-FR-001', '@001-01-FR-002'],
 }, async ({ diffFixture, page }) => {
 	const frontmatter = 'title: 開発ルール相当\nslug: ja/diff-preview';
 	const fixture = await diffFixture(async (root) => {
@@ -197,7 +197,7 @@ const entry = await getEntry('docs', 'ja/primary');
 });
 
 test.describe('formatted and multi-paragraph edits in a built guide', {
-	tag: '@001-FR-006',
+	tag: '@001-01-FR-002',
 }, () => {
 	test.beforeEach(async ({ diffFixture, page }) => {
 		const origin = await test.step('Given two edits separated by unchanged text', async () => {

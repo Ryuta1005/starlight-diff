@@ -45,7 +45,7 @@ test('shows committed, staged, and unstaged edits as distinct browser diffs', {
 });
 
 test('shows an untracked original as an added sidebar entry and renders its body as added', {
-	tag: ['@001-01-FR-003', '@005-FR-003'],
+	tag: ['@001-01-FR-001', '@001-01-FR-003', '@005-FR-003'],
 }, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture();
 	await write(

@@ -7,7 +7,15 @@ const diffSelector =
 	'.starlight-diff-added, .starlight-diff-removed, .starlight-diff-inline-added, .starlight-diff-inline-removed';
 
 test('toggles added, removed, and inline changes reversibly without duplicating content', {
-	tag: ['@003-FR-001', '@003-FR-002', '@003-FR-003', '@003-FR-006'],
+	tag: [
+		'@001-01-FR-001',
+		'@001-01-FR-002',
+		'@001-01-FR-004',
+		'@003-FR-001',
+		'@003-FR-002',
+		'@003-FR-003',
+		'@003-FR-006',
+	],
 }, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture(async (root) => {
 		await write(

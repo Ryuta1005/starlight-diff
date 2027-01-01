@@ -1,13 +1,13 @@
 ---
-title: ドキュメントドメイン設計
+title: ドメイン設計
 description: 文書、ソース変更、変更範囲とサイドバー向け読み取りモデルの概念・関係・責務を定義する。
 sidebar:
   order: 2
 ---
 
-## ドメインの概要
+## 文書と変更
 
-starlight-diff のドメインは、ドキュメントサイトを構成する論理文書と、その原本ソースに起きた変更を扱う。`Document` は一つの原本ソースファイルに対応し、識別パスとその変更を表す。`DocumentChange` は、サイドバーが変更状態を読むために `Document` から導く軽量な読み取りモデルである。
+starlight-diff のドメインの中心は、文書とその変更の二つである。文書（`Document`）は一つの原本ソースファイルに対応し、パスで識別する。変更（`SourceChange`）は、その原本の追加・修正・削除を表す。サイドバーでは、変更がある文書から導いた `DocumentChange` を使う。
 
 ## ドメイン用語
 
@@ -22,31 +22,22 @@ starlight-diff のドメインは、ドキュメントサイトを構成する�
 
 ## モデル間の関係
 
-```text
-Document
-  path: 文書を識別するパス
-  sourceChanges: SourceChange 0..1
-  getSourceChange(): SourceChange | undefined
-  getChangeType(): 変更なしなら未定義、変更があればその種別
-  toDocumentChange(): 変更なしなら未定義、変更があれば読み取りモデル
-       |
-       +-- contains 0..1 --> SourceChange
-                              type: added | modified | deleted
-                              added: 追加の事実。本文は持たない
-                              modified: 変更前後の本文と ChangeRange 1..*
-                              deleted: 変更前の本文
+```d2 pad=20 title="Document と変更モデルの関係"
+direction: down
 
-SourceChange(modified) -- 1..* --> ChangeRange
-                                   before: LineRange 1
-                                   after:  LineRange 1
+document: "Document\n原本の path"
+source: "SourceChange\n追加・修正・削除"
+change: "DocumentChange\npath と changeType"
+range: "ChangeRange\n変更箇所"
+lines: "LineRange\n0 始まりの半開区間"
 
-Document(変更あり) -- derives 1 --> DocumentChange
-Document(変更なし) -- derives 0 --> DocumentChange
-                                      path
-                                      changeType: ChangeType
+document -> source: "保持（0..1 件）"
+document -> change: "変更あり：1 件導出\n変更なし：0 件"
+source -> range: "modified のみ\n1 件以上"
+range -> lines: "before と after\n各 1 件"
 ```
 
-図はドメイン上の概念と多重度を表す。`SourceChange` の変更種別ごとの状態は一つの概念の条件であり、別のドメイン概念や継承階層を表すものではない。
+`SourceChange.type` と `DocumentChange.changeType` は、同じ `ChangeType` の値を使う。
 
 ## モデルの責務・情報・振る舞い
 

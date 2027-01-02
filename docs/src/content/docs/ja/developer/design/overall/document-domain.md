@@ -9,6 +9,8 @@ sidebar:
 
 ## モデル間の関係
 
+### 文書と変更情報
+
 ```d2 pad=20 title="Document と詳細変更・文書変更状態の関係"
 direction: down
 
@@ -66,6 +68,28 @@ Document -> DocumentChangeStatus: "変更済み文書から導出" {
 
 図にはモデルの関係と主な項目を示す。`DocumentChange` の変更種別ごとの保持内容は[下の表](#documentchange)を参照する。
 
+### [暫定] 文書と図
+
+```d2 pad=20 title="文書と図の概念上の関係"
+direction: down
+*.style.fill: "#5269b2"
+*.style.stroke: "#ffffff"
+*.style.font-color: "#ffffff"
+
+Document: { shape: class; path: 原本パス }
+Diagram: { shape: class; 版: "旧・現"; 原本範囲: LineRange }
+Node: { shape: class; id: 図内で一意; 主ラベル: "表示値 0..1" }
+Edge: { shape: class; 始点: ノードID; 終点: ノードID; 主ラベル: "表示値 0..1" }
+
+Document -> Diagram: "文書 1 ／ 各版の図 0..*"
+Diagram -> Node: "図 1 ／ ノード 0..*"
+Diagram -> Edge: "図 1 ／ エッジ 0..*"
+Edge -> Node: "同じ図の始点 1"
+Edge -> Node: "同じ図の終点 1"
+```
+
+文書と図の線は概念上の所属を示す。既存の `Document` は図の配列を保持しない。図は必要なページ描画時に生成する。図のラベルと関連は概念上の情報であり、クラスやファイルの分割を指定しない。
+
 ## モデルの責務と不変条件
 
 ### Document
@@ -99,6 +123,14 @@ Document -> DocumentChangeStatus: "変更済み文書から導出" {
 
 読み取り専用と非公開の制約は TypeScript の型契約で表す。
 
+### [暫定] Diagram・Node・Edge
+
+`domain/document` が図と要素のモデルおよび構造の整合性を所有する。原本の `Diagram` は一つの文書の一つの版に属し、原本パス、版、フェンスの `LineRange` で参照する。主ラベルはノードまたはエッジの属性として解決済み表示値を持ち、表示がない場合は持たない。
+
+図として成立する構造ではノード ID が図内で一意であり、各エッジの始点・終点の ID が同じ図内のノードを指す。自己ループと並行エッジは許容する。生成時に ID の重複と端点の存在を検査し、必要な要素と属性を取得できた場合に限り読み取り専用の `Diagram` を返す。入力の可変な集合と要素は独立させる。正常な空図は要素 0 件として扱い、取得失敗は区別する。
+
+差分表示用の合成図は、現行と旧の要素を組み合わせた一時的な描画データである。原本の版に属する `Diagram` とは扱わない。合成結果にも同じ基本構造の検証を使い、[復元固有の不変条件](../../features/diagramdiff/domain/#削除要素の復元条件)を追加で確認する。別のクラスや汎用グラフモデルは設けない。
+
 ## 技術境界との接続
 
-文書の内部 JSON と復元は[アプリケーションアーキテクチャ](../architecture/#ビルド用の比較データ)、原本パスでの索引と表示への受け渡しは[処理設計](../processing/#比較結果を各-feature-に渡す)を参照する。採用時の経緯と名称の変更履歴は[ドメインモデルの ADR](../../adr/0001-document-domain-model/)に記録する。
+文書の内部 JSON と復元は[アプリケーションアーキテクチャ](../architecture/#ビルド用の比較データ)、原本パスでの索引と表示への受け渡しは[処理設計](../processing/#比較結果を各-feature-に渡す)を参照する。設計判断は [ADR-0001](../../adr/0001-document-domain-model/) と [ADR-0002](../../adr/0002-document-diagram-model/)に記録する。

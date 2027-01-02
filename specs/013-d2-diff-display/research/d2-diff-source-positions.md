@@ -1,6 +1,6 @@
 # Gitの変更行とD2要素の対応づけの検証
 
-D2図の差分を本文に表示するため、Gitの変更行からクラスの付与先を特定できるかを実測した。 [D2図の差分表示の暫定仕様](../../../docs/src/content/docs/ja/developer/specs/001_content-page/02_d2-diagram-diff.md)
+D2図の差分を本文に表示するため、Gitの変更行からクラスの付与先を特定できるかを実測した。 [D2図の差分表示の暫定仕様](../../../docs/src/content/docs/ja/developer/specs/001_content-page/02_diagram-diff.md)
 
 単一のコードフェンスに直接記述されたノード・接続線・ラベルについて、D2公式Goコンパイラが返す参照とGitの変更行から対象要素を特定できた。ソースの解釈にはD2公式のコンパイラを使った。
 

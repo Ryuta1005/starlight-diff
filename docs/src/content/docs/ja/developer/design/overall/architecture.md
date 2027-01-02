@@ -149,3 +149,40 @@ Astro への登録が必要なコンポーネント、middleware、CSS のパス
 ## 技術構成
 
 対応バージョンはプラグインの `package.json` の `peerDependencies` と `engines` に従う。Astro の標準 Markdown 処理は Sätteri を使う。比較と描画の技術構成は、[比較](../../features/comparison/processing/#取得から結果まで)と[本文差分](../../features/bodydiff/processing/#描画への反映)を参照する。
+
+## [暫定] 図の差分表示
+
+サーバー側の `diagramDiff` は本文中の図の差分判定と差分描画を所有する。今回の実装対象は [001-02](../../../specs/001_content-page/02_diagram-diff/) の D2 とする。`comparison` と Document Reader は既存の文書・Git 変更範囲を提供し、`bodyDiff` は通常図と差分を本文へ配置する。表示状態は既存の `displayMode` を使う。図の判定と差分用 SVG は `diagramDiff` が担当する。
+
+```d2 pad=20 title="図の差分表示を追加する依存関係"
+direction: down
+
+astro: "Astro 統合"
+normal: "astro-d2"
+body: "bodyDiff"
+diff: "diagramDiff"
+source: "domain/document"
+markup: "shared/markup"
+engine: "公式 D2.js"
+
+astro -> normal: "通常描画"
+astro -> body: "本文と描画条件"
+body -> diff: "公開 API"
+diff -> source
+diff -> markup
+diff -> engine: "必要時のみ"
+```
+
+実装時は許可表に `bodyDiff → diagramDiff/api` と `diagramDiff → domain/document, shared/markup` を追加し、依存検査に反映する。`bodyDiff` は `Document`、通常図の位置、描画条件を公開 API に渡し、図ごとの表示指示、必要な SVG、診断を受け取る。npm の公開入口は既存のものを使う。 [Feature の内部構造](../../features/diagramdiff/architecture/)
+
+[文書に属する図のモデル](../document-domain/#暫定-文書と図)も同じ依存方向と文書の受け渡しを使う。
+
+### 通常描画との境界
+
+通常図の生成とそのエラーはサイトの `astro-d2` が所有する。Astro 統合は Markdown・MDX 変換で通常図へ現行原本の位置を引き継ぐ。サイトは描画条件を一か所で定義し、通常描画と差分描画に渡す。Astro 統合は差分側の条件を、既存のサーバー用 `virtual:starlight-diff/markdown-content` からデータとして供給する。通常図の描画設定と結果は維持し、差分処理で必要になった SVG はサーバーで追加する。 [Astro で呼び出す位置](../processing/#暫定-図差分の実行位置)
+
+### 依存関係と配信
+
+`@d2lang/d2` は npm の省略可能な peer 依存とし、D2 の差分描画が必要になった時点でサーバー側から遅延ロードする。D2 を使わないサイトでは D2.js のインストールや初期化は不要。D2 を利用する設定では通常側と差分側の D2.js を検証済みの版の組合せにそろえる。差分側の依存を解決できない場合は、通常図と既存の本文差分を保ち、必要な図差分の失敗を診断する。通常描画と差分描画のインスタンスはそれぞれの所有側で管理する。
+
+ページには描画済みの本文・図と表示切替に必要なものを渡す。D2.js のエンジン、WASM、Worker、原本と比較結果はサーバー境界に置く。追加依存の採用版を確定するときは、配布サイズ、ライセンス通知、WASM 内の依存を確認する。 [省略可能な peer 依存](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/#peerdependenciesmeta) · [依存と配布の調査](https://github.com/Ryuta1005/starlight-diff/blob/45e113f8ea243950d7dd2aafe38ed52c37418e21/specs/013-d2-diff-display/research/d2-diff-node-integration.md#現在の依存と重複)

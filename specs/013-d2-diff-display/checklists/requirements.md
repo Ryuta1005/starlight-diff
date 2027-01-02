@@ -2,7 +2,7 @@
 
 **Purpose**: 要件交渉で確定した振る舞いと、次の検討に残す論点を確認する
 **Created**: 2027-01-01
-**Feature**: [spec.md](../spec.md)／[マスタ仕様](../../../docs/src/content/docs/ja/developer/specs/001_content-page/02_d2-diagram-diff.md)
+**Feature**: [spec.md](../spec.md)／[マスタ仕様](../../../docs/src/content/docs/ja/developer/specs/001_content-page/02_diagram-diff.md)
 
 ## Requirements Quality
 

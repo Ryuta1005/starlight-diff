@@ -21,7 +21,7 @@
 | 解釈結果の構造         | `compile` の結果に、図形（`shapes`）と接続（`connections`）の配列、`id`、`src`・`dst`、矢印の種類（`srcArrow`・`dstArrow`）、ラベルがある。要素単位の比較の材料になりうる。       |
 | ID                     | 図形のIDは、コンテナを含むパス形式と考えられる。接続のIDの形式と、同じ2ノード間の複数接続での安定性は未確認。                                                                    |
 | 複数ボード             | 解釈結果に `layers`、`scenarios`、`steps` がある。ボードごとに別の図を持つ。                                                                                                     |
-| 図形・接続の属性       | 図形に種類、クラス、アイコン、リンク、ツールチップ、位置指定などがあり、接続に矢印の種類、端のラベル、クラスがある（[検討事項の表](../../docs/src/content/docs/ja/developer/specs/001_content-page/02_d2-diagram-diff.md#appendix対応範囲の検討事項について)の根拠）。 |
+| 図形・接続の属性       | 図形に種類、クラス、アイコン、リンク、ツールチップ、位置指定などがあり、接続に矢印の種類、端のラベル、クラスがある（[描画要素ごとの検討記録](#描画要素ごとの検討記録)の根拠）。 |
 
 ## 要調査（PoCへの引き継ぎ）
 
@@ -45,6 +45,28 @@
 
 - Mermaidなど、D2以外の図表記法の調査と対応
 - PoC、設計、実装
+
+## 描画要素ごとの検討記録
+
+旧マスタ仕様の「対応範囲の検討事項」から移した構文例と候補。現行の扱いは[マスタ仕様の対応範囲](../../docs/src/content/docs/ja/developer/specs/001_content-page/02_diagram-diff.md#要素単位の対応範囲)、次の判断は[仕様の作業記録](./spec.md#未決事項)を参照。
+
+| 描画要素・変更 | D2の例 | 検討する点 |
+| --- | --- | --- |
+| コンテナ | `a: { b }` | 階層の変更をどう扱うか。 |
+| 図形の種類 | `shape: cylinder` | 置き換えの表示方法。現行の扱いは [001-02-FR-002](../../docs/src/content/docs/ja/developer/specs/001_content-page/02_diagram-diff.md#fr-002ノードの追加削除置き換えの表示)。 |
+| 矢印の種類・向き | `<->`、`source-arrowhead` | 置き換えの表示方法。現行の扱いは [001-02-FR-003](../../docs/src/content/docs/ja/developer/specs/001_content-page/02_diagram-diff.md#fr-003エッジの追加削除置き換えの表示)。 |
+| 矢印の端のラベル | `source-arrowhead.label` | 個別装飾の扱い。 |
+| スタイル（色、線種、塗り、不透明度） | `style.fill` | 個別装飾の対象に含めるか。 |
+| クラス、変数、グロブ、インポート | `classes`、`vars`、`*.style`、`...@file` | 展開後の結果で比較する案と、インポート先の比較。 |
+| SQLテーブル、クラス図 | `shape: sql_table` | 行・メンバーの変更の扱い。 |
+| コード、Markdown、LaTeXのブロック | `\|md ... \|` | ラベルとして扱う案と書式の変更。 |
+| アイコン、画像 | `icon: https://...` | 個別装飾の対象に含めるか。画像の取得をどう扱うか。 |
+| ツールチップ、リンク | `tooltip`、`link` | 個別装飾の対象に含めるか。 |
+| 位置指定、グリッド、レイアウトの指定 | `near`、`grid-rows`、`direction` | 個別装飾の対象に含めるか。 |
+| シーケンス図 | `shape: sequence_diagram` | 要素の識別と配置が異なる場合の扱い。 |
+| レイヤー、シナリオ、ステップ | `layers`、`scenarios`、`steps` | ルート以外のボードを対象とするか。 |
+| テーマ、スケッチ、レイアウトエンジン、アニメーション | `vars.d2-config` | 対象を拡張するか。 |
+| コメント、整形だけの変更 | `# コメント` | 描画結果に影響しない変更をどう判定するか。現行の扱いは [001-02-FR-001](../../docs/src/content/docs/ja/developer/specs/001_content-page/02_diagram-diff.md#fr-001図の変更判定)。 |
 
 ## Gitの変更行とD2要素の対応づけの検証
 

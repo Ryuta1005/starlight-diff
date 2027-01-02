@@ -133,4 +133,4 @@ Starlight 標準の Markdown と MDX をサポートする。標準の構文強�
 
 - [ドキュメントの比較](../../005_document-comparison/)：原本の選択と変更の判定を定める。
 - [切り替え表示](../../003_display-mode-switch/)：差分表示のON／OFFを定める。
-- [D2図の差分](../02_d2-diagram-diff/)：本文中のD2図の差分表示を定める。
+- [図の差分表示](../02_diagram-diff/)：本文に埋め込まれた図の差分表示を定める。

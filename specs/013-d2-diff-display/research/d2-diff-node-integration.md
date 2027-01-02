@@ -69,8 +69,8 @@ Goの推移13件は `github.com/d2lang/{brotli,mathjax-go,util-go}`、`github.co
 
 ## Starlight Diffでの接続点
 
-- 既存のAstro変換は本文要素に原本位置を記録し、Gitの比較結果はページ描画時に結び付ける。`astro-d2` はMarkdown変換中にコードフェンスを置き換える。図の原文と原本位置を取るには、置換前に参照できるか、ページ描画時に現行・旧原本を同じMarkdown処理系で読み直せるかの確認が必要。通常のレンダラーの構成と版を利用可能な境界で受け取れるかも未確認。 [現行の全体設計](../../../docs/src/content/docs/ja/developer/design/architecture.md) · [astro-d2のSätteri変換](https://unpkg.com/astro-d2@0.15.0/libs/satteri.ts)
-- 比較基準に依存する内容をAstroのMarkdown変換結果へ保存すると、原本が同じまま基準だけ変わった場合に再利用される可能性がある。現行の本体と同じく、基準に依存しない情報の取得とページ描画時の比較を分けられるかを確認する。旧図の差分生成エラーで現在の図を通常表示できること、もともとの現在の図の描画エラーの挙動も検証対象。 [原本位置のADR](../../../.specify/adr/0001-git-source-positions.md) · [D2差分の暫定仕様](../../../docs/src/content/docs/ja/developer/specs/001_content-page/02_d2-diagram-diff.md)
+- 既存のAstro変換は本文要素に原本位置を記録し、Gitの比較結果はページ描画時に結び付ける。`astro-d2` はMarkdown変換中にコードフェンスを置き換える。図の原文と原本位置を取るには、置換前に参照できるか、ページ描画時に現行・旧原本を同じMarkdown処理系で読み直せるかの確認が必要。通常のレンダラーの構成と版を利用可能な境界で受け取れるかも未確認。 [現行の全体設計](../../../docs/src/content/docs/ja/developer/design/overall/architecture.md) · [astro-d2のSätteri変換](https://unpkg.com/astro-d2@0.15.0/libs/satteri.ts)
+- 比較基準に依存する内容をAstroのMarkdown変換結果へ保存すると、原本が同じまま基準だけ変わった場合に再利用される可能性がある。現行の本体と同じく、基準に依存しない情報の取得とページ描画時の比較を分けられるかを確認する。旧図の差分生成エラーで現在の図を通常表示できること、もともとの現在の図の描画エラーの挙動も検証対象。 [原本位置のADR](../../../.specify/adr/0001-git-source-positions.md) · [D2差分の暫定仕様](../../../docs/src/content/docs/ja/developer/specs/001_content-page/02_diagram-diff.md)
 - どの方式でも、コードフェンスとGit行の対応、復元対象の選定、重複する接続線の前後対応、既存クラスと旧属性の扱いはStarlight Diff側に残る。今の試作はサーバー側の呼び出しに限る。開発・ビルド時に必要なWASMがブラウザー向け成果物に混入しないことは、Astroへの統合時に確認する。
 
 ## CI・更新・ライセンス・安全性
@@ -89,7 +89,7 @@ Goの推移13件は `github.com/d2lang/{brotli,mathjax-go,util-go}`、`github.co
 
 1. `compile()` が返す `graph.ast` のトップレベルだけを見る。試作が受け入れるのは、単純なIDのノード宣言と、ノード2つを結ぶ単一の `a -> b` 宣言。値は省略または文字列リテラル1個とし、通常の行コメントは読み飛ばす。宣言は1行に1件、ノードIDと端点の組は各版で一意とする。見覚えのないASTの形や、使える行範囲が確認できない宣言が一つでもあれば、その図の要素単位の処理を見送る。
 2. `diagram.shapes` と `diagram.connections` を、ASTから取ったノードIDと接続線の `src`・`dst` の組で照合する。要素数・ID・ラベルが一致し、接続線の両端に明示的なノード宣言があることを確認する。ASTが単純に見えても、暗黙に生成された要素や宣言に対応しない要素があれば見送る。
-3. 旧・現の両方が通り、同じ端点の組で向きが入れ替わる場合など、前後の扱いを試作で決めていない組み合わせがなければ、各宣言のAST範囲をGitの行差分と照合できる候補とする。片方でも通らなければ、コンパイル済みの旧・現 `diagram` を `render()` で別々のSVGにできる。旧図のコンパイル自体が失敗した場合は旧SVGを出せないため、対応範囲外の図とは区別し、仕様の差分生成失敗として扱う。 [差分を生成できない場合の暫定仕様](../../../docs/src/content/docs/ja/developer/specs/001_content-page/02_d2-diagram-diff.md#fr-006差分を生成できない場合の継続)
+3. 旧・現の両方が通り、同じ端点の組で向きが入れ替わる場合など、前後の扱いを試作で決めていない組み合わせがなければ、各宣言のAST範囲をGitの行差分と照合できる候補とする。片方でも通らなければ、コンパイル済みの旧・現 `diagram` を `render()` で別々のSVGにできる。旧図のコンパイル自体が失敗した場合は旧SVGを出せないため、対応範囲外の図とは区別し、仕様の差分生成失敗として扱う。 [差分を生成できない場合の暫定仕様](../../../docs/src/content/docs/ja/developer/specs/001_content-page/02_diagram-diff.md#fr-006差分を生成できない場合の継続)
 
 ### 代表例の結果
 

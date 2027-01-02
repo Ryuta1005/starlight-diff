@@ -12,40 +12,48 @@ sidebar:
 ```d2 pad=20 title="Document と詳細変更・文書変更状態の関係"
 direction: down
 
-Document: "Document\n(文書)\n\n+ path: string" {
-  shape: rectangle
-  style.fill: "#edf0fd"
-  style.stroke: "#0d32b2"
-  style.font-color: "#0a0f25"
-  style.font-size: 20
+Document: {
+  shape: class
+  label: "Document\n(文書)"
+  path: string
+  style.fill: "#5269b2"
+  style.stroke: "#ffffff"
+  style.font-color: "#ffffff"
 }
-DocumentChange: "DocumentChange\n(文書変更)\n\n+ type: ChangeType" {
-  shape: rectangle
-  style.fill: "#edf0fd"
-  style.stroke: "#0d32b2"
-  style.font-color: "#0a0f25"
-  style.font-size: 20
+DocumentChange: {
+  shape: class
+  label: "DocumentChange\n(文書変更)"
+  type: ChangeType
+  style.fill: "#5269b2"
+  style.stroke: "#ffffff"
+  style.font-color: "#ffffff"
 }
-ChangeRange: "ChangeRange\n(変更範囲)\n\n+ before: LineRange\n+ after: LineRange" {
-  shape: rectangle
-  style.fill: "#edf0fd"
-  style.stroke: "#0d32b2"
-  style.font-color: "#0a0f25"
-  style.font-size: 20
+ChangeRange: {
+  shape: class
+  label: "ChangeRange\n(変更範囲)"
+  before: LineRange
+  after: LineRange
+  style.fill: "#5269b2"
+  style.stroke: "#ffffff"
+  style.font-color: "#ffffff"
 }
-LineRange: "LineRange\n(行範囲)\n\n+ start: number\n+ end: number" {
-  shape: rectangle
-  style.fill: "#edf0fd"
-  style.stroke: "#0d32b2"
-  style.font-color: "#0a0f25"
-  style.font-size: 20
+LineRange: {
+  shape: class
+  label: "LineRange\n(行範囲)"
+  start: number
+  end: number
+  style.fill: "#5269b2"
+  style.stroke: "#ffffff"
+  style.font-color: "#ffffff"
 }
-DocumentChangeStatus: "DocumentChangeStatus\n(文書変更状態)\n\n+ path: string\n+ changeType: ChangeType" {
-  shape: rectangle
-  style.fill: "#edf0fd"
-  style.stroke: "#0d32b2"
-  style.font-color: "#0a0f25"
-  style.font-size: 20
+DocumentChangeStatus: {
+  shape: class
+  label: "DocumentChangeStatus\n(文書変更状態)"
+  path: string
+  changeType: ChangeType
+  style.fill: "#5269b2"
+  style.stroke: "#ffffff"
+  style.font-color: "#ffffff"
 }
 
 Document -> DocumentChange: "保持（0..1 件）"

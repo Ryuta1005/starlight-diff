@@ -1,9 +1,9 @@
 ---
-title: ADR-0001 ドキュメントドメインモデル
+title: ADR-0001 Document を中心としたドメインモデル
 description: Document を中心に比較結果を共有するための設計判断。
 ---
 
-# ADR-0001: Document を中心としたドメインモデル
+<a id="adr-0001-document-を中心としたドメインモデル"></a>
 
 - 状態: 採用
 - 日付: 2026-12-31
@@ -19,11 +19,11 @@ description: Document を中心に比較結果を共有するための設計判�
 - フレームワークや Git に依存しない `document` モジュールを設ける。モデルと振る舞いの公開境界は `document/api`、実装は `document/internal/` とし、他 Feature の `internal/` は参照しない。
 - 一つの論理文書は一つの原本ソースに対応させる。識別子は正規化済みプロジェクトルート相対パスの `Document.path` とし、`SourceChange` にパスを複製しない。
 - `Document` は `SourceChange` を0件または1件持ち、`getChangeType()` から文書の変更種別を導く。変更種別は `added | modified | deleted` とし、`unchanged` を追加せず、種別を重複保存しない。
-- `SourceChange` は変更種別ごとの成立条件を表す一つの判別可能なモデルとする。変更範囲と行区間の詳細な構造・多重度は[ドメイン設計](../../document-domain/)に定義する。
+- `SourceChange` は変更種別ごとの成立条件を表す一つの判別可能なモデルとする。変更範囲と行区間の詳細な構造・多重度は[ドメイン設計](../../overall/document-domain/)に定義する。
 - `DocumentChange` は変更済み `Document` からサイドバー向けに導出する読み取りモデルとする。本文・変更範囲を複製せず、変更なし文書からは作らない。
 - 変更なしの全現存文書を比較結果に追加しない。多言語の原本は別々の文書として扱い、Starlight の route ID・URL・custom slug は文書識別子にしない。
 
-モデルの概念、型で表す不変条件、関係、多重度、各 Feature の利用責務は[ドメイン設計](../../document-domain/)を正本とする。
+モデルの概念、型で表す不変条件、関係、多重度、各 Feature の利用責務は[ドメイン設計](../../overall/document-domain/)を正本とする。
 
 ## 責務と依存方向
 
@@ -62,11 +62,11 @@ description: Document を中心に比較結果を共有するための設計判�
 
 ## 参照
 
-- [ドメイン設計](../../document-domain/)
-- [全体アーキテクチャ](../architecture/)
-- [Git 比較と変更データの設計](../git-comparison/)
-- [ドキュメントの比較仕様](../../specs/005_document-comparison/)
-- [サイドバー仕様](../../specs/002_sidebar/)
+- [ドメイン設計](../../overall/document-domain/)
+- [全体アーキテクチャ](../../overall/architecture/)
+- [Git 比較と変更データの設計](../../features/comparison/processing/)
+- [ドキュメントの比較仕様](../../../specs/005_document-comparison/)
+- [サイドバー仕様](../../../specs/002_sidebar/)
 
 ## 2027-01-01: 詳細変更と概要モデルの名称を整理
 
@@ -75,7 +75,7 @@ description: Document を中心に比較結果を共有するための設計判�
 - 詳細な変更モデルを `SourceChange` から `DocumentChange` に改名し、variantも `AddedDocumentChange`、`ModifiedDocumentChange`、`DeletedDocumentChange` とする。型は引き続き変更種別ごとの判別可能unionで、基底型や集約は導入しない。
 - 旧 `DocumentChange` は `DocumentChangeSummary` に改名する。変更済み `Document` と詳細 `DocumentChange` から導出する汎用読み取りモデルとし、sidebarは利用者の一つとする。
 - 詳細変更を `Document` が0件または1件保持し、変更種別は詳細変更から導出する。summaryは独立した情報源にしない。
-- 配列・tuple構造、多重度、変更前後の保持内容、パス索引、Feature境界は変えない。正確な定義は[ドメイン設計](../document-domain/)を正本とする。
+- 配列・tuple構造、多重度、変更前後の保持内容、パス索引、Feature境界は変えない。正確な定義は[ドメイン設計](../../overall/document-domain/)を正本とする。
 - 内部JSONの文書詳細フィールドを `documentChanges`、比較結果のsummary一覧を `documentChangeSummaries` とする。生成、復元、型契約を一貫して更新し、npm利用者向け公開APIとvirtual module IDは維持する。
 
 ## 2027-01-01: 変更概要を文書変更状態へ改名

@@ -1,0 +1,96 @@
+---
+title: ドメインモデル
+description: 文書、詳細な変更、変更状態、変更範囲の概念・関係・責務を定義する。
+sidebar:
+  order: 3
+---
+
+`domain/document` は原本ソースファイルに対応する文書と、その変更の意味を所有する。モデルは Git、Astro・Starlight、Markdown・HTML の型や操作から独立する。公開入口は `domain/document/api/index.ts` とする。
+
+## モデル間の関係
+
+```d2 pad=20 title="Document と詳細変更・文書変更状態の関係"
+direction: down
+
+Document: "Document\n(文書)\n\n+ path: string" {
+  shape: rectangle
+  style.fill: "#edf0fd"
+  style.stroke: "#0d32b2"
+  style.font-color: "#0a0f25"
+  style.font-size: 20
+}
+DocumentChange: "DocumentChange\n(文書変更)\n\n+ type: ChangeType" {
+  shape: rectangle
+  style.fill: "#edf0fd"
+  style.stroke: "#0d32b2"
+  style.font-color: "#0a0f25"
+  style.font-size: 20
+}
+ChangeRange: "ChangeRange\n(変更範囲)\n\n+ before: LineRange\n+ after: LineRange" {
+  shape: rectangle
+  style.fill: "#edf0fd"
+  style.stroke: "#0d32b2"
+  style.font-color: "#0a0f25"
+  style.font-size: 20
+}
+LineRange: "LineRange\n(行範囲)\n\n+ start: number\n+ end: number" {
+  shape: rectangle
+  style.fill: "#edf0fd"
+  style.stroke: "#0d32b2"
+  style.font-color: "#0a0f25"
+  style.font-size: 20
+}
+DocumentChangeStatus: "DocumentChangeStatus\n(文書変更状態)\n\n+ path: string\n+ changeType: ChangeType" {
+  shape: rectangle
+  style.fill: "#edf0fd"
+  style.stroke: "#0d32b2"
+  style.font-color: "#0a0f25"
+  style.font-size: 20
+}
+
+Document -> DocumentChange: "保持（0..1 件）"
+DocumentChange -> ChangeRange: "modified のみ（1..* 件）"
+ChangeRange -> LineRange: "before と after（各 1 件）"
+Document -> DocumentChangeStatus: "変更済み文書から導出" {
+  style.stroke-dash: 4
+}
+```
+
+図にはモデルの関係と主な項目を示す。`DocumentChange` の変更種別ごとの保持内容は[下の表](#documentchange)を参照する。
+
+## モデルの責務と不変条件
+
+### Document
+
+- 文書は一つの原本ソースファイルに対応するエンティティで、読み取り専用の `path` で識別する。パスは区切り文字を `/` にそろえたプロジェクトルート相対のソースファイルパスで、呼び出し側で正規化済みの値を渡す。多言語の原本は別々のパスを持つ文書として扱う。Starlight の route ID、URL、custom slug は表示やルート解決で使い、独立した文書 ID は設けない。
+- `class` が詳細変更を保持し、読み取り専用の空タプルまたは一要素タプルで件数を表す。変更がない場合、`getDocumentChange()` と `getChangeType()` は `undefined` を返す。変更がある場合、`getDocumentChange()` は詳細変更を返し、`getChangeType()` はその `type` を返す。
+
+### DocumentChange
+
+一つの文書に対する詳細な変更を表す判別可能な union。読み取り専用の名前付き interface を variant とし、共通の基底型や継承階層を持たない。変更種別は `ChangeType` の名前付き定数とその値の型で一元定義する。
+
+| variant                  | `type`                              | 保持する詳細                                                                     |
+| ------------------------ | ----------------------------------- | -------------------------------------------------------------------------------- |
+| `AddedDocumentChange`    | `ChangeType.Added`（`added`）       | なし                                                                             |
+| `ModifiedDocumentChange` | `ChangeType.Modified`（`modified`） | 変更前・変更後の本文と、型で1件以上を保証する `ChangeRange` の読み取り専用タプル |
+| `DeletedDocumentChange`  | `ChangeType.Deleted`（`deleted`）   | 変更前の本文                                                                     |
+
+識別には包含する `Document.path` を使う。変更なしは詳細変更の不在で表す。
+
+### DocumentChangeStatus
+
+文書の識別情報と変更状態を表す読み取りモデル。読み取り専用の `path` と必須の `changeType` だけを持つ。`Document.toDocumentChangeStatus()` は変更済み文書のパスと詳細変更の種別からこれを導出し、変更がなければ `undefined` を返す。本文や変更範囲は詳細変更が所有する。
+
+### ChangeRange と LineRange
+
+- **分類と実装:** `ChangeRange` は前後の位置をまとめる読み取り専用の interface。`LineRange` は区間固有の不変条件と振る舞いを持つ値オブジェクトを表す class。
+- **保持する情報:** `ChangeRange` は `before` と `after` の二つの `LineRange` を持ち、各 `LineRange` は `start` と `end` を持つ。
+- **生成規則:** `LineRange.create(start, end)` は0始まり半開区間を生成する。`LineRange.fromClosed(start, end)` は1始まりの閉区間で終端が始端より前にある場合を拒み、半開区間に変換して `create()` に渡す。無効な区間には `undefined` を返す。
+- **振る舞い:** `isEmpty()` は境界だけの区間を判定する。`overlaps()` は空区間と隣接区間を重複とせず、共通する行を持つ区間を重複とする。`contains()` は内側の区間と空境界を包含するかを判定する。
+- **不変条件:** 両端点は正確に行を指すための安全な整数で、`0 ≤ start ≤ end` を満たす。端点は読み取り専用とする。`start` と `end` が等しい場合は空区間で、挿入・削除の境界を表せる。
+
+読み取り専用と非公開の制約は TypeScript の型契約で表す。
+
+## 技術境界との接続
+
+文書の内部 JSON と復元は[アプリケーションアーキテクチャ](../architecture/#ビルド用の比較データ)、原本パスでの索引と表示への受け渡しは[処理設計](../processing/#比較結果を各-feature-に渡す)を参照する。採用時の経緯と名称の変更履歴は[ドメインモデルの ADR](../../adr/0001-document-domain-model/)に記録する。

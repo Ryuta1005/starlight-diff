@@ -22,7 +22,7 @@ description: starlightDiff に渡す設定項目の型、既定値、適用範�
 ### 対象外
 
 - 独立した設定ファイル形式の新設
-- 選択の保存方式や、設定の内部への受け渡し（[設計書](../../design/architecture/#プラグイン設定)で扱う）
+- 選択の保存方式（[表示状態のモデルと保存](../../design/features/displaymode/processing/#表示状態のモデルと保存)で扱う）や、設定の内部への受け渡し（[プラグイン設定と登録](../../design/overall/processing/#プラグイン設定と登録)で扱う）
 
 ### 設定項目
 

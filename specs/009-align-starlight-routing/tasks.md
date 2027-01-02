@@ -25,5 +25,5 @@
 
 ## ルート処理と E2E のファイル整理
 
-- [x] T013 [Starlight のルート解決](../../docs/src/content/docs/ja/developer/design/architecture.md#starlight-のルート解決) の集約方針を確認し、独立設計レビューを行う。 <!-- depends: T012 -->
+- [x] T013 [Starlight のルート解決](../../docs/src/content/docs/ja/developer/design/overall/architecture.md#starlight-のルート解決) の集約方針を確認し、独立設計レビューを行う。 <!-- depends: T012 -->
 - [x] T014 ルートの取得と変換を集約し、削除項目・変更マーカー・ヘッダーの E2E を既存のファイルに移す。全ケースの維持と回帰を確認し、実装・テストの独立レビューを行う。 <!-- depends: T013 -->

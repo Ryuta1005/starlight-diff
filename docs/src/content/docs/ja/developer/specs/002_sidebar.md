@@ -91,4 +91,4 @@ description: 差分表示が ON のときに追加・修正・削除されたペ
 - [ドキュメントの比較（005-FR-005）](../005_document-comparison/#fr-005変更種別の判定)：追加・修正・削除の判定を定める。
 - [コンテンツページ](../001_content-page/)：本文の差分表示を定める。
 - [切り替え表示](../003_display-mode-switch/)：サイドバーと削除ページの表示切り替えを定める。
-- [サイドバーと削除ページの設計](../../design/sidebar-diff-display/)：この仕様の実装方法を扱う。
+- [サイドバーの設計](../../design/features/sidebar/processing/)と[削除ページの設計](../../design/features/deletedpages/processing/)：この仕様の実装方法を扱う。

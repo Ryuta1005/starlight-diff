@@ -1,0 +1,9 @@
+.sld-pine-label > svg > .md-native :is(.text-italic, rect.fill-N1, rect.fill-N2) {
+  fill: #b22222 !important;
+}
+.sld-pine-label > svg > .md-native .text-mono {
+  fill: #006400 !important;
+}
+.sld-pine-label > svg > .md-native rect.fill-N6 {
+  fill: #ddf4dd !important;
+}

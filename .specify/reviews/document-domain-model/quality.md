@@ -22,7 +22,7 @@ PR #34 のマージコミット `0bf3be58c1023a9ce0983163eca866fed0178ed3` を�
 
 ### シリアライズ境界の移設前後の比較
 
-[実装規約](../../../docs/src/content/docs/ja/developer/rules/implementation-coding.md)に保存・転送の表現を境界が扱う原則を追記し、仮想モジュールの復元手順を[全体アーキテクチャ](../../../docs/src/content/docs/ja/developer/design/architecture.md#ビルド時と開発時の流れ)へ移した。
+[実装規約](../../../docs/src/content/docs/ja/developer/rules/implementation-coding.md)に保存・転送の表現を境界が扱う原則を追記し、仮想モジュールの復元手順を[全体アーキテクチャ](../../../docs/src/content/docs/ja/developer/design/overall/architecture.md#ビルド用の比較データ)へ移した。
 
 比較元は Astro 統合へ移設する直前の作業ツリー。両版の仮想モジュール生成処理に同じ比較結果を渡し、埋め込まれるJSONをUTF-8のバイト単位で比較した。追加・修正・削除を同数含む3件と12件のケースには、日本語、改行、引用符、バックスラッシュを含む本文を使った。空の比較結果は両版とも37 B、3件は809 B、12件は3,131 Bで、全ケースで内容とサイズが一致した。復元後の文書の変更種別と読み取りモデル、および行範囲の空・重複・包含の判定も確認した。
 
@@ -62,7 +62,7 @@ dependency-cruiser は移設前57モジュール、移設後58モジュールを
 
 ## 最終成果
 
-設計判断は[ADR-0001](../../../docs/src/content/docs/ja/developer/design/adr/0001-document-domain-model.md)、モデルの契約は[ドメイン設計書](../../../docs/src/content/docs/ja/developer/design/document-domain.md)、実行時の分担は[全体アーキテクチャ](../../../docs/src/content/docs/ja/developer/design/architecture.md)に記録した。
+設計判断は[ADR-0001](../../../docs/src/content/docs/ja/developer/design/adr/0001-document-domain-model.md)、モデルの契約は[ドメイン設計書](../../../docs/src/content/docs/ja/developer/design/overall/document-domain.md)、実行時の分担は[全体アーキテクチャ](../../../docs/src/content/docs/ja/developer/design/overall/architecture.md)に記録した。
 
 | 担当 | 最終形 |
 | --- | --- |

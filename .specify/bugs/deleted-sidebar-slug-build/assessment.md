@@ -32,7 +32,7 @@ The slug `"guides/old"` specified in the Starlight sidebar config does not exist
 
 ## 関連箇所
 
-Starlight は `node_modules/@astrojs/starlight/dist/utils/navigation.js` の 34–37 行と 78–85 行で設定の `slug` をルートに解決し、ルートが見つからなければ例外を送出する。`utils/routing/middleware.js` の 9–11 行で実行される middleware は、組み立て済みのルートデータを受け取る。 [プラグインの middleware](../../../packages/starlight-diff/src/presentation/starlight/sidebar.ts#L33) · [サイドバー設計](../../../docs/src/content/docs/ja/developer/design/sidebar-diff-display.md#リンクと原本の対応付け)
+Starlight は `node_modules/@astrojs/starlight/dist/utils/navigation.js` の 34–37 行と 78–85 行で設定の `slug` をルートに解決し、ルートが見つからなければ例外を送出する。`utils/routing/middleware.js` の 9–11 行で実行される middleware は、組み立て済みのルートデータを受け取る。 [プラグインの middleware](../../../packages/starlight-diff/src/presentation/starlight/sidebar.ts#L33) · [サイドバー設計](../../../docs/src/content/docs/ja/developer/design/features/sidebar/processing.md#現在のページ)
 
 ## 判定更新
 

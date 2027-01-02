@@ -39,7 +39,7 @@ ONでは番号が変わったことを本文中で識別でき、OFFでは変更
 
 ## 関連箇所と修正の観点
 
-リスト項目の照合で全項目が一致すると、リスト自体の開始番号の差を判定せず終了する。番号の差分と、過去の項目を挿入した際に現在の番号を維持する処理の両方を確認する。 [リストの差分処理](../../../packages/starlight-diff/src/body-diff.ts#L269-L296) · [本文差分の設計](../../../docs/src/content/docs/ja/developer/design/line-diff-display.md#描画済み本文への適用)
+リスト項目の照合で全項目が一致すると、リスト自体の開始番号の差を判定せず終了する。番号の差分と、過去の項目を挿入した際に現在の番号を維持する処理の両方を確認する。 [リストの差分処理](../../../packages/starlight-diff/src/body-diff.ts#L269-L296) · [本文差分の設計](../../../docs/src/content/docs/ja/developer/design/features/bodyDiff/processing.md#変更ブロックの判定)
 
 ## 現行実装の再現確認（2026-12-31）
 

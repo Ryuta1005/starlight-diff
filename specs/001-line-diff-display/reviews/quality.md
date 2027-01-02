@@ -2,30 +2,30 @@
 
 ## 現在の判定（2026-12-30）
 
-- 対象は `d1b8684` 上の [Markdown の解析と比較・描画の境界](../../../docs/src/content/docs/ja/developer/design/architecture.md#責務と依存方向)の変更。削除一覧と削除ページが受け取るデータを分け、選んだ原本だけを構文木へ変換する。
+- 対象は `d1b8684` 上の [Markdown の解析と比較・描画の境界](../../../docs/src/content/docs/ja/developer/design/overall/architecture.md#責務と依存方向)の変更。削除一覧と削除ページが受け取るデータを分け、選んだ原本だけを構文木へ変換する。
 - 設計・実装・テストを独立レビュー。静的 URL のロケール正規化による照合漏れと、取得結果に原本が含まれないことのテスト不足を修正し、限定再確認で両方の P1 を解消。
 - `npm run check`、Vitest 166件、Playwright 78件、ドキュメントのビルドに成功。Playwright は使用中の既定ポートから変更して実行し、ビルドと開発時の削除ページ、ロケール正規化の回帰を確認した。
 
 ## 本文差分の要素定義を UI に移した時点の判定（2026-12-30）
 
-- 対象は `32d172d` 上でステージ済みだった要素定義を [UI の定義フォルダ](../../../docs/src/content/docs/ja/developer/design/architecture.md#モジュール間の依存)へ移す変更。定義2ファイルの内容を移動前の版と照合した。
+- 対象は `32d172d` 上でステージ済みだった要素定義を [UI の定義フォルダ](../../../docs/src/content/docs/ja/developer/design/overall/architecture.md#モジュール間の依存)へ移す変更。定義2ファイルの内容を移動前の版と照合した。
 - 設計の独立レビューで指摘された共有属性の契約を明記し、独立再確認で解消。実装の規約・アーキテクチャの独立レビューで指摘なし。
 - `npm run check`、関連 Vitest 38件、Playwright 2件、ドキュメントのビルドに成功。生成 HTML 6ケースが移動前と一致した。
 
 ## 本文差分の要素定義と DOM 操作を分けた時点の判定（2026-12-30）
 
-- 対象は `32d172d` 上の目印共通化済みの作業版からの変更。 [本文差分の要素定義](../../../docs/src/content/docs/ja/developer/design/line-diff-display.md#描画済み本文への適用)を `presentation/body-diff/` に置き、ブラウザーのセレクターと DOM 操作を分けた。
+- 対象は `32d172d` 上の目印共通化済みの作業版からの変更。 [本文差分の要素定義](../../../docs/src/content/docs/ja/developer/design/features/bodyDiff/processing.md#変更ブロックの判定)を `presentation/body-diff/` に置き、ブラウザーのセレクターと DOM 操作を分けた。
 - 設計の独立レビューで指摘された共有属性の所有と依存方向を明記し、独立再確認で解消。実装の規約・アーキテクチャの独立レビューで指摘なし。
 - `npm run check`、Vitest 165件、Playwright 6件、ドキュメントのビルドに成功。8種類の目印を含む6ケースで、変更前後の描画 HTML が一致した。
 
 ## 本文差分の目印を共通化した時点の判定（2026-12-30）
 
-- 対象は `281bf00` を比較元とする [本文差分の目印](../../../docs/src/content/docs/ja/developer/design/line-diff-display.md#描画済み本文への適用)の共通化。描画とブラウザーで同じ型付きの定義を使う。
+- 対象は `281bf00` を比較元とする [本文差分の目印](../../../docs/src/content/docs/ja/developer/design/features/bodyDiff/processing.md#変更ブロックの判定)の共通化。描画とブラウザーで同じ型付きの定義を使う。
 - 設計の独立レビューで重大な指摘なし。補足指摘を受けて `list-item` の適用条件を記載した。実装のコーディング規約・アーキテクチャの独立レビューで指摘なし。
 - `npm run check`、Vitest 165件、表示切り替え・番号付きリスト・新規ページの Playwright 5件、ドキュメントのビルドに成功。8種類の属性値と CSS の参照先を照合した。
 
 ## 追加表示の囲みを共通化した時点の判定（2026-12-30）
 
-- 対象は `2f9c58a` からの本文差分レンダラーの変更。新規ページと既存ページの追加ブロックで [追加表示の囲み](../../../docs/src/content/docs/ja/developer/design/line-diff-display.md#描画済み本文への適用)を共有した。
+- 対象は `2f9c58a` からの本文差分レンダラーの変更。新規ページと既存ページの追加ブロックで [追加表示の囲み](../../../docs/src/content/docs/ja/developer/design/features/bodyDiff/processing.md#変更ブロックの判定)を共有した。
 - 実装前の設計と、実装後のコーディング規約・アーキテクチャの独立レビューで指摘なし。
 - `npm run check`、Vitest 165件、本文差分・新規ページ・表示切り替えの Playwright 3件に成功。空白だけの本文と、引用符・文字参照・スクリプト・改行を含む描画済み本文の出力が変更前後で一致した。

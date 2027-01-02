@@ -36,4 +36,4 @@ Astro 7.5.2、Starlight 0.43.4、MDX 8.2.0 を使い、変換時とページ描�
 - 標準の Markdown と MDX の見出し、段落、リスト、Badge を含む段落、Steps 内のリストで属性が残った。Markdown の本文先頭は原文の5行目でも変換時には1行目となり、MDX では原文の行が保たれた。行番号の基準をそろえる。
 - Expressive Code は pre 要素を置換する。囲みに位置を記録すると保持できた。外部変換による位置の消失、[設定を継承しない MDX](https://docs.astro.build/en/guides/integrations-guide/mdx/#extendmarkdownconfig)、実行結果だけの変化は保証しない。
 - 描画済み HTML の操作と削除ページの復元は残る。変更前の MDX は実行しない。履歴のレンダリングには Starlight と同系統の Sätteri を使い、解析専用の依存を集約する。
-- 検証の重点は基準だけの更新、正規化と未追跡、複合編集、同一文言、目次・検索、切り替え時の番号、原本多数時の応答時間。実装上の契約は[マスタ設計書](../../docs/src/content/docs/ja/developer/design/architecture.md)に置く。
+- 検証の重点は基準だけの更新、正規化と未追跡、複合編集、同一文言、目次・検索、切り替え時の番号、原本多数時の応答時間。実装上の契約は[マスタ設計書](../../docs/src/content/docs/ja/developer/design/overall/architecture.md)に置く。

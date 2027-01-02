@@ -49,6 +49,8 @@ export default defineConfig({
 				en: { label: 'English', lang: 'en' },
 				ja: { label: '日本語', lang: 'ja' },
 			},
+			sidebar: [{ autogenerate: { directory: '' } }],
+			routeMiddleware: './src/designSidebar.ts',
 			plugins: [
 				starlightDiff({ baseBranch: config.baseBranch, defaultVisible: config.defaultVisible }),
 			],

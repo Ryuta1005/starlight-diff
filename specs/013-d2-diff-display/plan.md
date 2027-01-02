@@ -28,6 +28,10 @@
 - 2027-01-02 GraphDiagram と SequenceDiagram の判別可能な union を採用した。共通ドメイン、共通クラス図、diagramDiff の型別照合・順序規則・D2 変換境界、ADR-0002 に反映した。既存の DocumentChange 型と同様に判別可能な union とし、継承・汎用グラフモデル・Feature依存方向は追加変更していない。製品コード・テストは変更していない。
 - 2027-01-02 図差分のUI設計を承認済みとして確定し、表示見本のシーケンス入力を参加者と関連メッセージが削除される形に更新した。製品共通の変更色を[マスタ仕様書の入口](../../docs/src/content/docs/ja/developer/specs/#スタイルについて)に集約し、サイドバー・本文差分・図差分から参照する。各Feature固有の表現は維持した。
 
+- 2027-01-02 最終独立レビューを受け、[通常描画との境界](../../docs/src/content/docs/ja/developer/design/overall/architecture.md#通常描画との境界)に公開設定からの受け渡しを、[実行位置](../../docs/src/content/docs/ja/developer/design/overall/processing.md#暫定-図差分の実行位置)に現行マーカーがゼロの場合の旧原本確認を追記した。[表示方式](../../docs/src/content/docs/ja/developer/design/features/diagramDiff/processing.md#表示方式とフォールバック)には要素差分だけで全体を示せない場合の分岐を明記した。
+
+- 2027-01-02 [基本シーケンスの変換](../../docs/src/content/docs/ja/developer/design/features/diagramDiff/processing.md#基本シーケンスの変換)に、合意済みの初期保証と形状・矢印種別の変更時の全体比較／見送りを反映した。判別可能な union、Feature 境界と二図表示を維持した。
+
 ## 未決事項
 
 - 図差分専用の性能目標は組み込み後の計測で判断する。位置保持、描画条件、旧内容の隔離、D2非利用時の影響と配布物は組み込み時の検証事項であり、要件合意やPoCの成功だけで検証済みとはしない。[計測・検証条件](./research/d2-diff-architecture-poc.md#暫定設計時の実装規模と計測条件)

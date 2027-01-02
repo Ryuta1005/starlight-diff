@@ -155,3 +155,9 @@ Astro が再利用する HTML に比較結果を焼き込まない。変更行�
 ## 技術構成
 
 対応バージョンはプラグインの `package.json` の peerDependencies に従う。標準の Sätteri で位置を取得し、Git 操作には simple-git、ファイル選択には picomatch、表示語の比較と再作成原本の差分には jsdiff を使う。Sätteri で読み取った HTML は HAST で編集し、hast-util-to-html で出力する。
+
+### D2図の差分表示
+
+- 公式D2.jsを採用し、TypeScriptとnpmで完結させる。
+- Gitの行差分を基準とし、D2.jsのASTとコンパイル結果を使って対象要素を特定する。
+- D2やSVGを解釈する独自パーサーは実装しない。

@@ -27,7 +27,7 @@
 
 ## 関連箇所と修正の観点
 
-削除原本の既定URLは、ファイルパスから拡張子と末尾の `index` を除いて求めている。元リンクの照合で標準ローダーのスラッグ正規化を反映する設計に揃え、空白や大文字を含むファイル名で元のグループ内の置き換えとリンク遷移を確認する。 [削除原本のURL生成](../../../packages/starlight-diff/src/prepare-diffs.ts#L42-L58) · [サイドバーの照合](../../../packages/starlight-diff/src/sidebar.ts#L74-L90) · [サイドバー設計](../../../docs/src/content/docs/ja/developer/design/sidebar-diff-display.md#リンクと原本の対応付け)
+削除原本の既定URLは、ファイルパスから拡張子と末尾の `index` を除いて求めている。元リンクの照合で標準ローダーのスラッグ正規化を反映する設計に揃え、空白や大文字を含むファイル名で元のグループ内の置き換えとリンク遷移を確認する。 [削除原本のURL生成](../../../packages/starlight-diff/src/prepare-diffs.ts#L42-L58) · [サイドバーの照合](../../../packages/starlight-diff/src/sidebar.ts#L74-L90) · [サイドバー設計](../../../docs/src/content/docs/ja/developer/design/features/sidebar/processing.md#現在のページ)
 
 ## 現行実装の再現確認（2026-12-31）
 

@@ -113,7 +113,7 @@
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | [仕様正本](../../../docs/src/content/docs/ja/developer/specs/001_content-page/index.md)             | `ae914c67dc27054ba66c0416a42b624ea9ac78e63f85466a273545e72b6172e7` |
 | [設定仕様正本](../../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md) | `c560290d69e523c5bde3d21c2e7eb5b9dc9bb89e23acf8839eb00bfc21809a5d` |
-| [設計正本](../../../docs/src/content/docs/ja/developer/design/line-diff-display.md)           | `8c350e0b3776583c393f1df9f0c8bdc1de5fbe0f928bffbdc6c52fa24b6284ef` |
+| 当時の設計正本（`docs/src/content/docs/ja/developer/design/line-diff-display.md`）           | `8c350e0b3776583c393f1df9f0c8bdc1de5fbe0f928bffbdc6c52fa24b6284ef` |
 | [仕様履歴](../spec.md)                                                                        | `b6bebe4bc39fb9541fbd027dc6cb37afc971e8f7a3cd55f0ca98f3a011fe7ea1` |
 | [設計履歴](../plan.md)                                                                        | `62e31da09ea9813ca6ae92e2e1f6b47a7a07c20b88094798f30acc3dcb56737e` |
 | [タスク](../tasks.md)                                                                         | `4ef3804de0052421f9ff77ea0ff334bda3a361a6dd18aaa140267f156b4e606f` |
@@ -124,8 +124,8 @@
 #### 1回目の返却と停止
 
 - 新規 `quality-reviewer` の独立確認を実施。規約は正本参照・限定範囲・公開exportの追跡を確認、保証範囲の不整合に要対応。アーキテクチャは元コンポーネント保持、共通状態・手動ボタン重複防止、標準構成のみの直左、基本17件＋補助3件とT004・T010・T031〜T033の追跡を確認。ランタイム動作は未確認。
-- REV001の限定根拠：[FR-009](../../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#ヘッダーの配置と操作)と[ヘッダー設計](../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#ヘッダーへの組み込み)。REV002の限定根拠：同設計の公開コンポーネント・状態共有・重複防止とT015・T019。REV003の限定根拠：[配置の補助条件](../../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#カスタムヘッダーと併用の補助条件)と[検証設計](../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)。指摘未処理につきチェックしない。
-- 永続指摘 **C1-L01**（新規、P1、確信度高、REV003／関連REV001・REV002）：[検証設計](../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)だけが「任意の後続プラグインが元コンポーネントを破棄する構成」を保証から除外している。FR-009は独自テーマ直埋込みの例外と厳密な隣接の制限を定義しているが、この保証除外は定義していない。後発上書きでボタンを失う構成について仕様・設計の合否境界が異なる。仕様判断を得て正本と設計・検証を整合させる必要がある。任意の後発上書き対応を勝手に追加することも、保証を勝手に縮小することも行わない。
+- REV001の限定根拠：[FR-009](../../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#ヘッダーの配置と操作)と[ヘッダー設計](../../../docs/src/content/docs/ja/developer/design/features/displayMode/architecture.md#表示対象と配置)。REV002の限定根拠：同設計の公開コンポーネント・状態共有・重複防止とT015・T019。REV003の限定根拠：[配置の補助条件](../../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#カスタムヘッダーと併用の補助条件)と[検証設計（当時の設計）](https://github.com/Ryuta1005/starlight-diff/blob/796635c5a5eaa65dc75d38fc8835164c68ea39eb/docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)。指摘未処理につきチェックしない。
+- 永続指摘 **C1-L01**（新規、P1、確信度高、REV003／関連REV001・REV002）：[検証設計（当時の設計）](https://github.com/Ryuta1005/starlight-diff/blob/796635c5a5eaa65dc75d38fc8835164c68ea39eb/docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)だけが「任意の後続プラグインが元コンポーネントを破棄する構成」を保証から除外している。FR-009は独自テーマ直埋込みの例外と厳密な隣接の制限を定義しているが、この保証除外は定義していない。後発上書きでボタンを失う構成について仕様・設計の合否境界が異なる。仕様判断を得て正本と設計・検証を整合させる必要がある。任意の後発上書き対応を勝手に追加することも、保証を勝手に縮小することも行わない。
 - 返却時の件数：P0＝0、P1＝1、P2＝0。修正担当は未起動。未決の仕様判断につき自動修正前に停止する。T048・全体ゲートは未完了。初回消費1/3を保持する。
 - レビュアーの証拠限界：比較元の完全本文・差分とステージ済み補助比較元が未提供のため差分網羅性は未確認。記録SHA-256の独立再計算なし。外部URL原文、ランタイム、公開import実動作、E2E・カバレッジは未確認。比較証拠を補完してから再確認する。
 - 親の返却後版照合：8文書は上表と一致。[契約参照](../contracts/toggle-display.md)だけ `6b09e81a5bad75a4fa02bb49d08932e92f85e0b6b8efa9db698fd0dd3c2ef83e` に変化。現在内容では表の整形差を確認したが、レビュー中の対象版変化として結果を承認に使用しない。外部変更は上書きしない。
@@ -153,7 +153,7 @@
 
 - [仕様正本](../../../docs/src/content/docs/ja/developer/specs/001_content-page/index.md)：`0931833a12664070d31ac7a6fd7e23c214cf8d2749ecc3d3380dc546c741fb90`
 - [設定仕様正本](../../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md)：`184ed7f0215a70859203aa3ba9aa12074003929d8c48b9f8a157c55b64a45c9f`
-- [設計正本](../../../docs/src/content/docs/ja/developer/design/line-diff-display.md)：`70b5d9949a7e3f340057526b087d58ddf898e35672d28b2301e02e24ee9c0617`
+- [当時の設計正本](https://github.com/Ryuta1005/starlight-diff/blob/0b61558caec3899de0f064b6ed61590dfb17c793/docs/src/content/docs/ja/design/line-diff-display.md)：`70b5d9949a7e3f340057526b087d58ddf898e35672d28b2301e02e24ee9c0617`
 - [仕様履歴](../spec.md)：`e95ebb423d7850d50c56db4f1e39782686dca433d93cc82fdd3520c70f549f19`
 - [設計履歴](../plan.md)：`5995cca092db115d48d67725bfc278de942424fa58c4e7879eb2c45f94a0fcd2`
 - [タスク](../tasks.md)：`59fd406b66707c925eb7d21590d5667b52f2019a58af591bf26c8bf379112cfa`
@@ -169,8 +169,8 @@
 
 #### 2回目の返却：P2の人間判断待ち
 
-- 新規 `quality-reviewer` が対象9文書の比較資料を確認。**C1-L01（旧P1）は解消**。REV001は[ヘッダー設計](../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#ヘッダーへの組み込み)の元コンポーネント保持と依存境界、REV002は公開手動コンポーネントと共通制御・重複防止、REV003は[FR-009](../../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#ヘッダーの配置と操作)と[検証設計](../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)の保証境界および基本17件＋補助3件を照合した。文書限定の確認で、公開importの実動作、E2E、カバレッジは未確認。
-- **C1-R2-01**（新規、P2、高、REV003）：[検証設計](../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)・[T004／T010](../tasks.md)・[検証ガイド](../quickstart.md)が、保持する併用の先行・後続両構成を必ず検証するとは明記していない。片側の回帰を見落とせるため、製品の登録順を制約せず、併用の補助1件に両構成を検証バリエーションとして明記することを推奨。基本17件＋補助3件は維持する。
+- 新規 `quality-reviewer` が対象9文書の比較資料を確認。**C1-L01（旧P1）は解消**。REV001は[ヘッダー設計](../../../docs/src/content/docs/ja/developer/design/features/displayMode/architecture.md#表示対象と配置)の元コンポーネント保持と依存境界、REV002は公開手動コンポーネントと共通制御・重複防止、REV003は[FR-009](../../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md#ヘッダーの配置と操作)と[検証設計（当時の設計）](https://github.com/Ryuta1005/starlight-diff/blob/796635c5a5eaa65dc75d38fc8835164c68ea39eb/docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)の保証境界および基本17件＋補助3件を照合した。文書限定の確認で、公開importの実動作、E2E、カバレッジは未確認。
+- **C1-R2-01**（新規、P2、高、REV003）：[検証設計（当時の設計）](https://github.com/Ryuta1005/starlight-diff/blob/796635c5a5eaa65dc75d38fc8835164c68ea39eb/docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)・[T004／T010](../tasks.md)・[検証ガイド](../quickstart.md)が、保持する併用の先行・後続両構成を必ず検証するとは明記していない。片側の回帰を見落とせるため、製品の登録順を制約せず、併用の補助1件に両構成を検証バリエーションとして明記することを推奨。基本17件＋補助3件は維持する。
 - 返却後に対象9文書・凍結29ファイルの作業ツリー内容は一致。インデックス全体には変化があり、現在のステージ状態は承認対象にしない。ステージ操作は行っていない。
 - 残存件数：P0＝0、P1＝0、P2＝1。2/3を消費し、残り1回。P2の修正／先送り／不採用が決まるまで限定ゲートを閉じず、T048・T049と機能全体のREVは未チェックを維持する。方針Aの再決定は不要。
 
@@ -186,7 +186,7 @@
 
 #### 3回目の返却と限定ゲート通過
 
-- 新規 `quality-reviewer` が修正差分4件と現行本文を独立照合。文書規約・配置の設計に指摘なし。[検証設計](../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)・[T004／T010](../tasks.md)・[検証ガイド](../quickstart.md)で、保持する併用の先行・後続両構成を補助1件に含めたことを確認し、C1-R2-01は解消。基本17件＋補助3件、製品の登録順を制約しないこと、C1-L01の保証境界は維持。残存・新規ともP0＝0、P1＝0、P2＝0。
+- 新規 `quality-reviewer` が修正差分4件と現行本文を独立照合。文書規約・配置の設計に指摘なし。[検証設計（当時の設計）](https://github.com/Ryuta1005/starlight-diff/blob/796635c5a5eaa65dc75d38fc8835164c68ea39eb/docs/src/content/docs/ja/developer/design/display-mode-switch.md#切り替えの検証設計)・[T004／T010](../tasks.md)・[検証ガイド](../quickstart.md)で、保持する併用の先行・後続両構成を補助1件に含めたことを確認し、C1-R2-01は解消。基本17件＋補助3件、製品の登録順を制約しないこと、C1-L01の保証境界は維持。残存・新規ともP0＝0、P1＝0、P2＝0。
 - REV001は元コンポーネントの保持と責務境界、REV002は公開手動コンポーネント・共通制御と重複防止、REV003は保証と検証の一致を配置関連部分に限定して確認。親は返却後に対象版・凍結51ファイル・インデックスの不変を確認した。
 - T048・T049・T056のみ完了とする。実動作は将来のテスト対象であり、全体T035〜T037や機能全体のREVは完了扱いにしない。
 - 完了記録後の追加照合でルートの [package.json](../../../package.json) に後発の並行変更を検出した。限定レビュー返却時は一致しており、後発変更はこの判定に含めない。
@@ -204,7 +204,7 @@
 - **003-D01**（P1、高、REV002）：同一文書のbfcache凍結／復帰とClientRouterの本文交換とで退避ノードの寿命を分ける。OFFで離脱後に保存値がONへ変わった復帰経路を含める。
 - **003-D02**（P1、高、REV002）：比較基準なしで公開手動コンポーネントの組み込みが残っても解決・ビルドでき、ボタンを描画しない設計と検証が必要。自動UIや比較処理の登録は行わない既存契約を維持する。
 - **003-D03**（P1、高、REV003）：本文3往復でOFFは旧内容の非表示・読み上げ除外、ONは削除・置き換え前の差分の復元を判定し、重複なしと既存要素の機能は両状態で確認する。
-- **003-D04**（P2、高、REV001）：[設計の原本列挙](../../../docs/src/content/docs/ja/developer/design/line-diff-display.md#比較基準の確定と作業ツリーの取得)の固定ディレクトリ表記を既定値として明示し、`docsDir`・`docsPattern` の設定仕様を参照する提案。既存製品の変更は伴わない。採否は人間判断待ち。
+- **003-D04**（P2、高、REV001）：[設計の原本列挙](../../../docs/src/content/docs/ja/developer/design/features/comparison/processing.md#基準の確定と作業ツリーの取得)の固定ディレクトリ表記を既定値として明示し、`docsDir`・`docsPattern` の設定仕様を参照する提案。既存製品の変更は伴わない。採否は人間判断待ち。
 
 #### P1の修正適用と停止
 

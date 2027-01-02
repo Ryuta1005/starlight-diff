@@ -27,7 +27,7 @@
 
 ## 関連箇所と修正の観点
 
-現在はエントリーIDの末尾とURLの部分一致で判定している。404、実在する文書、プラグイン生成の削除ページ、独自の合成ページを識別する根拠を設計に定め、4種類を個別に確認する。 [ボタンの表示判定](../../../packages/starlight-diff/src/components/DiffToggle.astro#L10-L22) · [ヘッダーへの組み込み設計](../../../docs/src/content/docs/ja/developer/design/display-mode-switch.md#ヘッダーへの組み込み)
+現在はエントリーIDの末尾とURLの部分一致で判定している。404、実在する文書、プラグイン生成の削除ページ、独自の合成ページを識別する根拠を設計に定め、4種類を個別に確認する。 [ボタンの表示判定](../../../packages/starlight-diff/src/components/DiffToggle.astro#L10-L22) · [ヘッダーへの組み込み設計](../../../docs/src/content/docs/ja/developer/design/features/displayMode/architecture.md#表示対象と配置)
 
 ## 現行実装の再現確認（2026-12-31）
 

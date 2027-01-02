@@ -23,7 +23,7 @@
 
 ## 期待値
 
-削除ページが `/ja/diff/deleted/<id>/` に生成され、日本語サイドバーの `D` 項目から開ける。 [002-FR-001](../../../docs/src/content/docs/ja/developer/specs/002_sidebar.md#fr-001追加修正削除ページの識別と移動) · [削除ページの設計](../../../docs/src/content/docs/ja/developer/design/sidebar-diff-display.md#削除ページの生成)
+削除ページが `/ja/diff/deleted/<id>/` に生成され、日本語サイドバーの `D` 項目から開ける。 [002-FR-001](../../../docs/src/content/docs/ja/developer/specs/002_sidebar.md#fr-001追加修正削除ページの識別と移動) · [削除ページの設計](../../../docs/src/content/docs/ja/developer/design/features/deletedPages/processing.md#ページの生成)
 
 ## 関連箇所と修正の観点
 

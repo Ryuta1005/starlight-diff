@@ -28,7 +28,7 @@
 
 ## 関連箇所と修正の観点
 
-本文は描画中の原本に基づいて比較する。サイドバーはコレクションに実在するIDからリンクを照合するため、フォールバックのURLと表示中の原本が結び付かない。両方が描画対象の原本を参照できるように設計し、同一画面で本文差分・`M`・ON時の可視性をまとめて確認する。独自の翻訳原本がある場合も確認する。 [本文側の原本解決](../../../packages/starlight-diff/src/components/MarkdownContent.astro#L27-L40) · [サイドバー側の照合](../../../packages/starlight-diff/src/sidebar.ts#L40-L50) · [本文の原本対応設計](../../../docs/src/content/docs/ja/developer/design/line-diff-display.md#ページと原本の対応) · [サイドバーの照合設計](../../../docs/src/content/docs/ja/developer/design/sidebar-diff-display.md#リンクと原本の対応付け)
+本文は描画中の原本に基づいて比較する。サイドバーはコレクションに実在するIDからリンクを照合するため、フォールバックのURLと表示中の原本が結び付かない。両方が描画対象の原本を参照できるように設計し、同一画面で本文差分・`M`・ON時の可視性をまとめて確認する。独自の翻訳原本がある場合も確認する。 [本文側の原本解決](../../../packages/starlight-diff/src/components/MarkdownContent.astro#L27-L40) · [サイドバー側の照合](../../../packages/starlight-diff/src/sidebar.ts#L40-L50) · [本文の原本対応設計](../../../docs/src/content/docs/ja/developer/design/features/bodyDiff/processing.md#ページと原本の対応) · [サイドバーの照合設計](../../../docs/src/content/docs/ja/developer/design/features/sidebar/processing.md#現在のページ)
 
 ## 現行実装の再現確認（2026-12-31）
 

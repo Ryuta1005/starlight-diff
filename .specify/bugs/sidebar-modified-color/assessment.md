@@ -26,7 +26,7 @@
 
 ## 関連箇所
 
-修正リンクの CSS は橙の変数を先に参照し、黄の変数をフォールバックに指定する。 [修正項目のCSS](../../../packages/starlight-diff/src/components/sidebar-diff.css#L7-L11) · [項目の状態設計](../../../docs/src/content/docs/ja/developer/design/sidebar-diff-display.md#項目に付ける状態)
+修正リンクの CSS は橙の変数を先に参照し、黄の変数をフォールバックに指定する。 [修正項目のCSS](../../../packages/starlight-diff/src/components/sidebar-diff.css#L7-L11) · [項目の状態設計](../../../docs/src/content/docs/ja/developer/design/features/sidebar/processing.md#現在のページ)
 
 ## 現行実装の再現確認（2026-12-31）
 

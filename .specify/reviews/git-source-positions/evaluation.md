@@ -118,5 +118,5 @@ Summary.
 [regression]: https://github.com/Ryuta1005/starlight-diff/blob/94167acd04f25412aac3c0f81a5c33665a0f8956/packages/starlight-diff/src/body-diff/render-body-diff.test.ts#L188-L228
 [e2e]: https://github.com/Ryuta1005/starlight-diff/blob/94167acd04f25412aac3c0f81a5c33665a0f8956/packages/starlight-diff/tests/003-display-mode/toggle-diff.spec.ts#L68-L84
 [spec-git]: ../../../docs/src/content/docs/ja/developer/specs/005_document-comparison.md
-[spec-body]: ../../../docs/src/content/docs/ja/developer/specs/001_content-page.md
+[spec-body]: ../../../docs/src/content/docs/ja/developer/specs/001_content-page/index.md
 [spec-toggle]: ../../../docs/src/content/docs/ja/developer/specs/003_display-mode-switch.md

@@ -28,7 +28,14 @@ function rulesBody({ updated }: { updated: boolean }) {
 }
 
 test('shows all three kinds of change in the rendered development rules', {
-	tag: ['@001-FR-004', '@001-FR-005', '@001-FR-006'],
+	tag: [
+		'@001-01-FR-001',
+		'@001-01-FR-002',
+		'@001-01-FR-003',
+		'@001-01-FR-004',
+		'@001-01-FR-005',
+		'@001-01-FR-006',
+	],
 }, async ({ diffFixture, page }) => {
 	const frontmatter = 'title: 開発ルール相当\nslug: ja/diff-preview';
 	const fixture = await diffFixture(async (root) => {
@@ -122,7 +129,7 @@ test('shows all three kinds of change in the rendered development rules', {
 });
 
 test('uses the matching collection entry for fallback and the legacy props shape', {
-	tag: '@001-FR-004',
+	tag: '@001-01-FR-003',
 }, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture(
 		async (root) => {
@@ -196,9 +203,7 @@ const entry = await getEntry('docs', 'ja/primary');
 	await expect(body).toHaveCSS('border-inline-start-width', '0px');
 });
 
-test.describe('formatted and multi-paragraph edits in a built guide', {
-	tag: '@001-FR-006',
-}, () => {
+test.describe('formatted and multi-paragraph edits in a built guide', () => {
 	test.beforeEach(async ({ diffFixture, page }) => {
 		const origin = await test.step('Given two edits separated by unchanged text', async () => {
 			const source = `${sources}/guide.md`;
@@ -230,7 +235,9 @@ test.describe('formatted and multi-paragraph edits in a built guide', {
 		});
 	});
 
-	test('keeps current formatting and only links the new word', async ({ page }) => {
+	test('keeps current formatting and only links the new word', {
+		tag: ['@001-01-FR-004', '@001-01-FR-006'],
+	}, async ({ page }) => {
 		const body = page.locator('main .sl-markdown-content');
 		await expect(body.locator('p').filter({ hasText: 'Use' })).toHaveText(
 			'Use legacymodern installbuild with quartzsapphire.',
@@ -252,9 +259,9 @@ test.describe('formatted and multi-paragraph edits in a built guide', {
 		});
 	});
 
-	test('shows the old paragraph followed by all three new paragraphs as blocks', async ({
-		page,
-	}) => {
+	test('shows the old paragraph followed by all three new paragraphs as blocks', {
+		tag: '@001-01-FR-004',
+	}, async ({ page }) => {
 		const body = page.locator('main .sl-markdown-content');
 		const previous = 'Read the granite guide.';
 		const current = ['Introduction.', 'Read the marble guide.', 'Summary.'];
@@ -268,7 +275,9 @@ test.describe('formatted and multi-paragraph edits in a built guide', {
 		await expect(body.locator('p.starlight-diff-added')).toHaveText(current);
 	});
 
-	test('Pagefind finds current words and excludes removed words and blocks', async ({ page }) => {
+	test('Pagefind finds current words and excludes removed words and blocks', {
+		tag: '@001-01-FR-006',
+	}, async ({ page }) => {
 		await page.getByRole('button', { name: '検索', exact: true }).click();
 		const search = page.getByRole('dialog', { name: '検索' });
 		const input = search.getByRole('textbox');

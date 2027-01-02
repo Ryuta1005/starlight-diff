@@ -14,7 +14,7 @@ const orderedList = `${sources}/ordered-list.md`;
 const frontmatter = 'title: Ordered list';
 
 test('preserves an added list item value when toggling diffs on a patched response', {
-	tag: ['@001-FR-005', '@001-FR-006', '@003-FR-003'],
+	tag: ['@001-01-FR-001', '@001-01-FR-005', '@003-FR-003'],
 }, async ({ diffFixture, page }) => {
 	const toggle = page.getByRole('button', { name: '本文の差分表示' });
 	const items = page.locator('main .sl-markdown-content ol > li');
@@ -93,7 +93,7 @@ const listChanges = [
 
 for (const { name, start, before, after, oldStart, oldItems, currentItems } of listChanges) {
 	test(`shows separate lists for ${name} and keeps current numbering and links`, {
-		tag: ['@001-FR-006', '@003-FR-003'],
+		tag: ['@001-01-FR-005', '@001-01-FR-006', '@003-FR-003'],
 	}, async ({ diffFixture, page }) => {
 		const toggle = page.getByRole('button', { name: '本文の差分表示' });
 		const body = page.locator('main .sl-markdown-content');
@@ -144,7 +144,7 @@ for (const { name, start, before, after, oldStart, oldItems, currentItems } of l
 }
 
 test('highlights only the complete new items in Starlight Steps', {
-	tag: ['@001-FR-005', '@003-FR-003'],
+	tag: ['@001-01-FR-001', '@001-01-FR-005', '@003-FR-003'],
 }, async ({ diffFixture, page }) => {
 	const toggle = page.getByRole('button', { name: '本文の差分表示' });
 	const items = page.locator('main .sl-markdown-content ol > li:visible');

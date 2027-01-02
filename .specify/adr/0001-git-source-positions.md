@@ -1,6 +1,6 @@
 # ADR 0001　Git の変更行を Starlight の描画時に適用する
 
-2026-12-30 採用。対象は [原本比較](../../docs/src/content/docs/ja/developer/specs/005_document-comparison.md)と[本文表示](../../docs/src/content/docs/ja/developer/specs/001_content-page.md)。
+2026-12-30 採用。対象は [原本比較](../../docs/src/content/docs/ja/developer/specs/005_document-comparison.md)と[本文表示](../../docs/src/content/docs/ja/developer/specs/001_content-page/01_text-diff.md)。
 
 ## 判断の背景
 

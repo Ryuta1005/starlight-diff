@@ -45,7 +45,7 @@ test('shows committed, staged, and unstaged edits as distinct browser diffs', {
 });
 
 test('shows an untracked original as an added sidebar entry and renders its body as added', {
-	tag: ['@001-FR-004', '@005-FR-003'],
+	tag: ['@001-01-FR-001', '@001-01-FR-003', '@005-FR-003'],
 }, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture();
 	await write(
@@ -105,7 +105,7 @@ test('shows edits to a tracked original that matches a Git ignore pattern', {
 });
 
 test('renders an unchanged original without diff decorations', {
-	tag: '@001-FR-004',
+	tag: '@001-01-FR-003',
 }, async ({ diffFixture, page }) => {
 	const fixture = await diffFixture(async (root) => {
 		await write(root, `${sources}/clean.md`, document('title: Clean page', 'clean body'));

@@ -5,6 +5,8 @@ sidebar:
   order: 3
 ---
 
+import DocumentDiagramModel from '../../../../../../components/DocumentDiagramModel.mdx';
+
 `domain/document` は原本ソースファイルに対応する文書と、その変更の意味を所有する。モデルは Git、Astro・Starlight、Markdown・HTML の型や操作から独立する。公開入口は `domain/document/api/index.ts` とする。
 
 ## モデル間の関係
@@ -70,23 +72,7 @@ Document -> DocumentChangeStatus: "変更済み文書から導出" {
 
 ### [暫定] 文書と図
 
-```d2 pad=20 title="文書と図の概念上の関係"
-direction: down
-*.style.fill: "#5269b2"
-*.style.stroke: "#ffffff"
-*.style.font-color: "#ffffff"
-
-Document: { shape: class; path: 原本パス }
-Diagram: { shape: class; 版: "旧・現"; 原本範囲: LineRange }
-Node: { shape: class; id: 図内で一意; 主ラベル: "表示値 0..1" }
-Edge: { shape: class; 始点: ノードID; 終点: ノードID; 主ラベル: "表示値 0..1" }
-
-Document -> Diagram: "文書 1 ／ 各版の図 0..*"
-Diagram -> Node: "図 1 ／ ノード 0..*"
-Diagram -> Edge: "図 1 ／ エッジ 0..*"
-Edge -> Node: "同じ図の始点 1"
-Edge -> Node: "同じ図の終点 1"
-```
+<DocumentDiagramModel />
 
 文書と図の線は概念上の所属を示す。既存の `Document` は図の配列を保持しない。図は必要なページ描画時に生成する。図のラベルと関連は概念上の情報であり、クラスやファイルの分割を指定しない。
 

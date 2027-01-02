@@ -1,0 +1,17 @@
+```d2 pad=20 title="文書と図の概念上の関係"
+direction: down
+*.style.fill: "#5269b2"
+*.style.stroke: "#ffffff"
+*.style.font-color: "#ffffff"
+
+Document: { shape: class; path: 原本パス }
+Diagram: { shape: class; 版: "旧・現"; 原本範囲: LineRange }
+Node: { shape: class; id: 図内で一意; shapeType: 図形の種類; 主ラベル: "表示値 0..1" }
+Edge: { shape: class; 始点: ノードID; 終点: ノードID; edgeDirection: 方向; arrowType: 矢印の種類; 主ラベル: "表示値 0..1" }
+
+Document -> Diagram: "文書 1 ／ 各版の図 0..*"
+Diagram -> Node: "図 1 ／ ノード 0..*"
+Diagram -> Edge: "図 1 ／ エッジ 0..*"
+Edge -> Node: "同じ図の始点 1"
+Edge -> Node: "同じ図の終点 1"
+```

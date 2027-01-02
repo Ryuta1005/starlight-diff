@@ -6,11 +6,15 @@ sidebar:
   badge: 暫定
 ---
 
+import DocumentDiagramModel from '../../../../../../../components/DocumentDiagramModel.mdx';
+
 `diagramDiff/internal/domain` は、旧・現の図の対応と変更の判定を所有する。[文書に属する図の共通モデル](../../../overall/document-domain/#暫定-文書と図)を前提に、差分の判定に必要な規則をここに置く。D2 固有の情報はインフラ層で変換し、アプリケーション層が判定後の表示方式を選ぶ。
 
 ## 概念と関係
 
 [クラス図](../../../overall/document-domain/#暫定-文書と図)の `Document` は、比較する原本を一つに定める。`DocumentChange` と各版の `ChangeRange` を使って図を対応づける。ノード・エッジは各版の図に属する状態として保持し、主ラベルは対応する親要素の属性として比較する。対応づけの結果やラベルの比較に、各版の図とは別の永続 ID を求める必要はない。
+
+<DocumentDiagramModel />
 
 ## 図の同一性と対応
 

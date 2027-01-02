@@ -47,11 +47,11 @@ const sourcePosition = {
 
 同版の比較は開発サーバーと静的プレビューの両方で行った。HTML への埋め込みで生じる `class` の先頭空白と、SVG のスコープ識別子を正規化して比べた。版違いは静的プレビューで比較した。
 
-**設計への反映。** サイトが一つの描画設定を通常・差分の両方へ明示して渡す方式を選ぶ。両側で D2.js の検証済みの版をそろえ、初期の組合せを `astro-d2@0.16.0` と `@d2lang/d2@0.5.2` とする。公開された `astro-d2` の入口から受け取れるのは統合と設定型で、設定済みインスタンスの解決後オプションを取得する公開契約は確認できなかった。サイト設定とフェンス属性を扱う範囲を明示し、通常出力の SVG から設定を推測する必要がない構成にする。フォント、スケッチ、付録、複数ボード、CLI 描画、外部ソースを含む場合の一致は未検証。 [astro-d2 のパッケージ公開入口](https://unpkg.com/astro-d2@0.16.0/package.json) · [astro-d2 の統合入口](https://unpkg.com/astro-d2@0.16.0/index.ts)
+**観測の境界。** 設定済み `astro-d2` インスタンスの解決後オプションを取得する公開契約は確認できなかった。フォント、スケッチ、付録、複数ボード、CLI 描画、外部ソースを含む場合の一致は未検証。上の表は描画条件による見た目の違いを調べた記録であり、現行設計の自動連携や可読性の製品検証ではない。 [通常描画との境界](../../../docs/src/content/docs/ja/developer/design/overall/architecture.md#通常描画との境界) · [astro-d2 のパッケージ公開入口](https://unpkg.com/astro-d2@0.16.0/package.json) · [astro-d2 の統合入口](https://unpkg.com/astro-d2@0.16.0/index.ts)
 
 ## Feature の接続
 
-PoC は `MarkdownContent.astro` から 図差分 Feature の公開入口を直接 import し、位置付き本文を取得する既存の経路で呼び出した。現行の `virtual:starlight-diff/markdown-content` に相当するモジュールには元の本文コンポーネントと、サイトで共有した描画設定値だけを公開した。開発サーバーと静的ビルドの両方で解決し、上記の差分側 SVG がページに出力された。 [現行の本文コンポーネント](../../../packages/starlight-diff/src/features/bodyDiff/internal/presentation/MarkdownContent.astro) · [既存の仮想モジュール生成](../../../packages/starlight-diff/src/integration/astro/infrastructure/virtualModules/createVirtualModules.ts)
+PoC は `MarkdownContent.astro` から 図差分 Feature の公開入口を直接 import し、位置付き本文を取得する既存の経路で呼び出した。`virtual:starlight-diff/markdown-content` に相当する試作用モジュールには元の本文コンポーネントと、前節の試験データを公開した。開発サーバーと静的ビルドの両方で解決し、上記の差分側 SVG がページに出力された。 [現行の本文コンポーネント](../../../packages/starlight-diff/src/features/bodyDiff/internal/presentation/MarkdownContent.astro) · [既存の仮想モジュール生成](../../../packages/starlight-diff/src/integration/astro/infrastructure/virtualModules/createVirtualModules.ts)
 
 | 接続候補 | 評価 |
 | --- | --- |
@@ -59,7 +59,7 @@ PoC は `MarkdownContent.astro` から 図差分 Feature の公開入口を直�
 | 図差分関数専用の仮想モジュールを作成 | Feature 間の直接依存を抑えられるが、単一の呼び出し先に対して ID、生成コード、型宣言、解決を追加する。設定値の供給以外に必要な役割は PoC で見つからなかった。 |
 | 既存の仮想モジュール経由で差分の関数まで注入 | 新しい ID は不要。呼び出し先の切り替えや統合層で管理する処理が必要な場合に適する。今回の単一の描画経路では設定値だけを渡す方が構成を追いやすい。 |
 
-**設計への反映。** `diagramDiff/api` の入力は文書・位置・描画設定とし、Astro の型と仮想モジュールは統合側のデータ供給に閉じる。既存の Document Reader は比較結果の提供を続ける。製品での登録・許可表の変更は後続の設計を踏まえて行う。
+**設計への反映。** 入口の直接参照とデータ供給の分離を採用した。現行の入力契約は[全体設計](../../../docs/src/content/docs/ja/developer/design/overall/architecture.md#暫定-図の差分表示)を参照。Astro の型と仮想モジュールは統合側に閉じ、既存の Document Reader は比較結果を提供する。
 
 ## 省略可能な peer 依存
 
@@ -88,7 +88,7 @@ Astro/Vite の組合せが同じ別の最小サイトに、`peerDependenciesMeta
 | 図の対応と本文位置の指示                     | 90〜150 行      | 未変更区間の対応、削除・追加・曖昧な候補の識別。                 |
 | 公式出力と要素の照合・判定                   | 105〜170 行     | 有効な宣言の根拠、存在と値の比較、変更結果。                     |
 | 削除の復元と結果の検証                       | 85〜140 行      | 旧入力からの復元用データ、対象の閉包、再コンパイル後の差分検証。 |
-| 描画設定・D2 の寿命と診断                    | 65〜105 行      | 型付きの設定解決、遅延ロード、解放と失敗の伝達。                 |
+| 描画入力・D2 の寿命と診断 | 65〜105 行      | 差分側の入力条件、遅延ロード、解放と失敗の伝達。 |
 | 差分描画の組み立て・本文との合成             | 110〜165 行     | 図ごとの分岐、D2 モデルの装飾、SVG の配置と安全性の確認。        |
 | 竹の表示枠・両版の出力                       | 40〜90 行       | 比較する両版の表示と強調の受け渡し。                             |
 | 竹を含む初期案の合計                         | **575〜950 行** | 松を採用する場合の固有分は別計上。                               |

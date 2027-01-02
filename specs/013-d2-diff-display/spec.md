@@ -16,11 +16,11 @@
 - 2027-01-02 追加確認のレビュー後、③基本シーケンスを初期保証へ含め、⑤旧本文の省略案を撤回することに合意した。[001-02-FR-001〜004](../../docs/src/content/docs/ja/developer/specs/001_content-page/02_diagram-diff.md#機能要件)に参加者・メッセージ・ラベル・順序・曖昧時の受け入れ条件を追加した。根拠は[限定PoC](./research/d2-sequence-poc.md)。
 - 2027-01-02 [001-02-FR-006](../../docs/src/content/docs/ja/developer/specs/001_content-page/02_diagram-diff.md#fr-006差分を生成できない場合の継続)を本文保証の維持へ改め、[001-01](../../docs/src/content/docs/ja/developer/specs/001_content-page/01_text-diff.md)から省略の例外と参照を削除した。親の増減・置換、入れ子、図だけの失敗でも旧・現の周辺本文を保つ条件を追加した。
 
-- 2027-01-02 最終独立レビューを受け、[公開設定](../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md#fr-004d2図差分の設定)と、[図差分の受け入れ条件](../../docs/src/content/docs/ja/developer/specs/001_content-page/02_diagram-diff.md#機能要件)に描画条件の混在・最後の一図の削除を反映した。基本シーケンスの主ラベルの置き換えを明記し、既存の保証範囲は変更しない。
+- 2027-01-02 最終独立レビューを受け、[図差分の受け入れ条件](../../docs/src/content/docs/ja/developer/specs/001_content-page/02_diagram-diff.md#機能要件)に最後の一図の削除と基本シーケンスの主ラベルの置き換えを明記した。
 
 - 2027-01-02 [基本シーケンスの初期保証](../../docs/src/content/docs/ja/developer/specs/001_content-page/02_diagram-diff.md#要素単位の対応範囲)を合意した。参加者・メッセージの増減、主ラベルの変更と既定の順序判定を保証し、参加者の形状・メッセージの矢印種別の変更は全体比較／見送りとする。通常グラフの保証は維持した。
 
-- 2027-01-02 [公開設定の初期保証の前提](../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md#fr-004d2図差分の設定)に、共有できない描画条件の扱いと、確認可能な不一致の見送りを明記した。
+- 2027-01-02 [004-FR-004](../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md#fr-004d2図差分の自動連携)を専用設定のない自動連携に変更した。[001-02-FR-001](../../docs/src/content/docs/ja/developer/specs/001_content-page/02_diagram-diff.md#fr-001図の変更判定)では通常図との見た目の一致を保証せず、見た目だけの差が混在しても要素差分を示す。OFF・要素差分・本文差分・対応版の保証は維持した。
 
 ## 未決事項
 

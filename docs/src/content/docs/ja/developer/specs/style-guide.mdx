@@ -1,0 +1,101 @@
+---
+title: スタイルガイド
+description: 差分表示で共通して使う色の意味とテーマ別パレット。
+---
+
+## 基本方針
+
+このガイドは差分表示の色の意味と用途別パレットを共通で管理する。各 Feature はここを参照し、具体的な装飾方法や配置は該当する仕様書・UI設計書に定める。
+
+記載する色は本文差分とサイドバーで使用中の CSS、および Starlight の標準テーマ変数から整理した値である。製品 CSS で新たな色を定義したり、既存の色を変更したりするものではない。
+
+## 変更種別と色の意味
+
+| 変更種別 | 共通の意味 | 色の系統 |
+| --- | --- | --- |
+| 追加 | 変更後に加わった内容 | 緑 |
+| 削除 | 変更前にあり、現在は除かれた内容 | 赤 |
+| 修正 | 変更状態として示す内容 | 橙。Starlight の橙色変数が使えない場合は黄変数へフォールバック |
+| 修正の変更前 | 修正で置き換わる以前の内容 | 削除と同じ赤 |
+| 修正の変更後 | 修正後に加わった内容 | 追加と同じ緑 |
+
+色は意味を共有するが、文字・枠線・背景の値は用途に応じて異なる。追加・削除の色だけに頼らず、Feature の仕様に定める表示方法と合わせて変更を示す。
+
+## カラーパレット
+
+以下の HEX は Starlight `@astrojs/starlight` 標準テーマ変数の不透明色である。各テーマ列はテーマに対応する明暗の背景に固定し、文字色は文字、枠線色は枠線、背景色は塗りで表示する。
+
+<table>
+  <thead>
+    <tr>
+      <th>変更種別</th>
+      <th>用途</th>
+      <th>CSS変数</th>
+      <th>ライトテーマ</th>
+      <th>ダークテーマ</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td rowSpan={3} style={{ verticalAlign: 'middle' }}>追加</td>
+      <td>文字色</td>
+      <td><code>--sl-color-green-high</code></td>
+      <td style={{ backgroundColor: '#FFFFFF', color: '#17181C' }}><span style={{ color: '#28650B' }}>追加文字</span><br /><span style={{ fontFamily: 'monospace' }}>#28650B</span></td>
+      <td style={{ backgroundColor: '#17181C', color: '#EEF0F6' }}><span style={{ color: '#BDF6A2' }}>追加文字</span><br /><span style={{ fontFamily: 'monospace' }}>#BDF6A2</span></td>
+    </tr>
+    <tr>
+      <td>枠線色</td>
+      <td><code>--sl-color-green</code></td>
+      <td style={{ backgroundColor: '#FFFFFF', color: '#17181C' }}><span style={{ display: 'inline-block', border: '2px solid #56DF17', padding: '0.15rem 0.35rem' }}>枠線色</span><br /><span style={{ fontFamily: 'monospace' }}>#56DF17</span></td>
+      <td style={{ backgroundColor: '#17181C', color: '#EEF0F6' }}><span style={{ display: 'inline-block', border: '2px solid #8BEB5E', padding: '0.15rem 0.35rem' }}>枠線色</span><br /><span style={{ fontFamily: 'monospace' }}>#8BEB5E</span></td>
+    </tr>
+    <tr>
+      <td>背景色</td>
+      <td><code>--sl-color-green-low</code></td>
+      <td style={{ backgroundColor: '#FFFFFF', color: '#17181C' }}><span style={{ display: 'inline-block', backgroundColor: '#DEFBD0', color: '#28650B', padding: '0.15rem 0.35rem' }}>背景色</span><br /><span style={{ fontFamily: 'monospace' }}>#DEFBD0</span></td>
+      <td style={{ backgroundColor: '#17181C', color: '#EEF0F6' }}><span style={{ display: 'inline-block', backgroundColor: '#304E22', color: '#BDF6A2', padding: '0.15rem 0.35rem' }}>背景色</span><br /><span style={{ fontFamily: 'monospace' }}>#304E22</span></td>
+    </tr>
+    <tr>
+      <td rowSpan={2} style={{ verticalAlign: 'middle' }}>修正</td>
+      <td>文字色</td>
+      <td><code>--sl-color-orange-high</code></td>
+      <td style={{ backgroundColor: '#FFFFFF', color: '#17181C' }}><span style={{ color: '#73520D' }}>修正文字</span><br /><span style={{ fontFamily: 'monospace' }}>#73520D</span></td>
+      <td style={{ backgroundColor: '#17181C', color: '#EEF0F6' }}><span style={{ color: '#F9E8C3' }}>修正文字</span><br /><span style={{ fontFamily: 'monospace' }}>#F9E8C3</span></td>
+    </tr>
+    <tr>
+      <td>背景色</td>
+      <td><code>--sl-color-orange-low</code></td>
+      <td style={{ backgroundColor: '#FFFFFF', color: '#17181C' }}><span style={{ display: 'inline-block', backgroundColor: '#FCEAC5', color: '#73520D', padding: '0.15rem 0.35rem' }}>背景色</span><br /><span style={{ fontFamily: 'monospace' }}>#FCEAC5</span></td>
+      <td style={{ backgroundColor: '#17181C', color: '#EEF0F6' }}><span style={{ display: 'inline-block', backgroundColor: '#4E4022', color: '#F9E8C3', padding: '0.15rem 0.35rem' }}>背景色</span><br /><span style={{ fontFamily: 'monospace' }}>#4E4022</span></td>
+    </tr>
+    <tr>
+      <td rowSpan={3} style={{ verticalAlign: 'middle' }}>削除</td>
+      <td>文字色</td>
+      <td><code>--sl-color-red-high</code></td>
+      <td style={{ backgroundColor: '#FFFFFF', color: '#17181C' }}><span style={{ color: '#8A0F3A' }}>削除文字</span><br /><span style={{ fontFamily: 'monospace' }}>#8A0F3A</span></td>
+      <td style={{ backgroundColor: '#17181C', color: '#EEF0F6' }}><span style={{ color: '#F9C3D6' }}>削除文字</span><br /><span style={{ fontFamily: 'monospace' }}>#F9C3D6</span></td>
+    </tr>
+    <tr>
+      <td>枠線色</td>
+      <td><code>--sl-color-red</code></td>
+      <td style={{ backgroundColor: '#FFFFFF', color: '#17181C' }}><span style={{ display: 'inline-block', border: '2px solid #F54783', padding: '0.15rem 0.35rem' }}>枠線色</span><br /><span style={{ fontFamily: 'monospace' }}>#F54783</span></td>
+      <td style={{ backgroundColor: '#17181C', color: '#EEF0F6' }}><span style={{ display: 'inline-block', border: '2px solid #EB5E91', padding: '0.15rem 0.35rem' }}>枠線色</span><br /><span style={{ fontFamily: 'monospace' }}>#EB5E91</span></td>
+    </tr>
+    <tr>
+      <td>背景色</td>
+      <td><code>--sl-color-red-low</code></td>
+      <td style={{ backgroundColor: '#FFFFFF', color: '#17181C' }}><span style={{ display: 'inline-block', backgroundColor: '#FAD1DF', color: '#8A0F3A', padding: '0.15rem 0.35rem' }}>背景色</span><br /><span style={{ fontFamily: 'monospace' }}>#FAD1DF</span></td>
+      <td style={{ backgroundColor: '#17181C', color: '#EEF0F6' }}><span style={{ display: 'inline-block', backgroundColor: '#4E2232', color: '#F9C3D6', padding: '0.15rem 0.35rem' }}>背景色</span><br /><span style={{ fontFamily: 'monospace' }}>#4E2232</span></td>
+    </tr>
+  </tbody>
+</table>
+
+Starlight の橙色変数が存在しない構成では、サイドバー CSS が `--sl-color-yellow-high`／`--sl-color-yellow-low` を代替参照する。標準 Starlight は黄色変数を定義しないため、代替先の実値はホスト側テーマが定義する場合に限って決まり、製品共通の HEX 値はない。代替先も未定義なら CSS の色指定は解決されず、テーマの通常の文字色・背景に戻る。標準テーマで表示される実値は上表の橙色である。
+
+本文の追加・削除ブロックの枠線には各色の基準値（`green`／`red`）を使う。背景と文字には `low`／`high` を使い、表の用途行に示す組み合わせを保つ。
+
+## スタイルの適用例
+
+- **本文差分**：追加ブロックの左線は緑の基準色、削除ブロックの左線は赤の基準色と赤の薄い背景、語句単位の追加・削除は緑・赤の用途別色を使う。詳細は[本文差分の仕様](../001_content-page/01_text-diff/)を参照する。
+- **サイドバー**：ページの追加・修正・削除は緑・橙（または黄）・赤の文字色で示し、選択中の項目に各色の薄い背景を使う。詳細は[サイドバーの仕様](../002_sidebar/)を参照する。
+- **図差分**：図差分は未実装である。合意済みの表示方式と適用箇所は[図差分 UI 設計](../../design/features/diagramDiff/ui/)を、要件は[図差分仕様](../001_content-page/02_diagram-diff/)を参照する。設計では要素の追加に緑、削除に赤、変更前・変更後の二図には赤・緑を適用する方針であり、このガイドの共通色を参照する。実装済みの配色としては扱わない。

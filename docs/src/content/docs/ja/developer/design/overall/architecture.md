@@ -148,4 +148,43 @@ Astro への登録が必要なコンポーネント、middleware、CSS のパス
 
 ## 技術構成
 
-対応バージョンはプラグインの `package.json` の `peerDependencies` と `engines` に従う。Astro の標準 Markdown 処理は Sätteri を使う。比較と描画の技術構成は、[比較](../../features/comparison/processing/#取得から結果まで)と[本文差分](../../features/bodydiff/processing/#描画への反映)を参照する。
+Astro・Starlight・Node.js の対応範囲はプラグインの `package.json` の `peerDependencies` と `engines` に従う。図差分の D2 初期保証対象は [001-02](../../../specs/001_content-page/02_diagram-diff/#対応バージョンの保証)に従い、製品統合検証の成功を条件とする。Astro 等の既存サポート範囲を図差分用の代表検証環境だけに狭めない。Astro の標準 Markdown 処理は Sätteri を使う。比較と描画の技術構成は、[比較](../../features/comparison/processing/#取得から結果まで)と[本文差分](../../features/bodydiff/processing/#描画への反映)を参照する。
+
+## [暫定] 図の差分表示
+
+サーバー側の `diagramDiff` は本文中の図の差分判定と差分描画を所有する。今回の実装対象は [001-02](../../../specs/001_content-page/02_diagram-diff/) の D2 とする。`comparison` と Document Reader は既存の文書・Git 変更範囲を提供し、`bodyDiff` は通常図と差分を本文へ配置する。表示状態は既存の `displayMode` を使う。図の判定と差分用 SVG は `diagramDiff` が担当する。
+
+```d2 pad=20 title="図の差分表示を追加する依存関係"
+direction: down
+
+astro: "Astro 統合"
+normal: "astro-d2"
+body: "bodyDiff"
+diff: "diagramDiff"
+source: "domain/document"
+markup: "shared/markup"
+engine: "公式 D2.js"
+
+astro -> normal: "通常描画"
+astro -> body: "位置付き本文と連携状態"
+body -> diff: "公開 API"
+diff -> source
+diff -> markup
+diff -> engine: "必要時のみ"
+```
+
+実装時は許可表に `bodyDiff → diagramDiff/api` と `diagramDiff → domain/document, shared/markup` を追加し、依存検査に反映する。`bodyDiff` は `Document`、通常図の位置、統合が確認した依存の情報を公開 API に渡し、図ごとの担当フェンス範囲・配置の根拠、表示指示、必要な SVG、診断を受け取る。担当範囲は差分描画の成否と分けて返し、本文のドメイン判定で使う。npm の公開入口は既存のものを使う。 [Feature の内部構造](../../features/diagramdiff/architecture/)
+
+[文書に属する図のモデル](../document-domain/#diagram-の判別可能な型)も同じ依存方向と文書の受け渡しを使う。
+
+### 通常描画との境界
+
+通常図の生成とそのエラーはサイトの `astro-d2` が所有する。Astro 統合は Git 比較が有効なサイトで [`astro:config:done`](https://docs.astro.build/en/reference/integrations-reference/#astroconfigdone) の `config.integrations` から `astro-d2` の登録名を確認し、[自動連携](../../../specs/004_plugin-configuration/#fr-004d2図差分の自動連携)の候補とする。登録名は描画経路やパッケージ実体の証明に使わない。通常側の描画設定は取得せず、SVG から推定しない。通常図は変更せず、差分用の SVG はサーバーで追加する。 [Astro で呼び出す位置](../processing/#暫定-図差分の実行位置)
+
+### 依存関係と配信
+
+`@d2lang/d2` は npm の省略可能な peer 依存（`^0.5.2`）とし、差分側で必要になった時点でサーバーから遅延ロードする。[初期保証](../../../specs/001_content-page/02_diagram-diff/#対応バージョンの保証)と npm の許容範囲は区別する。通常・差分双方の実解決版と通常側の D2.js 描画は、導入時と CI で確認する。
+
+自動連携では、Astro 統合がサイトから標準 Node 解決で得られる公開 `astro-d2/package.json` を起点に、その直接依存 `@d2lang/d2` の版を確認する。`diagramDiff` はこの情報を使い、差分側で実際にロードした版と、同じ解決条件で通常側を確認できる範囲で照合する。依存宣言やサイト直下の解決版は通常側が使用した版の根拠にしない。パッケージの存在で CLI・D2.js・描画済み画像の再利用を判別せず、独自の解決や保証外構成の全検出のために依存ツリーを走査しない。確認できる非対応や差分側の依存不足は通常図と本文差分を保って診断する。許容範囲内の未検証パッチであることだけでは無効にせず、未確認構成は保証済みと扱わない。D2 非利用サイトに D2.js の導入や初期化を要求しない。描画インスタンスは通常側と差分側で各々管理する。 [代表検証環境と更新時確認](https://github.com/Ryuta1005/starlight-diff/blob/main/specs/013-d2-diff-display/research/d2-version-support-proposal.md)
+
+ページには描画済みの本文・図と表示切替に必要なものを渡す。D2.js のエンジン、WASM、Worker、原本と比較結果はサーバー境界に置く。追加依存の採用版を確定するときは、配布サイズ、ライセンス通知、WASM 内の依存を確認する。 [省略可能な peer 依存](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/#peerdependenciesmeta) · [依存と配布の調査](https://github.com/Ryuta1005/starlight-diff/blob/45e113f8ea243950d7dd2aafe38ed52c37418e21/specs/013-d2-diff-display/research/d2-diff-node-integration.md#現在の依存と重複)

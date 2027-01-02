@@ -6,4 +6,4 @@ sidebar:
 ---
 
 - [本文差分](./01_text-diff/)：Markdown・MDXの本文の差分表示。
-- [D2図の差分](./02_d2-diagram-diff/)：本文中のD2図の差分表示（暫定）。
+- [図の差分表示](./02_diagram-diff/)：本文に埋め込まれた図の差分表示。

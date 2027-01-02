@@ -1,0 +1,31 @@
+```d2 pad=20 title="文書と図の判別可能なドメインモデル"
+direction: down
+*.style.fill: "#5269b2"
+*.style.stroke: "#ffffff"
+*.style.font-color: "#ffffff"
+
+Document: { shape: class; path: 原本パス }
+Diagram: { shape: class; type: "graph | sequence"; union: "GraphDiagram | SequenceDiagram" }
+GraphDiagram: { shape: class; type: graph; 版: "旧・現"; 原本範囲: LineRange }
+SequenceDiagram: { shape: class; type: sequence; 版: "旧・現"; 原本範囲: LineRange }
+Node: { shape: class; id: 図内で一意; shapeType: 図形の種類; 主ラベル: "表示値 0..1" }
+Edge: { shape: class; 始点: ノードID; 終点: ノードID; edgeDirection: 方向; arrowType: 矢印の種類; 主ラベル: "表示値 0..1" }
+Participant: { shape: class; id: 図内で一意; 主ラベル: "表示値 0..1" }
+Message: { shape: class; 始点: Participant ID; 終点: Participant ID; 主ラベル: "表示値 0..1" }
+
+Document -> Diagram: "原本への概念上の所属"
+Diagram -- GraphDiagram: "variant" {
+  style.stroke-dash: 4
+}
+Diagram -- SequenceDiagram: "variant" {
+  style.stroke-dash: 4
+}
+GraphDiagram -> Node: "図 1 ／ ノード 0..*"
+GraphDiagram -> Edge: "図 1 ／ エッジ 0..*"
+Edge -> Node: "同じ図の始点 1"
+Edge -> Node: "同じ図の終点 1"
+SequenceDiagram -> Participant: "図 1 ／ 参加者 0..*"
+SequenceDiagram -> Message: "図 1 ／ 順序付きメッセージ 0..*"
+Message -> Participant: "同じ図の始点 1"
+Message -> Participant: "同じ図の終点 1"
+```

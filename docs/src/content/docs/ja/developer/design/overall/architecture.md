@@ -148,7 +148,7 @@ Astro への登録が必要なコンポーネント、middleware、CSS のパス
 
 ## 技術構成
 
-対応バージョンはプラグインの `package.json` の `peerDependencies` と `engines` に従う。Astro の標準 Markdown 処理は Sätteri を使う。比較と描画の技術構成は、[比較](../../features/comparison/processing/#取得から結果まで)と[本文差分](../../features/bodydiff/processing/#描画への反映)を参照する。
+Astro・Starlight・Node.js の対応範囲はプラグインの `package.json` の `peerDependencies` と `engines` に従う。図差分の D2 初期保証対象は [001-02](../../../specs/001_content-page/02_diagram-diff/#対応バージョンの保証)に従い、製品統合検証の成功を条件とする。Astro 等の既存サポート範囲を図差分用の代表検証環境だけに狭めない。Astro の標準 Markdown 処理は Sätteri を使う。比較と描画の技術構成は、[比較](../../features/comparison/processing/#取得から結果まで)と[本文差分](../../features/bodydiff/processing/#描画への反映)を参照する。
 
 ## [暫定] 図の差分表示
 
@@ -173,9 +173,9 @@ diff -> markup
 diff -> engine: "必要時のみ"
 ```
 
-実装時は許可表に `bodyDiff → diagramDiff/api` と `diagramDiff → domain/document, shared/markup` を追加し、依存検査に反映する。`bodyDiff` は `Document`、通常図の位置、描画条件を公開 API に渡し、図ごとの表示指示、必要な SVG、診断を受け取る。npm の公開入口は既存のものを使う。 [Feature の内部構造](../../features/diagramdiff/architecture/)
+実装時は許可表に `bodyDiff → diagramDiff/api` と `diagramDiff → domain/document, shared/markup` を追加し、依存検査に反映する。`bodyDiff` は `Document`、通常図の位置、描画条件を公開 API に渡し、図ごとの担当フェンス範囲・配置の根拠、表示指示、必要な SVG、診断を受け取る。担当範囲は差分描画の成否と分けて返し、本文のドメイン判定で使う。npm の公開入口は既存のものを使う。 [Feature の内部構造](../../features/diagramdiff/architecture/)
 
-[文書に属する図のモデル](../document-domain/#暫定-文書と図)も同じ依存方向と文書の受け渡しを使う。
+[文書に属する図のモデル](../document-domain/#diagram-の判別可能な型)も同じ依存方向と文書の受け渡しを使う。
 
 ### 通常描画との境界
 
@@ -183,6 +183,6 @@ diff -> engine: "必要時のみ"
 
 ### 依存関係と配信
 
-`@d2lang/d2` は npm の省略可能な peer 依存とし、D2 の差分描画が必要になった時点でサーバー側から遅延ロードする。D2 を使わないサイトでは D2.js のインストールや初期化は不要。D2 を利用する設定では通常側と差分側の D2.js を検証済みの版の組合せにそろえる。差分側の依存を解決できない場合は、通常図と既存の本文差分を保ち、必要な図差分の失敗を診断する。通常描画と差分描画のインスタンスはそれぞれの所有側で管理する。
+`@d2lang/d2` は npm の省略可能な peer 依存（`^0.5.2`）とし、D2 の差分描画が必要になった時点でサーバー側から遅延ロードする。npm の許容範囲は製品保証範囲と区別し、初期保証は `astro-d2@0.16.0` と通常・差分双方の実解決版 `@d2lang/d2@0.5.2` を対象に、製品統合検証成功後に有効とする。許容範囲内の未検証版であることだけを理由に差分を無効化せず、確認できる非対応構成や差分側依存の不足は仕様のフォールバックに従う。通常・差分双方の実解決版は導入時と CI で確認し、実行時に依存ツリーを走査する仕組みは設けない。D2 を使わないサイトでは D2.js のインストールや初期化は不要。差分側の依存を解決できない場合は、通常図と既存の本文差分を保ち、必要な図差分の失敗を診断する。通常描画と差分描画のインスタンスはそれぞれの所有側で管理する。具体的な代表検証環境と更新時確認は[設計・検証記録](https://github.com/Ryuta1005/starlight-diff/blob/main/specs/013-d2-diff-display/research/d2-version-support-proposal.md)に記録する。
 
 ページには描画済みの本文・図と表示切替に必要なものを渡す。D2.js のエンジン、WASM、Worker、原本と比較結果はサーバー境界に置く。追加依存の採用版を確定するときは、配布サイズ、ライセンス通知、WASM 内の依存を確認する。 [省略可能な peer 依存](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/#peerdependenciesmeta) · [依存と配布の調査](https://github.com/Ryuta1005/starlight-diff/blob/45e113f8ea243950d7dd2aafe38ed52c37418e21/specs/013-d2-diff-display/research/d2-diff-node-integration.md#現在の依存と重複)

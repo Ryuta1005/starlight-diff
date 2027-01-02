@@ -64,10 +64,10 @@
 
 ### 現行設計・実装の参照
 
-- [変更データ設計](../../docs/src/content/docs/ja/developer/design/git-comparison.md)
-- [本文差分設計](../../docs/src/content/docs/ja/developer/design/line-diff-display.md)
-- [サイドバーと削除ページ設計](../../docs/src/content/docs/ja/developer/design/sidebar-diff-display.md)
-- [表示モード設計](../../docs/src/content/docs/ja/developer/design/display-mode-switch.md)
+- [変更データ設計](../../docs/src/content/docs/ja/developer/design/features/comparison/processing.md)
+- [本文差分設計](../../docs/src/content/docs/ja/developer/design/features/bodyDiff/processing.md)
+- [サイドバーの設計](../../docs/src/content/docs/ja/developer/design/features/sidebar/processing.md)と[削除ページの設計](../../docs/src/content/docs/ja/developer/design/features/deletedPages/processing.md)
+- [表示モード設計](../../docs/src/content/docs/ja/developer/design/features/displayMode/processing.md)
 - [変更一覧からサイドバーを更新する処理](../../packages/starlight-diff/src/presentation/starlight/sidebar.ts)
 
 ## 進めるときの注意

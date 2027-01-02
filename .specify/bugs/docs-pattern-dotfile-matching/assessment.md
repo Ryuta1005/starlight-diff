@@ -32,7 +32,7 @@
 
 ## 関連箇所と修正の観点
 
-Starlight の `docsLoader()` は `**/[^_]*.{…}` を Astro の `glob()` に渡す。現行の `createDocsMatcher(undefined)` は拡張子だけで判定し、Git が列挙した基準側の原本もその結果で絞る。修正時は基準側の原本にも標準ローダーと同じパス選択を適用し、ドットファイルの取得とドットディレクトリの除外を同じサイトで確認する。 [対象パターンの実装](../../../packages/starlight-diff/src/git.ts#L113-L127) · [基準側の原本の選択](../../../packages/starlight-diff/src/git.ts#L144-L177) · [標準ローダーとの対応](../../../docs/src/content/docs/ja/developer/design/git-comparison.md#標準ローダーとの対応)
+Starlight の `docsLoader()` は `**/[^_]*.{…}` を Astro の `glob()` に渡す。現行の `createDocsMatcher(undefined)` は拡張子だけで判定し、Git が列挙した基準側の原本もその結果で絞る。修正時は基準側の原本にも標準ローダーと同じパス選択を適用し、ドットファイルの取得とドットディレクトリの除外を同じサイトで確認する。 [対象パターンの実装](../../../packages/starlight-diff/src/git.ts#L113-L127) · [基準側の原本の選択](../../../packages/starlight-diff/src/git.ts#L144-L177) · [標準ローダーとの対応](../../../docs/src/content/docs/ja/developer/design/features/comparison/processing.md#対象原本の絞り込み)
 
 ## 前回判定の見直し
 

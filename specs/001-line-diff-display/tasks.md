@@ -95,5 +95,5 @@ US2 と US3 は US1 のビルド経路を使い、それぞれ独立したフィ
 ## フェーズ8 — 追加・削除ファイルのサイドメニュー（2026-11-29）
 
 - [x] T028 [マスタ仕様の FR-008](../../docs/src/content/docs/ja/developer/specs/001_content-page.md#機能要件)に従い、既存のサイドメニュー内で追加・削除を色と記号で表示する。
-- [x] T029 [マスタ設計](../../docs/src/content/docs/ja/developer/design/line-diff-display.md#ページ変更種別とサイドメニューの表示)に従い、基準ブランチの本文と目次を削除ページに表示する。
+- [x] T029 [マスタ設計](../../docs/src/content/docs/ja/developer/design/features/sidebar/processing.md#現在のページ)に従い、基準ブランチの本文と目次を削除ページに表示する。
 - [x] T030 ビルド済みサイトでサイドメニューと目次を操作し、開発サーバーでファイルの追加・削除と復元を確認する。

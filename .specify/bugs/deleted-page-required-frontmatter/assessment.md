@@ -27,7 +27,7 @@
 
 ## 関連箇所と修正の観点
 
-削除ページは `StarlightPage` に `title` と `pagefind` だけを渡す。拡張スキーマの必須項目を満たすことは保証対象外とする。 [削除ページ実装](../../../packages/starlight-diff/src/presentation/starlight/components/DeletedPage.astro#L25-L33) · [削除ページの設計](../../../docs/src/content/docs/ja/developer/design/sidebar-diff-display.md#削除ページの生成)
+削除ページは `StarlightPage` に `title` と `pagefind` だけを渡す。拡張スキーマの必須項目を満たすことは保証対象外とする。 [削除ページ実装](../../../packages/starlight-diff/src/presentation/starlight/components/DeletedPage.astro#L25-L33) · [削除ページの設計](../../../docs/src/content/docs/ja/developer/design/features/deletedPages/processing.md#ページの生成)
 
 ## 判定更新
 

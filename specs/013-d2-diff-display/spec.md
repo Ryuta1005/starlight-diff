@@ -20,6 +20,8 @@
 
 - 2027-01-02 [基本シーケンスの初期保証](../../docs/src/content/docs/ja/developer/specs/001_content-page/02_diagram-diff.md#要素単位の対応範囲)を合意した。参加者・メッセージの増減、主ラベルの変更と既定の順序判定を保証し、参加者の形状・メッセージの矢印種別の変更は全体比較／見送りとする。通常グラフの保証は維持した。
 
+- 2027-01-02 [公開設定の初期保証の前提](../../docs/src/content/docs/ja/developer/specs/004_plugin-configuration.md#fr-004d2図差分の設定)に、共有できない描画条件の扱いと、確認可能な不一致の見送りを明記した。
+
 ## 未決事項
 
 - 2027-01-02 第6項目の対応バージョンを合意し、初期保証対象と受け入れ条件を[001-02](../../docs/src/content/docs/ja/developer/specs/001_content-page/02_diagram-diff.md#対応バージョンの保証)へ反映した。npm の許容範囲、製品保証、代表検証環境を区別し、詳細な検証構成は[設計・検証記録](./research/d2-version-support-proposal.md)へ整理した。
